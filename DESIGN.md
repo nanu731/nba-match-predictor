@@ -66,3 +66,39 @@ mobile. Availability defaults to today’s teams and eight matching reports; sho
 controls expose the rest. News defaults to six headlines. Today links directly to
 Context above the schedule. The ledger discloses the latest 20 records with issued
 time, teams, home-win probability and saved model identifier.
+
+## Focused mobile refinement
+
+Today puts a compact schedule freshness / input-through line and one injury-input
+caveat ahead of games. Full retrieval timestamps live in a freshness disclosure;
+running-computer and refresh-frequency details live in the footer. Per-game
+methodology is inside the estimate disclosure. Player reports buttons open Context
+filtered to that game's two teams; unrelated league reports stay out of that view.
+
+Forecasts show the latest earlier-game-date input and each team's prior completed
+game count for the target season. Counts derive from history rather than the
+model's cumulative played count; saved forecast inputs retain this coverage.
+Custom dates are limited to today plus seven days and explicitly hold current
+information fixed, with no assumed intervening games or known future injuries.
+
+New saved forecasts include an explicit coverage_verified flag from the live-history
+reconciliation. Older records are retained; evaluation eligibility is governed by
+the separate prospective policy rather than rewriting ledger history.
+
+## Diagnostic panels
+
+Diagnostics are separate from frozen model selection. The app checks the report’s
+frozen file digests before showing Wilson observed-rate intervals or the exploratory
+Elo reference. Wilson ranges are descriptive bin-rate ranges, not game-probability
+intervals; sparse bins and dependence limitations remain explicit. Elo was added
+after holdout inspection and cannot be presented as a selection candidate.
+Prospective evaluation reads the full ledger with limit=NULL and current history,
+uses pure prospect_score(), shows pending/excluded reasons, and presents no metrics
+when zero forecasts are resolved. Legacy unverified rows stay retained and excluded.
+
+Inference results are cached per session and refresh revision, keyed by teams,
+date and stable scheduled-game fields including game ID, venue, tipoff and status
+(hypotheticals are separate). Integrity,
+coverage, freshness and current game eligibility run before every cache lookup.
+Every refresh clears cached results. The minute clock can therefore hide a game
+at tipoff without rerunning unchanged model inference for other games.

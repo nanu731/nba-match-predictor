@@ -38,7 +38,7 @@ cached_feed <- function(key, fetch, force = FALSE, ttl = 900,
     value <- fetch()
     if (!is.data.frame(value)) stop("Feed returned an invalid table")
     if (!is.null(validate)) validate(value, decode(previous, FALSE)$data)
-    payload <- jsonlite::toJSON(value, dataframe = "rows", na = "null")
+    payload <- jsonlite::toJSON(value, dataframe = "rows", na = "null", digits = NA)
     now <- utc_now()
     DBI::dbWithTransaction(connection, DBI::dbExecute(connection,
       "INSERT INTO feeds(key,payload,retrieved_at,attempted_at,last_error) VALUES(?,?,?,?,NULL)
@@ -109,7 +109,8 @@ live_history <- function(force = FALSE) {
   historical <- historical_games()
   today <- as.Date(format(Sys.time(), "%Y-%m-%d", tz = "America/New_York"))
   year <- as.integer(format(today, "%Y")) - as.integer(as.integer(format(today, "%m")) < 10)
-  months <- format(seq(as.Date(paste0(year, "-10-01")),
+  first_year <- if (nrow(historical)) min(max(historical$season) + 1L, year) else year
+  months <- format(seq(as.Date(paste0(first_year, "-10-01")),
     as.Date(format(today, "%Y-%m-01")), by = "month"), "%Y%m")
   failures <- character()
   for (month in months) {
@@ -132,11 +133,14 @@ live_history <- function(force = FALSE) {
     historical <- historical[!duplicated(historical$game_id, fromLast = TRUE), , drop = FALSE]
     historical <- historical[order(historical$game_date, historical$game_id), , drop = FALSE]
   }
-  records <- cached_feed(paste0("records:", year), function() nba_record_counts(year), force, ttl = 900)
-  if (!is.null(records$error)) failures <- c(failures, records$error)
-  coverage_error <- tryCatch({ validate_result_coverage(historical, records$data, year); NULL },
-    error = function(error) conditionMessage(error))
-  if (!is.null(coverage_error)) failures <- c(failures, coverage_error)
+  for (record_year in seq.int(first_year, year)) {
+    records <- cached_feed(paste0("records:", record_year), function() nba_record_counts(record_year),
+      force, ttl = if (record_year == year) 900 else 86400)
+    if (!is.null(records$error)) failures <- c(failures, records$error)
+    coverage_error <- tryCatch({ validate_result_coverage(historical, records$data, record_year); NULL },
+      error = function(error) conditionMessage(error))
+    if (!is.null(coverage_error)) failures <- c(failures, coverage_error)
+  }
   attr(historical, "recent_feed_error") <- if (length(failures)) paste(failures, collapse = "; ") else NULL
   attr(historical, "recent_retrieved_at") <- records$retrieved_at
   attr(historical, "latest_completed_date") <- if (nrow(historical)) max(as.character(historical$game_date)) else NA_character_
@@ -160,7 +164,7 @@ save_prediction <- function(game, probability, model_id, inputs = list(),
     "INSERT OR IGNORE INTO predictions VALUES(?,?,?,?,?,?,?,?)",
     params = list(as.character(game$game_id), utc_now(), as.character(game$tipoff_utc), model_id,
       as.character(game$home_id), as.character(game$away_id), as.numeric(probability),
-      as.character(jsonlite::toJSON(inputs, auto_unbox = TRUE, null = "null"))))
+      as.character(jsonlite::toJSON(inputs, auto_unbox = TRUE, null = "null", digits = NA))))
   TRUE
 }
 

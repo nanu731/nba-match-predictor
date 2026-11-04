@@ -42,6 +42,12 @@ feeds every 15 minutes while running, with a manual refresh button. The
 computer must remain running and connected for new data. Failed refreshes
 preserve successful snapshots and expose errors; missing current results
 withhold new forecasts. Cached schedules and news remain browsable.
+Completed current-season wins and losses must reconcile for every team with a
+separate ESPN standings endpoint before forecasts are enabled. A shortened
+results snapshot cannot erase accepted completed game IDs. Manual refresh
+checks every relevant month, including games that finished after a month ended.
+Standings reconciliation is a same-provider coverage check, not independent
+authentication of every source record.
 
 ## What a probability uses
 
@@ -99,6 +105,25 @@ checks. Synthetic records in tests are fixtures only, never benchmark data.
 `scripts/fetch_history.R --cached` can audit saved raw monthly snapshots;
 without `--cached`, it retrieves source data and preserves prior good history
 when the audit fails. Raw caches and the SQLite database stay outside Git.
+
+## Descriptive checks added after the frozen experiment
+
+`data/diagnostics.json` adds Wilson intervals for observed calibration-bin win
+rates and an exploratory Elo-only reference using the already fixed rating
+settings. They do not recalibrate or reselect the deployed model. Elo was added
+after the holdout was inspected and is not a new confirmatory test. In that
+reference, holdout Elo log loss is 0.6062 versus logistic 0.5980; the paired
+difference interval crosses zero, so this does not establish superiority over
+Elo. Wilson intervals assume binomial sampling and do not remove repeated-team
+or across-date dependence.
+
+The prospective policy was recorded before the first November 4, 2026 tipoff.
+It scores the first coverage-verified, eligible issuance per game/model before
+recorded tipoff. Later predictions cannot replace it. Legacy unverified rows
+remain in the ledger and are excluded under that outcome-blind rule. Changed
+tipoffs, dates, teams, or ambiguous records are reported as exclusions. Pending
+games produce no accuracy claim. The evaluator preserves every original row;
+only final outcomes produce scores, and scores are separate for each model version.
 
 ## Files
 

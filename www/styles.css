@@ -86,3 +86,24 @@ input { caret-color: var(--accent); }
 @media (max-width: 850px) { .context-layout { grid-template-columns: 1fr; gap: 1rem; } }
 
 .shiny-input-checkbox label { min-height: 44px; display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
+
+/* Keep the schedule ahead of operational detail, especially on narrow screens. */
+.app-header { padding-top: 1.5rem; gap: 1rem; }
+.app-header p { font-size: .9rem; }
+.today-freshness, .model-scope-note { font-size: .875rem; margin-bottom: .4rem; color: var(--muted); }
+.freshness-details { margin: 0 0 .5rem; font-size: .875rem; }
+.game-row details { margin-bottom: .25rem; }
+.game-context-button { padding: .5rem .75rem; border: 1px solid var(--line); font-size: .9rem; }
+footer p { margin-bottom: .25rem; }
+@media (max-width: 700px) {
+  .app-header { flex-direction: row; flex-wrap: wrap; align-items: center; padding-top: 1rem; gap: .5rem; }
+  .app-header h1 { font-size: 1.45rem; margin-bottom: .25rem; }
+  .app-header p { margin-bottom: .25rem; }
+  .refresh-button { padding: .5rem .75rem; font-size: .9rem; }
+  .section-heading h2 { margin-top: 1rem; margin-bottom: .25rem; }
+  .section-heading p { margin-bottom: .5rem; font-size: .875rem; }
+  .game-list { margin-top: .5rem; }
+  .game-heading p { margin-bottom: .75rem; }
+}
+
+.input-coverage { font-size: .85rem; color: var(--muted); margin: .25rem 0 .5rem; font-variant-numeric: tabular-nums; }

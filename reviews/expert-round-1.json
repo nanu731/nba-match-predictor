@@ -1,0 +1,218 @@
+{
+  "artifact_commit": "bc9dd39",
+  "panel": "Five independent fresh-context AI reviewers; same configured model, not human experts",
+  "scope": "Personal zero-additional-cost local research prototype",
+  "target_score_disclosed": false,
+  "average": 82.4,
+  "reviewers": [
+    {
+      "reviewer": "expert_1_round1",
+      "score": 83,
+      "rubric": {
+        "statistical_design": [
+          26,
+          30
+        ],
+        "data_integrity": [
+          17,
+          20
+        ],
+        "basketball_relevance": [
+          12,
+          15
+        ],
+        "probability_communication": [
+          13,
+          15
+        ],
+        "software_reliability": [
+          9,
+          12
+        ],
+        "usefulness_interface": [
+          6,
+          8
+        ]
+      },
+      "works": [
+        "Chronological selection and training-only scaling",
+        "Independently reproduced logistic holdout scores",
+        "Honest calibration and limitations"
+      ],
+      "improve": [
+        "Reject unexpectedly empty or shortened current results",
+        "Add main app-flow tests beyond refresh timing",
+        "Show calibration-bin uncertainty",
+        "Predeclare prospective scoring; consider a separately labelled Elo reference"
+      ]
+    },
+    {
+      "reviewer": "expert_2_round1",
+      "score": 82,
+      "rubric": {
+        "statistical_protocol": [
+          23,
+          25
+        ],
+        "probability_evidence": [
+          17,
+          20
+        ],
+        "basketball_signal": [
+          11,
+          15
+        ],
+        "data_integrity": [
+          12,
+          15
+        ],
+        "software_reliability": [
+          10,
+          15
+        ],
+        "usefulness": [
+          9,
+          10
+        ]
+      },
+      "works": [
+        "No demonstrated final-test selection leakage",
+        "Scores reproduce independently",
+        "Clear model/context distinction"
+      ],
+      "improve": [
+        "Refresh all relevant results months on manual refresh",
+        "Guard a late-finished previous-month game from a 30-day stale cache",
+        "Detect shortened and empty successful results",
+        "Use a declared first-issuance prospective policy"
+      ]
+    },
+    {
+      "reviewer": "expert_3_round1",
+      "score": 83,
+      "rubric": {
+        "statistical_design": [
+          26,
+          30
+        ],
+        "temporal_integrity": [
+          18,
+          20
+        ],
+        "probability_reporting": [
+          12,
+          15
+        ],
+        "basketball_representation": [
+          8,
+          10
+        ],
+        "reproducibility": [
+          9,
+          10
+        ],
+        "software_verification": [
+          6,
+          10
+        ],
+        "usefulness": [
+          4,
+          5
+        ]
+      },
+      "works": [
+        "Fixed candidates and chronological comparisons",
+        "Independent score verification",
+        "Visible sparse calibration counts and scope limits"
+      ],
+      "improve": [
+        "Reconcile current results with expected coverage",
+        "Test rendered scheduled/custom/failure behavior",
+        "Evaluate one prespecified prospective issuance per game",
+        "Keep current injuries out of historical features"
+      ]
+    },
+    {
+      "reviewer": "expert_4_round1",
+      "score": 82,
+      "rubric": {
+        "statistical_design": [
+          24,
+          28
+        ],
+        "reproducibility": [
+          17,
+          20
+        ],
+        "basketball_probability": [
+          11,
+          15
+        ],
+        "software_verification": [
+          13,
+          17
+        ],
+        "usefulness": [
+          17,
+          20
+        ]
+      },
+      "works": [
+        "Preserved holdout and distinct production refit",
+        "Actual tests and independent score recomputation passed",
+        "Responsive screenshots and clear timestamps"
+      ],
+      "improve": [
+        "Reject silent recent-result coverage loss",
+        "Make cached historical auditing read-only so it does not invalidate the manifest",
+        "Add meaningful app behavior tests",
+        "Preserve documented limitations"
+      ]
+    },
+    {
+      "reviewer": "expert_5_round1",
+      "score": 82,
+      "rubric": {
+        "statistical_reproducibility": [
+          23,
+          26
+        ],
+        "data_freshness": [
+          16,
+          22
+        ],
+        "basketball_evidence": [
+          12,
+          16
+        ],
+        "software_reliability": [
+          17,
+          20
+        ],
+        "usefulness": [
+          14,
+          16
+        ]
+      },
+      "works": [
+        "All saved predictions agree with historical outcomes",
+        "Strong selection/evaluation separation",
+        "Minimal, sensible team-level factors"
+      ],
+      "improve": [
+        "Detect absent live history and expose inputs-through date",
+        "Show current-season history count for each team",
+        "Clarify future scenarios hold current information fixed",
+        "Add sparse-bin intervals and targeted main-flow tests"
+      ]
+    }
+  ],
+  "common_evidence": {
+    "verification": "Each reviewer independently ran scripts/verify.R successfully",
+    "holdout_n": 1230,
+    "logistic_log_loss": 0.597983030109,
+    "logistic_brier": 0.20594166075,
+    "logistic_accuracy": 0.682926829268
+  },
+  "interpretation": "Artifact-quality judgments. Scores do not establish future forecasting accuracy; no grade is a scientific benchmark."
+}
