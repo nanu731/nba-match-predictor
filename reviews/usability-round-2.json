@@ -1,0 +1,178 @@
+{
+  "artifact_commit": "d645c47",
+  "panel": "Same five AI proxy reviewers using their original criteria; no human study",
+  "target_score_disclosed": false,
+  "average": 91.2,
+  "reviewers": [
+    {
+      "reviewer": "usability_1",
+      "score": 91,
+      "rubric": {
+        "core_tasks": [
+          24,
+          25
+        ],
+        "comprehensibility": [
+          22,
+          25
+        ],
+        "interaction_feedback": [
+          18,
+          20
+        ],
+        "appearance_hierarchy": [
+          14,
+          15
+        ],
+        "mobile_accessibility": [
+          13,
+          15
+        ]
+      },
+      "scope": "Screenshots plus live team filter, named factors, freshness; several dynamic bodies unavailable in native AX",
+      "remaining_improvements": [
+        "Explain rating magnitude",
+        "Compact mobile first view",
+        "Readable results-month names"
+      ]
+    },
+    {
+      "reviewer": "usability_2",
+      "score": 91,
+      "rubric": {
+        "games_probabilities": [
+          19,
+          20
+        ],
+        "player_context": [
+          18,
+          20
+        ],
+        "custom_feedback": [
+          18,
+          20
+        ],
+        "performance_freshness": [
+          18,
+          20
+        ],
+        "visual_mobile": [
+          18,
+          20
+        ]
+      },
+      "scope": "Updated screenshots; resumed browser surface blocked changed live checks; original live evidence distinguished",
+      "remaining_improvements": [
+        "Compact mobile overhead",
+        "Replace held-out terminology",
+        "Supply changed Compare evidence"
+      ]
+    },
+    {
+      "reviewer": "usability_3",
+      "score": 94,
+      "rubric": {
+        "favorite_chance": [
+          24,
+          25
+        ],
+        "home_away": [
+          10,
+          10
+        ],
+        "context": [
+          18,
+          20
+        ],
+        "custom_recovery": [
+          19,
+          20
+        ],
+        "freshness_performance": [
+          14,
+          15
+        ],
+        "visual_accessibility": [
+          9,
+          10
+        ]
+      },
+      "scope": "Updated screenshots and changed live flows verified in own native tab",
+      "remaining_improvements": [
+        "Explain rating magnitude",
+        "Provider report context links where available",
+        "Compact mobile first view"
+      ]
+    },
+    {
+      "reviewer": "usability_4",
+      "score": 90,
+      "rubric": {
+        "favorite_chance": [
+          24,
+          25
+        ],
+        "reports_news": [
+          18,
+          20
+        ],
+        "custom_recovery": [
+          18,
+          20
+        ],
+        "freshness": [
+          12,
+          15
+        ],
+        "performance": [
+          13,
+          15
+        ],
+        "visual_mobile": [
+          5,
+          5
+        ]
+      },
+      "scope": "Updated screenshots; resumed browser surface blocked changed live checks; original live evidence distinguished",
+      "remaining_improvements": [
+        "Explain input cutoff and coverage",
+        "Make league news discoverable",
+        "Explain probability near card"
+      ]
+    },
+    {
+      "reviewer": "usability_5",
+      "score": 90,
+      "rubric": {
+        "favorite_probability": [
+          24,
+          25
+        ],
+        "reports_news": [
+          18,
+          20
+        ],
+        "custom_errors": [
+          18,
+          20
+        ],
+        "freshness_performance": [
+          17,
+          20
+        ],
+        "visual_mobile_accessibility": [
+          13,
+          15
+        ]
+      },
+      "scope": "Updated screenshots; resumed browser surface blocked changed live checks; original live evidence distinguished",
+      "remaining_improvements": [
+        "Probability interpretation near card",
+        "Compact Players introduction",
+        "Explain Not scored",
+        "Compact mobile header"
+      ]
+    }
+  ],
+  "interpretation": "Actual artifact-quality judgments. Tooling limits are recorded rather than counted as confirmed app regressions. A separate fresh-context browser verifier subsequently observed changed flows and saved evidence without grading."
+}

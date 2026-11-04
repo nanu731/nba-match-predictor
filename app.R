@@ -88,7 +88,7 @@ ui <- page_fluid(
   tags$a(class = "skip-link", href = "#main-content", "Skip to content"),
   tags$header(class = "app-header", tags$div(tags$h1("NBA Match Predictor"),
     tags$p("Pregame estimates & player context")),
-    actionButton("refresh", "Refresh feeds", class = "refresh-button")),
+    actionButton("refresh", "Refresh", class = "refresh-button", `aria-label` = "Refresh feeds")),
   tags$main(id = "main-content",
     conditionalPanel(condition = "!output.initial_ready", tags$p(class = "loading-status", role = "status",
       "Loading schedule, completed results and player reports…")),
@@ -96,14 +96,14 @@ ui <- page_fluid(
       nav_panel("Today", value = "today",
         tags$div(class = "section-heading", tags$h2("Today’s games"), uiOutput("date_label")),
         uiOutput("integrity_status"), uiOutput("today_freshness"),
-        tags$p(class = "model-scope-note", "Estimates exclude injuries and lineups. Open Players for source reports."),
+        tags$p(class = "model-scope-note", "Injuries and lineups are excluded. Players has reports & league news."),
         tags$details(class = "freshness-details", tags$summary("Data freshness & sources"),
           uiOutput("schedule_status"), uiOutput("history_status")), uiOutput("save_status"),
         selectInput("schedule_team", "Find a team’s games", choices = c("All teams" = "__all__")),
         uiOutput("schedule")),
       nav_panel("Players", value = "context",
         tags$h2("Player reports & league news"),
-        tags$p("Reported availability is context only. Missing reports mean unknown, never confirmed healthy. Injuries and news do not change this model’s probabilities."),
+        tags$p("Reports do not change predictions. Missing or conflicting reports mean availability is unknown, never confirmed healthy."),
         tags$div(class = "context-layout",
           tags$section(tags$h3("Player availability"),
             selectInput("availability_team", "Filter player reports", choices = c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")),
@@ -113,7 +113,7 @@ ui <- page_fluid(
             tags$p("ESPN headlines · opens the original article"),
             uiOutput("news_status"), uiOutput("news_controls"), uiOutput("news")))),
       nav_panel("Compare", value = "custom",
-        tags$h2("Build a matchup"),
+        tags$h2("Compare hypothetical matchups"),
         tags$p("A hypothetical comparison for today or the next seven days. It holds today’s information fixed, assumes no intervening games, and cannot know future results or injuries. Home and away roles matter. These comparisons are not saved as forecasts."),
         tags$div(class = "matchup-controls", selectInput("home", "Home team", choices = character()),
           selectInput("away", "Away team", choices = character()),
@@ -285,7 +285,7 @@ server <- function(input, output, session) {
     }, error = function(e)
       list(available = FALSE, reason = paste("Estimate unavailable:", conditionMessage(e))))
   }
-  estimate_ui <- function(result, home, away, compact = FALSE) {
+  estimate_ui <- function(result, home, away, compact = FALSE, explain_chance = !compact) {
     if (!isTRUE(result$available) || length(result$probability) != 1 || !is.finite(result$probability))
       return(empty_message("Estimate unavailable", result$reason))
     p <- min(1, max(0, result$probability))
@@ -295,6 +295,9 @@ server <- function(input, output, session) {
       tags$span(paste("Away:", away, sprintf("%.1f%%", 100 * (1 - p))))),
       tags$div(class = "probability-track", `aria-hidden` = "true",
         tags$div(class = "probability-home", style = paste0("width:", 100 * p, "%"))),
+      if (explain_chance) tags$p(class = "chance-meaning", paste0("About ", floor(100 * max(p, 1-p) + .5),
+        " wins in 100 similar games ", if (p == .5) "for each team" else "for the favorite",
+        " — an estimate, not a guarantee.")),
       if (!is.null(result$coverage)) tags$p(class = "input-coverage",
         paste("Inputs through", result$coverage$inputs_through, "· Earlier games this season:"),
         tags$br(), paste(home, result$coverage$home_games, "·", away, result$coverage$away_games)),
@@ -304,7 +307,9 @@ server <- function(input, output, session) {
         if (is.data.frame(result$factors) && nrow(result$factors))
         tags$dl(lapply(seq_len(nrow(result$factors)), function(i) tagList(
           tags$dt(factor_sentence(result$factors$factor[i], result$factors$value[i], home, away)),
-          tags$dd(result$factors$description[i]))))))
+          tags$dd(result$factors$description[i],
+            if (result$factors$factor[i] == "Prior rating difference")
+              " For scale: a 100-unit gap is about 64% versus 36% on ratings alone, before home court. The displayed forecast also uses other inputs."))))))
   }
   integrity_notice <- reactive({
     if (is.null(integrity_error())) return(NULL)
@@ -319,9 +324,10 @@ server <- function(input, output, session) {
     state <- if (is.null(feed$data)) "Schedule unavailable" else if (isTRUE(feed$stale) || !is.null(feed$error)) "Schedule cached / stale" else "Schedule refreshed"
     prior <- if (!is.null(h)) as.Date(h$game_date[h$completed & as.Date(h$game_date) < current_day()]) else as.Date(character())
     through <- if (length(prior)) format(max(prior), "%b %d, %Y") else "unknown"
-    coverage <- if (isTRUE(attr(h, "coverage_verified"))) " · Current-season result counts verified" else ""
+    coverage <- if (isTRUE(attr(h, "coverage_verified"))) " · Counts checked" else ""
     issue <- if (is.null(h) || !is.null(recent_history_error(h))) " · Recent results unavailable; forecasts withheld" else ""
-    tags$p(class = "today-freshness", role = "status", paste0(state, " · Inputs through ", through, coverage, issue))
+    tags$p(class = "today-freshness", role = "status", paste0(
+      if (state != "Schedule refreshed") paste0(state, " · ") else "", "Results through ", through, coverage, issue))
   })
   output$schedule_status <- renderUI(feed_status(schedule_feed(), "ESPN schedule"))
   output$news_status <- renderUI(feed_status(news_feed(), "ESPN news"))
@@ -332,8 +338,10 @@ server <- function(input, output, session) {
     times <- attr(h, "result_snapshot_times")
     tagList(feed_status(list(retrieved_at = attr(h, "coverage_checked_at"),
       stale = !is.null(attr(h, "recent_feed_error")), error = attr(h, "recent_feed_error")), "Standings coverage checked"),
+      tags$p("Results through means the latest completed game dated before today. Same-day results are excluded. Counts checked means team wins and losses match ESPN standings; this checks coverage, not independent source accuracy."),
       if (length(times)) tags$ul(lapply(seq_along(times), function(i)
-        tags$li(paste("Results month", names(times)[i], "· retrieved", time_label(times[i]))))))
+        tags$li(paste(format(as.Date(paste0(names(times)[i], "01"), "%Y%m%d"), "%B %Y"),
+          "results · retrieved", time_label(times[i]))))))
   })
   output$save_status <- renderUI(if (save_failed()) tags$p(role = "status", "A local forecast record could not be saved. Displayed estimates remain available."))
   observeEvent(list(schedule_feed(), history(), model()), {
@@ -385,7 +393,7 @@ server <- function(input, output, session) {
         tags$h3(paste(game$away_team, if (isTRUE(game$neutral_site)) "vs" else "at", game$home_team)),
         if (isTRUE(game$neutral_site)) tags$p("Neutral venue · home-court advantage suppressed"),
         tags$p(paste(time_label(game$tipoff_utc), "·", sub("^STATUS_", "", game$status)))),
-        if (eligible) estimate_ui(result, game$home_team, game$away_team, compact = TRUE) else
+        if (eligible) estimate_ui(result, game$home_team, game$away_team, compact = TRUE, explain_chance = i == 1L) else
           tags$p(paste("No pregame estimate:", block_reason)),
         tags$button(type = "button", class = "btn game-context-button", `data-game-id` = game$game_id,
           `aria-label` = paste("Player reports for", game$away_team, "and", game$home_team),
@@ -443,7 +451,10 @@ server <- function(input, output, session) {
         tags$article(class = "player-report",
           tags$h4(paste(rows$athlete[i], "· Source status:", status_text(rows[i, , drop = FALSE]))),
           tags$p(class = "feed-status", paste(rows$team[i], "· Reported", time_label(rows$reported_at[i]))),
-          report_detail(rows[i, , drop = FALSE])))))
+          report_detail(rows[i, , drop = FALSE]),
+          if ("player_news_url" %in% names(rows) && safe_link(rows$player_news_url[i]))
+            tags$a(class = "player-source-link", href = rows$player_news_url[i], target = "_blank", rel = "noopener noreferrer",
+              paste("ESPN player news:", rows$athlete[i]))))))
   })
   output$news_controls <- renderUI({
     rows <- news_feed()$data
@@ -517,7 +528,7 @@ server <- function(input, output, session) {
     season_start <- as.integer(b$split_metadata$holdout_season)
     season <- sprintf("%d–%02d", season_start, (season_start + 1L) %% 100L)
     tagList(tags$h3("Historical test"),
-      tags$p(paste0("In the ", season, " held-out season, ", sprintf("%.1f%%", 100 * selected$accuracy), " of ", selected$n,
+      tags$p(paste0("In ", season, ", reserved for the final historical test, ", sprintf("%.1f%%", 100 * selected$accuracy), " of ", selected$n,
         " favored-team picks were correct. A baseline that always favored the home team was correct ", sprintf("%.1f%%", 100 * baseline$accuracy), " of the time.")),
       tags$p("This is a small historical replay, not an archived live record or proof of future performance. The final test did not choose the model."))
   })
@@ -653,6 +664,7 @@ server <- function(input, output, session) {
     if (!is.null(reasons)) reasons <- reasons[reasons$Freq > 0, , drop = FALSE]
     tagList(tags$h3("Live forecast record"),
       tags$p(paste("Finished forecasts:", counts$resolved, "· Awaiting results:", counts$pending, "· Not scored:", counts$excluded)),
+      tags$p(class = "feed-status", "Not scored means a forecast failed an eligibility or matching rule, such as a changed tipoff or missing verified inputs. It is excluded regardless of whether its pick won."),
       if (!is.null(recent_history_error(history()))) tags$p(role = "status", "Recent results coverage is unavailable. Matches below use cached history; pending counts may include games whose final results have not loaded."),
       if (!counts$resolved) tags$p("No eligible saved forecasts have a matched final result yet. Performance scores are pending.") else
         report_table("Resolved saved forecasts only · results are separate for each saved model",

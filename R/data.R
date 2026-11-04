@@ -92,12 +92,26 @@ nba_injuries <- function() {
   require_espn_collection(payload, "injuries")
   for (team in payload$injuries) require_espn_collection(team, "injuries")
   result <- data.frame(team_id = character(), team = character(), athlete_id = character(),
-    athlete = character(), status = character(), reported_at = character(), detail = character())
+    athlete = character(), status = character(), reported_at = character(), detail = character(),
+    player_news_url = character())
   value <- function(x) if (length(x) == 1L) as.character(x) else NA_character_
+  player_news_url <- function(links) {
+    if (!is.list(links)) return(NA_character_)
+    for (link in links) {
+      if (!is.list(link)) next
+      href <- link$href
+      if (all(c("news", "desktop") %in% unlist(link$rel, use.names = FALSE)) &&
+          is.character(href) && length(href) == 1L && !is.na(href) &&
+          grepl("^https://([A-Za-z0-9-]+\\.)*espn\\.com/nba/player/news/", href) &&
+          !grepl("[[:space:][:cntrl:]]", href) && !grepl("\\", href, fixed = TRUE)) return(href)
+    }
+    NA_character_
+  }
   for (team in payload$injuries) for (injury in team$injuries) {
     result <- rbind(result, data.frame(team_id = value(team$id), team = value(team$displayName),
       athlete_id = value(injury$athlete$id), athlete = value(injury$athlete$displayName),
-      status = value(injury$status), reported_at = value(injury$date), detail = value(injury$shortComment)))
+      status = value(injury$status), reported_at = value(injury$date), detail = value(injury$shortComment),
+      player_news_url = player_news_url(injury$athlete$links)))
   }
   attr(result, "source_timestamp") <- payload$timestamp
   attr(result, "missing_availability") <- "unknown"

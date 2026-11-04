@@ -46,3 +46,30 @@ local({
     is.character(parse()$reported_status))
 })
 cat("PASS: missing player IDs never merge teammates; duplicate identities retain raw statuses; anonymous reports remain separate\n")
+
+local({
+  valid <- "https://www.espn.com/nba/player/news/_/id/fixture-player"
+  link <- function(href, rel = c("news", "desktop")) list(href = href, rel = as.list(rel))
+  links <- list(list(link(valid)), NULL,
+    list(link("http://www.espn.com/nba/player/news/_/id/fixture")),
+    list(link("https://www.espn.com.evil.example/nba/player/news/_/id/fixture")),
+    list(link("https://evil.example/nba/player/news/_/id/fixture")),
+    list(link("javascript:alert(1)")), list(link("sportscenter://nba/player/news")),
+    list(link(valid, "news")), list(link(valid, c("news", "mobile"))),
+    list(link("https://www.espn.com/nba/player/_/id/fixture")),
+    list(link(paste0(valid, "\n"))), list(link(paste0(valid, "\\bad"))),
+    list(link(NA_character_)), list(list(rel = list("news", "desktop"))),
+    list(link("https://evil.example"), link(valid)))
+  payload <- list(status = "success", injuries = list(list(id = "1", displayName = "Fixture team",
+    injuries = lapply(seq_along(links), function(i) list(
+      athlete = list(displayName = paste("Fixture player", i), links = links[[i]]), status = "Out")))))
+  fetch_espn <- function(...) payload
+  parse <- nba_injuries
+  environment(parse) <- environment()
+  result <- parse()
+  stopifnot(identical(result$player_news_url[c(1, 15)], c(valid, valid)),
+    all(is.na(result$player_news_url[2:14])))
+  payload$injuries <- list()
+  stopifnot(is.character(parse()$player_news_url), length(parse()$player_news_url) == 0L)
+})
+cat("PASS: player news links require provider desktop-news relation and safe HTTPS ESPN URL; no guessed URLs\n")

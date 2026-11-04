@@ -127,3 +127,13 @@ Awaiting results and Not scored; schedule denominators and repeated issuance cou
 are in the audit disclosure. Rating differences use the result-based strength
 rating’s own units, explicitly distinct from scoring points and win percentages.
 News show-all appears only above six headlines and names the available count.
+
+The compact mobile header keeps title and Refresh together; supporting copy remains
+in the relevant destinations. The first game and custom result explain their win
+chance as an approximate frequency, without promising an outcome. Rating context
+offers a 100-unit / approximately 64–36 reference for the underlying Elo formula
+before home court, explicitly separate from the full model's forecast.
+Results-month names are readable dates. The freshness disclosure defines the
+prior-date cutoff and same-provider standings check. Player cards link only to
+provider-supplied ESPN player news when available, not an invented original article.
+Guide explains unscored forecasts and avoids technical terminology in its opening.

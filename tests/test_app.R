@@ -143,7 +143,8 @@ app_environment$load_availability <- function(...) list(data = data.frame(
   status = c("Unknown (conflicting reports)", "Unknown (conflicting reports)", "Pretend old derived status"),
   reported_status = c("Out", "Questionable", NA), identity_conflict = c(TRUE, TRUE, FALSE),
   comment_conflict = FALSE, reported_at = c("2026-11-04T10:00:00Z", "2026-11-04T11:00:00Z", NA),
-  detail = c("First source comment", "Second source comment", "Legacy source comment")),
+    detail = c("First source comment", "Second source comment", "Legacy source comment"),
+    player_news_url = c("https://www.espn.com/nba/player/news/_/id/fixture-player", NA, NA)),
   retrieved_at = "2026-11-04T12:00:00Z", stale = FALSE, error = NULL)
 app_environment$load_news <- function(...) list(data = data.frame(id = as.character(1:7),
   headline = paste("Headline fixture", 1:7), published = "2026-11-04T12:00:00Z",
@@ -171,7 +172,8 @@ shiny::testServer(app_environment$server, {
   stopifnot(grepl("Out", availability_text), grepl("Questionable", availability_text),
     grepl("Conflicting same-player reports", availability_text), grepl("First source comment", availability_text),
     grepl("Second source comment", availability_text), grepl("Original source status unavailable", availability_text),
-    !grepl("Pretend old derived status", availability_text))
+    !grepl("Pretend old derived status", availability_text),
+    grepl("ESPN player news: Report fixture", availability_text))
   stopifnot(grepl("Show all 7 headlines", html_text(output$news_controls)),
     grepl("Showing 6 of 7 headlines", html_text(output$news)))
   session$setInputs(news_all = TRUE)
