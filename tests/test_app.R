@@ -1,6 +1,8 @@
 # Test the actual server at feed boundaries; never call the remote service here.
 app_environment <- new.env(parent = globalenv())
 sys.source("app.R", envir = app_environment)
+# Keep every server test away from the real forecast database.
+app_environment$prediction_log <- function(...) data.frame()
 coverage_observations <- list()
 app_environment$record_schedule_coverage <- function(games, model_id, issued, reasons) {
   coverage_observations[[length(coverage_observations) + 1L]] <<- list(games = games, issued = issued, reasons = reasons)
@@ -112,7 +114,78 @@ app_environment$prediction_log <- function(...) data.frame(game_id = fixture_gam
 shiny::testServer(app_environment$server, {
   session$flushReact()
   text <- html_text(output$prospective)
-  stopifnot(grepl("0 resolved · 0 pending · 1 excluded", text),
+  stopifnot(prospective()$counts$resolved == 0L, prospective()$counts$pending == 0L, prospective()$counts$excluded == 1L,
     !grepl("awaiting_result", text), length(saved) == saved_before_cancellation)
 })
 cat("PASS: canceled schedules reach the displayed prospective evaluation without a completed result\n")
+
+# Feedback-driven UI boundaries: fixtures stay in memory and all writes are mocked.
+fixture_game$status <- "STATUS_SCHEDULED"
+other_game <- fixture_game
+other_game$game_id <- "other-scheduled-fixture"
+other_game$home_id <- "3"; other_game$away_id <- "4"
+other_game$home_team <- "New Orleans Pelicans"; other_game$away_team <- "Chicago Bulls"
+app_environment$load_schedule <- function(...) list(data = rbind(fixture_game, other_game),
+  retrieved_at = "2026-11-04T12:00:00Z", stale = FALSE, error = NULL)
+fixture_ledger <- data.frame(game_id = rep(fixture_game$game_id, 2), model_id = "logistic:fixture-hash",
+  issued_at = format(Sys.time() - c(120, 60), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+  tipoff_utc = fixture_game$tipoff_utc, home_id = fixture_game$home_id, away_id = fixture_game$away_id,
+  probability = c(.6, .7), inputs = '{"coverage_verified":true}')
+legacy_forecast <- fixture_ledger[1, ]
+legacy_forecast$model_id <- "logistic:legacy-hash"
+legacy_forecast$inputs <- '{"coverage_verified":false}'
+legacy_forecast$probability <- .9
+fixture_ledger <- rbind(fixture_ledger, legacy_forecast)
+app_environment$prediction_log <- function(limit = 1000L) fixture_ledger
+app_environment$load_availability <- function(...) list(data = data.frame(
+  team_id = "1", team = "Atlanta Hawks", athlete_id = c("same-player", "same-player", NA),
+  athlete = c("Report fixture", "Report fixture", "Legacy fixture"),
+  status = c("Unknown (conflicting reports)", "Unknown (conflicting reports)", "Pretend old derived status"),
+  reported_status = c("Out", "Questionable", NA), identity_conflict = c(TRUE, TRUE, FALSE),
+  comment_conflict = FALSE, reported_at = c("2026-11-04T10:00:00Z", "2026-11-04T11:00:00Z", NA),
+  detail = c("First source comment", "Second source comment", "Legacy source comment")),
+  retrieved_at = "2026-11-04T12:00:00Z", stale = FALSE, error = NULL)
+app_environment$load_news <- function(...) list(data = data.frame(id = as.character(1:7),
+  headline = paste("Headline fixture", 1:7), published = "2026-11-04T12:00:00Z",
+  url = paste0("https://www.espn.com/nba/story/", 1:7)),
+  retrieved_at = "2026-11-04T12:00:00Z", stale = FALSE, error = NULL)
+stopifnot(grepl("Loading schedule", as.character(app_environment$ui)),
+  grepl("Today", as.character(app_environment$ui)),
+  grepl("Guide", as.character(app_environment$ui)),
+  grepl("Atlanta Hawks has a result-based team-strength rating 2.0 rating units higher than Boston Celtics",
+    app_environment$factor_sentence("Prior rating difference", 2, "Atlanta Hawks", "Boston Celtics")))
+shiny::testServer(app_environment$server, {
+  session$flushReact()
+  stopifnot(isTRUE(initial_ready()))
+  session$setInputs(schedule_team = "1")
+  filtered <- html_text(output$schedule)
+  stopifnot(grepl("Atlanta Hawks", filtered), !grepl("New Orleans Pelicans", filtered),
+    grepl("Favored:", filtered), grepl("Home:", filtered), grepl("Away:", filtered))
+  session$setInputs(schedule_team = "__all__")
+  stopifnot(grepl("New Orleans Pelicans", html_text(output$schedule)))
+  session$setInputs(home = "1", away = "2", matchup_date = as.character(fixture_day), compare = 1L)
+  comparison_text <- html_text(output$custom_result)
+  stopifnot(grepl("Boston Celtics at Atlanta Hawks", comparison_text), grepl("Hypothetical game date:", comparison_text))
+  session$setInputs(availability_team = "__all__")
+  availability_text <- html_text(output$availability)
+  stopifnot(grepl("Out", availability_text), grepl("Questionable", availability_text),
+    grepl("Conflicting same-player reports", availability_text), grepl("First source comment", availability_text),
+    grepl("Second source comment", availability_text), grepl("Original source status unavailable", availability_text),
+    !grepl("Pretend old derived status", availability_text))
+  stopifnot(grepl("Show all 7 headlines", html_text(output$news_controls)),
+    grepl("Showing 6 of 7 headlines", html_text(output$news)))
+  session$setInputs(news_all = TRUE)
+  stopifnot(grepl("Headline fixture 7", html_text(output$news)))
+  fewer_news <- isolate(news_feed()); fewer_news$data <- head(fewer_news$data, 6)
+  news_feed(fewer_news); session$flushReact()
+  stopifnot(is.null(output$news_controls))
+  stopifnot(grepl("2025–26", html_text(output$historical_summary)), grepl("always favored the home team", html_text(output$historical_summary)), grepl("68.3%", html_text(output$historical_summary)),
+    grepl("55.4%", html_text(output$historical_summary)))
+  ledger_text <- html_text(output$ledger)
+  first_records <- strsplit(ledger_text, "<details>", fixed = TRUE)[[1]][1]
+  stopifnot(grepl("Logistic regression", first_records), grepl("60.0%", first_records),
+    !grepl("70.0%", first_records), !grepl("90.0%", first_records), !grepl("fixture-hash", first_records),
+    grepl("fixture-hash", ledger_text), nrow(prospective()$forecasts) == 2L,
+    sum(!is.na(prospective()$forecasts$ledger_row)) == 1L)
+})
+cat("PASS: team filtering, favorite/venue labels, dated comparison, original reports/conflicts, counted news, historical summary, first-eligible ledger\n")

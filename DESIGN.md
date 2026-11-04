@@ -102,3 +102,28 @@ date and stable scheduled-game fields including game ID, venue, tipoff and statu
 coverage, freshness and current game eligibility run before every cache lookup.
 Every refresh clears cached results. The minute clock can therefore hide a game
 at tipoff without rerunning unchanged model inference for other games.
+
+## Usability feedback pass
+
+Navigation labels are Today, Players, Compare and Guide, with stable panel values
+and a single mobile row of controls at least 44px high.
+Today filters by team and explicitly labels favorite, home and away probabilities.
+Custom results name the teams and target date. Context factors name the team with
+the higher contextual measure and its unit without claiming causal contribution.
+Guide opens with artifact-derived historical holdout accuracy and a historical-only
+caution, followed by the live record. Full study, calibration, selection and raw
+ledger accounting remain in disclosures. The saved-forecast view shows first
+eligible records per game/model using readable model names; raw identifiers and
+refresh issuances are audit detail. An initial loading status precedes network work.
+Player reports use readable articles instead of wide tables, preserving the player,
+team, quoted source status, publication time, comment and conflicting evidence on
+narrow screens. They quote reported_status only; absent legacy originals require refresh.
+Same-player conflicts show preserved reports/times/comments, including evidence
+outside the compact eight-row preview. Distinct teammates are never merged here.
+
+The historical headline names the report’s held-out season and explains the home-win
+baseline as always favoring the home team. Live counts use Finished forecasts,
+Awaiting results and Not scored; schedule denominators and repeated issuance counts
+are in the audit disclosure. Rating differences use the result-based strength
+rating’s own units, explicitly distinct from scoring points and win percentages.
+News show-all appears only above six headlines and names the available count.
