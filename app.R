@@ -1,0 +1,418 @@
+library(shiny)
+library(bslib)
+source("R/data.R", local = TRUE)
+source("R/model.R", local = TRUE)
+source("R/store.R", local = TRUE)
+source("R/artifacts.R", local = TRUE)
+
+today_ny <- function() as.Date(format(Sys.time(), tz = "America/New_York", format = "%Y-%m-%d"))
+read_local <- function(path, reader) tryCatch(if (file.exists(path)) reader(path) else NULL, error = function(e) NULL)
+time_label <- function(x) {
+  if (is.null(x) || !length(x) || is.na(x[1]) || !nzchar(as.character(x[1]))) return("Unknown time")
+  time <- as.POSIXct(x[1], format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+  if (is.na(time)) return("Unknown time")
+  format(time, "%b %d, %Y · %I:%M %p %Z", tz = "America/New_York")
+}
+# One eligibility rule keeps displayed and saved scheduled estimates consistent.
+game_block_reason <- function(game, now = Sys.time()) {
+  if (isTRUE(game$cup_final)) return("Cup finals are outside this regular-season model.")
+  if (length(game$neutral_site) != 1L || is.na(game$neutral_site))
+    return("Venue is unconfirmed; an estimate is withheld for this game.")
+  if (!isTRUE(game$season_type == 2L)) return("This game is outside the regular-season model.")
+  start <- as.POSIXct(game$tipoff_utc, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+  if (!identical(as.character(game$status), "STATUS_SCHEDULED") || isTRUE(game$completed) ||
+      is.na(start) || start <= now) return("This game has started, finished, or has an unconfirmed pregame status.")
+  NULL
+}
+recent_history_error <- function(history) {
+  if (!is.null(attr(history, "recent_feed_error")))
+    return("Recent results are unavailable. Upcoming estimates are withheld because completed games may be missing. Refresh feeds to try again.")
+  NULL
+}
+safe_link <- function(x) is.character(x) && length(x) == 1L && !is.na(x) &&
+  grepl("^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?(/|$)", x) && !grepl("[[:cntrl:]]", x)
+feed_status <- function(feed, label) {
+  if (is.null(feed)) return(tags$p(class = "feed-status", paste(label, "has not loaded.")))
+  tags$div(class = paste("feed-status", if (isTRUE(feed$stale)) "is-stale"),
+    tags$p(paste(label, "· retrieved", time_label(feed$retrieved_at),
+      if (isTRUE(feed$stale)) "· Cached / stale" else "")),
+    if (!is.null(feed$error)) tags$p(role = "status", paste("Refresh failed:", feed$error, "Try Refresh feeds.")))
+}
+empty_message <- function(title, text) tags$div(class = "empty-state", tags$h3(title), tags$p(text))
+
+ui <- page_fluid(
+  theme = bs_theme(version = 5, bg = "#F7F5F0", fg = "#15283F", primary = "#15283F",
+    base_font = font_collection("system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif")),
+  tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "styles.css")),
+  tags$a(class = "skip-link", href = "#main-content", "Skip to content"),
+  tags$header(class = "app-header", tags$div(tags$h1("NBA Match Predictor"),
+    tags$p("Pregame probabilities, with the context to read them.")),
+    actionButton("refresh", "Refresh feeds", class = "refresh-button")),
+  tags$main(id = "main-content",
+    tags$p(class = "running-note", "Feeds refresh every 15 minutes while this app and computer are running. Internet is needed for new data; cached data may be older."),
+    navset_tab(id = "view",
+      nav_panel("Today", value = "today",
+        tags$div(class = "section-heading", tags$h2("Today’s games"), uiOutput("date_label")),
+        uiOutput("integrity_status"), uiOutput("schedule_status"), uiOutput("history_status"), uiOutput("save_status"),
+        actionButton("open_context", "View player availability & news", class = "context-button"),
+        uiOutput("schedule")),
+      nav_panel("Context", value = "context",
+        tags$h2("Player reports & league news"),
+        tags$p("Reported availability is context only. Missing reports mean unknown, never confirmed healthy. Injuries and news do not change this model’s probabilities."),
+        tags$div(class = "context-layout",
+          tags$section(tags$h3("Player availability"),
+            selectInput("availability_team", "Filter player reports", choices = c("Today’s teams" = "__today__", "All teams" = "__all__")),
+            checkboxInput("availability_all", "Show all matching player reports", FALSE),
+            uiOutput("availability_status"), uiOutput("availability")),
+          tags$section(tags$h3("Around the league"),
+            tags$p("ESPN headlines · opens the original article"),
+            uiOutput("news_status"), checkboxInput("news_all", "Show all headlines", FALSE), uiOutput("news")))),
+      nav_panel("Custom matchup", value = "custom",
+        tags$h2("Build a matchup"),
+        tags$p("A hypothetical comparison, not a forecast of a scheduled game. Home and away roles matter. These comparisons are never saved to the forecast ledger."),
+        tags$div(class = "matchup-controls", selectInput("home", "Home team", choices = character()),
+          selectInput("away", "Away team", choices = character()),
+          dateInput("matchup_date", "Hypothetical game date", value = today_ny(), min = today_ny()),
+          actionButton("compare", "Compare matchup", class = "compare-button")),
+        uiOutput("custom_result")),
+      nav_panel("Methodology", value = "method",
+        tags$h2("How to read the estimate"),
+        tags$p("A 60% win probability means an estimate of about 60 wins in 100 comparable games. It does not guarantee the outcome of one game."),
+        tags$h3("What the model can see"),
+        tags$p("Completed regular-season results from strictly earlier game dates in America/New_York; same-day games are excluded. Historical finish timestamps are unavailable, so this replay cannot establish literal midnight as-of availability. Candidate inputs include prior ratings, recent scoring margins, rest and back-to-back differences. The constant home-win baseline uses historical home-win frequency only."),
+        tags$p("Injuries, confirmed lineups, player minutes, trades and news are not model inputs. Displayed factors describe context, not causal explanations."),
+        tags$h3("A small historical pilot"),
+        tags$p("Retrospective result-based replays are not archived live forecasts. Training, development validation and a final holdout are separated chronologically. Selection uses validation only; the holdout does not choose the model. A small historical experiment does not establish future predictive superiority."),
+        uiOutput("method_integrity_status"), uiOutput("model_status"), uiOutput("benchmark"),
+        uiOutput("calibration_heading"), plotOutput("calibration_plot", height = "320px"), uiOutput("calibration_table"),
+        tags$details(tags$summary("Metrics and selection"),
+          tags$p("Log loss penalizes confident incorrect predictions; lower is better. Brier score is mean squared probability error; lower is better. Accuracy counts correct favored-team picks and does not assess probability quality. Calibration compares predicted probabilities with observed win rates."),
+          tags$p("Candidate models: constant home-win baseline, Bradley–Terry, logistic regression, random forest, shallow boosted trees, tiny neural network and a fixed blend. Prefer simpler models when validation evidence cannot distinguish them.")),
+        tags$h3("Sources and freshness"),
+        tags$p("Schedules, availability and news come from ESPN’s public, undocumented feeds. They can change or fail. Publication times describe reports; retrieval times describe this app’s last successful fetch. Availability conflicts stay visible rather than being resolved by a guess."),
+        tags$h3("Saved pregame estimates"),
+        tags$p("Only eligible future scheduled games are saved locally. Custom comparisons are excluded. A saved estimate is a dated record, not evidence that the model will perform well."),
+        uiOutput("ledger")))
+  ),
+  tags$footer("Local basketball analysis · All displayed times use America/New_York.")
+)
+
+server <- function(input, output, session) {
+  history <- reactiveVal(NULL)
+  save_failed <- reactiveVal(FALSE)
+  data_revision <- reactiveVal(0L)
+  model <- reactiveVal(NULL)
+  integrity_error <- reactiveVal("Frozen experiment integrity has not been checked yet. Forecasts are withheld.")
+  schedule_feed <- reactiveVal(NULL); news_feed <- reactiveVal(NULL); availability_feed <- reactiveVal(NULL)
+  clock <- reactiveTimer(60000, session)
+  current_day <- reactive({ clock(); today_ny() })
+  loaded_day <- reactiveVal(as.Date(NA))
+  fetch_feed <- function(fun, ...) tryCatch(fun(...), error = function(e)
+    list(data = NULL, retrieved_at = NULL, stale = TRUE, error = conditionMessage(e)))
+  refresh <- function(force = FALSE) {
+    data_revision(data_revision() + 1L)
+    model(NULL)
+    integrity_error(tryCatch({ verify_artifacts(); NULL }, error = function(e) conditionMessage(e)))
+    if (is.null(integrity_error())) {
+      loaded <- tryCatch(readRDS("data/model.rds"), error = function(e) e)
+      if (inherits(loaded, "error")) integrity_error(paste("Saved model could not be read:", conditionMessage(loaded))) else model(loaded)
+    }
+    withProgress(message = "Refreshing local basketball data", value = 0, {
+    history(tryCatch(live_history(force = force), error = function(e) NULL))
+    incProgress(.25)
+    schedule_feed(fetch_feed(load_schedule, current_day(), force = force))
+    news_feed(fetch_feed(load_news, force = force))
+    availability_feed(fetch_feed(load_availability, force = force))
+    loaded_day(current_day())
+    incProgress(.75)
+    })
+  }
+  observe({ invalidateLater(15 * 60 * 1000, session); isolate(refresh()) })
+  observeEvent(input$refresh, refresh(TRUE))
+  observeEvent(input$open_context, updateTabsetPanel(session, "view", selected = "context"))
+  observeEvent(current_day(), {
+    if (!is.null(schedule_feed()) && !identical(current_day(), loaded_day())) refresh()
+  }, ignoreInit = TRUE)
+  teams <- reactive({
+    h <- history()
+    if (is.null(h)) return(character())
+    ids <- c(as.character(h$home_id), as.character(h$away_id))
+    names <- c(h$home_team, h$away_team)
+    keep <- !duplicated(ids) & !is.na(ids) & !is.na(names)
+    choices <- stats::setNames(ids[keep], names[keep])
+    choices[order(names(choices))]
+  })
+  observeEvent(teams(), {
+    choices <- teams()
+    updateSelectInput(session, "home", choices = choices, selected = head(unname(choices), 1))
+    updateSelectInput(session, "away", choices = choices, selected = head(unname(choices[seq_along(choices) != 1]), 1))
+  })
+  observeEvent(availability_feed(), {
+    rows <- availability_feed()$data
+    choices <- c("Today’s teams" = "__today__", "All teams" = "__all__")
+    if (is.data.frame(rows) && nrow(rows)) {
+      keep <- !duplicated(rows$team_id) & !is.na(rows$team_id) & !is.na(rows$team)
+      team_choices <- stats::setNames(as.character(rows$team_id[keep]), rows$team[keep])
+      choices <- c(choices, team_choices[order(names(team_choices))])
+    }
+    selected <- isolate(input$availability_team)
+    if (is.null(selected) || !selected %in% choices) selected <- "__today__"
+    updateSelectInput(session, "availability_team", choices = choices, selected = selected)
+  })
+  infer <- function(home, away, date, game = NULL) {
+    if (!is.null(integrity_error())) return(list(available = FALSE, reason = paste("Forecast withheld:", integrity_error())))
+    if (is.null(model()) || is.null(history())) return(list(available = FALSE, reason = "Model or historical data unavailable. No probability can be shown."))
+    freshness_error <- recent_history_error(history())
+    if (!is.null(freshness_error)) return(list(available = FALSE, reason = freshness_error))
+    tryCatch({
+      context <- history()
+      if (!is.null(game)) {
+        reason <- game_block_reason(game)
+        if (!is.null(reason)) return(list(available = FALSE, reason = reason))
+        # Append only this game, so unrelated unknown venue flags cannot invalidate it.
+        context <- model_games(context)
+        scheduled <- model_games(game)
+        context <- context[context$game_id != scheduled$game_id, , drop = FALSE]
+        context <- dplyr::bind_rows(context, scheduled)
+      }
+      predict_matchup(model(), context, home, away, date)
+    }, error = function(e)
+      list(available = FALSE, reason = paste("Estimate unavailable:", conditionMessage(e))))
+  }
+  estimate_ui <- function(result, home, away) {
+    if (!isTRUE(result$available) || length(result$probability) != 1 || !is.finite(result$probability))
+      return(empty_message("Estimate unavailable", result$reason))
+    p <- min(1, max(0, result$probability))
+    tagList(tags$div(class = "probability-labels", tags$span(paste(home, sprintf("%.1f%%", 100 * p))),
+      tags$span(paste(away, sprintf("%.1f%%", 100 * (1 - p))))),
+      tags$div(class = "probability-track", `aria-hidden` = "true",
+        tags$div(class = "probability-home", style = paste0("width:", 100 * p, "%"))),
+      tags$p(class = "estimate-note", result$reason),
+      if (is.data.frame(result$factors) && nrow(result$factors)) tags$details(tags$summary("Matchup context"),
+        tags$dl(lapply(seq_len(nrow(result$factors)), function(i) tagList(
+          tags$dt(paste(result$factors$factor[i], sprintf("%.2f", result$factors$value[i]))),
+          tags$dd(result$factors$description[i]))))))
+  }
+  integrity_notice <- reactive({
+    if (is.null(integrity_error())) return(NULL)
+    tags$div(class = "empty-state", role = "alert", tags$h3("Forecasts withheld"),
+      tags$p(integrity_error()), tags$p("Restore the recorded experiment files, then refresh feeds. Cached schedule and news browsing remains available."))
+  })
+  output$integrity_status <- renderUI(integrity_notice())
+  output$method_integrity_status <- renderUI(integrity_notice())
+  output$date_label <- renderUI(tags$p(format(current_day(), "%A, %B %d, %Y")))
+  output$schedule_status <- renderUI(feed_status(schedule_feed(), "ESPN schedule"))
+  output$news_status <- renderUI(feed_status(news_feed(), "ESPN news"))
+  output$availability_status <- renderUI(feed_status(availability_feed(), "ESPN availability"))
+  output$history_status <- renderUI({
+    h <- history()
+    if (is.null(h)) return(tags$p(role = "status", "Historical results unavailable; estimates cannot be calculated."))
+    feed_status(list(retrieved_at = attr(h, "recent_retrieved_at"),
+      stale = !is.null(attr(h, "recent_feed_error")), error = attr(h, "recent_feed_error")), "Recent results for model context")
+  })
+  output$save_status <- renderUI(if (save_failed()) tags$p(role = "status", "A local forecast record could not be saved. Displayed estimates remain available."))
+  observeEvent(schedule_feed(), {
+    feed <- schedule_feed(); games <- feed$data
+    if (is.null(games) || !nrow(games) || isTRUE(feed$stale) || !is.null(feed$error) || is.null(model())) return()
+    failed <- FALSE
+    for (i in seq_len(nrow(games))) {
+      game <- games[i, , drop = FALSE]
+      if (!is.null(game_block_reason(game))) next
+      result <- infer(game$home_id, game$away_id, game$game_date, game = game)
+      if (!isTRUE(result$available)) next
+      hash <- unname(tools::md5sum("data/model.rds"))
+      ok <- tryCatch(save_prediction(game, result$probability, paste(model()$selected_model, hash, sep = ":"),
+        inputs = list(factors = result$factors, neutral_site = game$neutral_site, model_cutoff = model()$cutoff_date,
+          history_cutoff = max(as.character(history()$game_date)),
+          recent_retrieved_at = attr(history(), "recent_retrieved_at"),
+          recent_feed_error = attr(history(), "recent_feed_error"))), error = function(e) FALSE)
+      if (!isTRUE(ok)) failed <- TRUE
+    }
+    save_failed(failed)
+  })
+  output$schedule <- renderUI({
+    clock(); feed <- schedule_feed(); games <- feed$data
+    if (is.null(games)) return(empty_message("Schedule unavailable", "Refresh feeds to try again. No games or estimates have been invented."))
+    if (!nrow(games)) return(empty_message("No games listed", "The source returned no games for today."))
+    tags$div(class = "game-list", lapply(seq_len(nrow(games)), function(i) {
+      game <- games[i, , drop = FALSE]
+      block_reason <- game_block_reason(game)
+      eligible <- is.null(block_reason)
+      result <- if (eligible) infer(game$home_id, game$away_id, game$game_date, game = game) else NULL
+      tags$article(class = "game-row", tags$div(class = "game-heading",
+        tags$h3(paste(game$away_team, if (isTRUE(game$neutral_site)) "vs" else "at", game$home_team)),
+        if (isTRUE(game$neutral_site)) tags$p("Neutral venue · home-court advantage suppressed"),
+        tags$p(paste(time_label(game$tipoff_utc), "·", sub("^STATUS_", "", game$status)))),
+        if (eligible) estimate_ui(result, game$home_team, game$away_team) else
+          tags$p(paste("No pregame estimate:", block_reason)))
+    }))
+  })
+  output$availability <- renderUI({
+    rows <- availability_feed()$data
+    if (is.null(rows) || !nrow(rows)) return(empty_message("Availability unknown", "No player reports are available. This does not mean every player is healthy or expected to play."))
+    selected <- input$availability_team
+    if (is.null(selected) || selected == "__today__") {
+      games <- schedule_feed()$data
+      if (is.null(games)) return(empty_message("Today’s teams unavailable", "Refresh the schedule or choose All teams to browse source reports."))
+      rows <- rows[as.character(rows$team_id) %in% c(as.character(games$home_id), as.character(games$away_id)), , drop = FALSE]
+    } else if (selected != "__all__") rows <- rows[!is.na(rows$team_id) & as.character(rows$team_id) == selected, , drop = FALSE]
+    if (!nrow(rows)) return(empty_message("No matching player reports", "Availability is unknown for players without a report. Try another team filter."))
+    total <- nrow(rows)
+    if (!isTRUE(input$availability_all)) rows <- head(rows, 8)
+    tagList(tags$p(class = "feed-status", paste("Showing", nrow(rows), "of", total, "matching reports.")),
+    tags$div(class = "table-scroll", tabindex = "0", role = "region", `aria-label` = "Player availability table, scroll horizontally if needed", tags$table(class = "table", tags$caption("Source-reported availability; differing reports are retained."),
+      tags$thead(tags$tr(lapply(c("Team", "Player", "Reported status", "Report time", "Report detail"), tags$th, scope = "col"))),
+      tags$tbody(lapply(seq_len(nrow(rows)), function(i) tags$tr(tags$td(rows$team[i]), tags$td(rows$athlete[i]),
+        tags$td(if (is.na(rows$status[i]) || !nzchar(rows$status[i])) "Unknown" else rows$status[i]),
+        tags$td(time_label(rows$reported_at[i])),
+        tags$td(paste(if (isTRUE(rows$conflict[i])) "Conflicting report:" else "", rows$detail[i]))))))))
+  })
+  output$news <- renderUI({
+    rows <- news_feed()$data
+    if (is.null(rows) || !nrow(rows)) return(empty_message("No news available", "Refresh feeds to request the latest source headlines."))
+    if (!isTRUE(input$news_all)) rows <- head(rows, 6)
+    tags$ul(class = "news-list", lapply(seq_len(nrow(rows)), function(i) tags$li(
+      if (safe_link(rows$url[i])) tags$a(href = rows$url[i], rows$headline[i], target = "_blank", rel = "noopener noreferrer") else tags$span(rows$headline[i]),
+      tags$p(class = "feed-status", paste("ESPN · published", time_label(rows$published[i]))))))
+  })
+  comparison <- eventReactive(input$compare, {
+    date <- as.Date(input$matchup_date)
+    if (!length(date) || is.na(date) || date < today_ny()) return(list(available = FALSE, reason = "Choose today or a future date."))
+    list(result = infer(input$home, input$away, date), home = input$home, away = input$away, date = date,
+      revision = data_revision(), calculated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
+  })
+  output$custom_result <- renderUI({
+    clock()
+    if (!is.null(integrity_error())) return(empty_message("Comparison withheld", integrity_error()))
+    if (is.null(model()) || is.null(history())) return(empty_message("Comparison unavailable", "A verified model and recent historical results are required."))
+    freshness_error <- recent_history_error(history())
+    if (!is.null(freshness_error)) return(empty_message("Comparison withheld", freshness_error))
+    if (!length(teams())) return(empty_message("Teams unavailable", "Historical data is needed to populate team choices."))
+    if (identical(input$home, input$away)) return(tags$p(role = "alert", "Choose two different teams."))
+    if (!input$compare) return(empty_message("Choose a matchup", "Select two teams and a date, then compare."))
+    # Hide the previous answer as soon as any input changes.
+    comparison_value <- comparison()
+    if (!is.null(comparison_value$reason)) return(empty_message("Estimate unavailable", comparison_value$reason))
+    if (!identical(comparison_value$revision, data_revision()))
+      return(empty_message("Data refreshed", "Select Compare matchup again to calculate with the refreshed model and results."))
+    if (comparison_value$date < current_day())
+      return(empty_message("Comparison expired", "Choose today or a future date and compare again."))
+    if (!identical(comparison_value$home, input$home) || !identical(comparison_value$away, input$away) ||
+        !identical(comparison_value$date, as.Date(input$matchup_date)))
+      return(empty_message("Matchup changed", "Select Compare matchup to calculate this comparison."))
+    tagList(tags$p(class = "feed-status", paste("Hypothetical comparison calculated", time_label(comparison_value$calculated_at))),
+      estimate_ui(comparison_value$result, names(teams())[match(input$home, teams())], names(teams())[match(input$away, teams())]))
+  })
+  output$model_status <- renderUI({
+    m <- model()
+    if (is.null(m)) return(empty_message("Trained model unavailable", "Candidate results will appear after the historical experiment finishes."))
+    tagList(tags$p(paste("Selected model:", m$selected_model, "· fitted through", m$cutoff_date)), tags$p(m$selection_rule))
+  })
+  benchmark <- reactive({
+    clock()
+    if (!is.null(integrity_error())) return(NULL)
+    read_local("data/benchmark.json", function(path) jsonlite::read_json(path, simplifyVector = TRUE))
+  })
+  report_table <- function(caption, headings, rows) {
+    tags$div(class = "table-scroll", tabindex = "0", role = "region", `aria-label` = caption,
+      tags$table(class = "table", tags$caption(caption),
+        tags$thead(tags$tr(lapply(headings, tags$th, scope = "col"))), tags$tbody(rows)))
+  }
+  model_label <- function(report, name) {
+    value <- report$model_labels[[name]]
+    if (is.null(value)) gsub("_", " ", name) else value
+  }
+  output$benchmark <- renderUI({
+    b <- benchmark()
+    if (is.null(b) || !is.data.frame(b$metrics))
+      return(empty_message("Benchmark report unavailable", "Verified candidate metrics require data/benchmark.json. No results have been invented."))
+    metrics_table <- function(split, title) {
+      values <- b$metrics[b$metrics$split == split, , drop = FALSE]
+      rows <- lapply(seq_len(nrow(values)), function(i) {
+        r <- values[i, ]
+        tags$tr(tags$th(scope = "row", model_label(b, r$model)), tags$td(r$n),
+          tags$td(sprintf("%.4f", r$log_loss)),
+          tags$td(sprintf("%.4f–%.4f", r$log_loss_lower, r$log_loss_upper)),
+          tags$td(sprintf("%.4f", r$brier)), tags$td(sprintf("%.1f%%", 100 * r$accuracy)),
+          tags$td(sprintf("%.4f [%.4f, %.4f]", r$log_loss_difference_from_baseline, r$difference_lower, r$difference_upper)))
+      })
+      tagList(tags$h3(title), report_table(paste(title, "· all candidates scored on the same games"),
+        c("Candidate", "Games", "Log loss", "95% interval", "Brier", "Accuracy", "Loss difference vs home baseline [95% interval]"), rows))
+    }
+    windows <- b$split_metadata$validation_windows
+    tagList(tags$p(paste("Report generated:", time_label(b$generated_at))),
+      tags$p(paste("Sample:", b$sample$games, "games from", b$sample$start, "through", b$sample$end,
+        "·", b$sample$neutral_site_games, "neutral-site games ·", b$sample$excluded_incomplete_games, "incomplete games excluded.")),
+      tags$p(paste("Frozen choice:", b$selected_model_label, "· selection recorded", time_label(b$selection_frozen_at))),
+      tags$p(b$selection_rule),
+      tags$p(paste("Validation season starts in", b$split_metadata$validation_season, "· holdout season starts in", b$split_metadata$holdout_season, "and ends", b$sample$end, "· holdout games:", b$split_metadata$holdout_n)),
+      tags$p("Validation uses three expanding fits: later fits include earlier games from the middle season. It is not a single fit trained only on the first season."),
+      if (is.data.frame(windows)) report_table("Chronological validation windows",
+        c("Fit", "Training starts", "Training ends", "Training games", "Validation starts", "Validation ends", "Validation games"),
+        lapply(seq_len(nrow(windows)), function(i) tags$tr(lapply(windows[i, c("fold", "training_start", "training_end", "training_n", "validation_start", "validation_end", "validation_n")], tags$td)))),
+      metrics_table("validation", "Development validation · used for selection"),
+      tags$p(paste("Holdout coefficients were fixed after development through", b$development_trained_through,
+        "while rolling result-based features could update from prior game dates. Holdout outcomes did not choose the model.")),
+      metrics_table("holdout", "Final holdout · evaluated after selection"),
+      tags$p(paste("Production refit through", b$trained_through, "after the holdout evaluation. The production artifact is distinct from the development fits scored above.")),
+      tags$h3("What uncertainty covers"), tags$p(b$uncertainty),
+      tags$p("Whole-date resampling accounts for games sharing a date, but not all dependence across dates or repeated teams. These intervals describe this historical sample and do not establish future performance."),
+      tags$details(tags$summary("Report limitations"), tags$ul(lapply(b$limitations, tags$li))))
+  })
+  calibration_rows <- reactive({
+    b <- benchmark()
+    if (is.null(b) || !is.data.frame(b$calibration)) return(NULL)
+    b$calibration[b$calibration$model == b$selected_model, , drop = FALSE]
+  })
+  output$calibration_heading <- renderUI({
+    if (is.null(calibration_rows())) return(NULL)
+    tagList(tags$h3(paste("Calibration ·", benchmark()$selected_model_label)),
+      tags$p("Each point compares a probability bin’s average home-win estimate with its observed home-win rate. The diagonal is agreement. Sparse bins are unstable; the table includes counts and empty bins."))
+  })
+  output$calibration_plot <- renderPlot({
+    rows <- calibration_rows()
+    if (is.null(rows)) return(invisible(NULL))
+    par(mar = c(4.5, 4.5, 1, 1), bg = "#F7F5F0", fg = "#15283F", col.axis = "#15283F", col.lab = "#15283F")
+    plot(c(0, 1), c(0, 1), type = "n", xlab = "Mean predicted home-win probability", ylab = "Observed home-win rate", xaxs = "i", yaxs = "i")
+    abline(0, 1, col = "#526174", lty = 3)
+    for (split in c("validation", "holdout")) {
+      r <- rows[rows$split == split & rows$n > 0 & is.finite(rows$mean_probability) & is.finite(rows$observed_home_win), ]
+      points(r$mean_probability, r$observed_home_win, pch = if (split == "validation") 1 else 17,
+        col = if (split == "validation") "#15283F" else "#BD530E", cex = 1.2)
+    }
+    legend("topleft", legend = c("Validation", "Holdout"), pch = c(1, 17), col = c("#15283F", "#BD530E"), bty = "n")
+  }, res = 96)
+  output$calibration_table <- renderUI({
+    rows <- calibration_rows()
+    if (is.null(rows)) return(NULL)
+    percentage <- function(x) if (is.finite(x)) sprintf("%.1f%%", 100 * x) else "No games"
+    report_table("Selected-model calibration · probability ranges and game counts",
+      c("Split", "Probability bin", "Games", "Mean prediction", "Observed home wins"),
+      lapply(seq_len(nrow(rows)), function(i) {
+        r <- rows[i, ]
+        tags$tr(tags$td(r$split), tags$td(sprintf("%.0f–%.0f%%", 100 * r$lower, 100 * r$upper)),
+          tags$td(r$n), tags$td(percentage(r$mean_probability)), tags$td(percentage(r$observed_home_win)))
+      }))
+  })
+  output$ledger <- renderUI({
+    clock(); rows <- tryCatch(prediction_log(), error = function(e) NULL)
+    if (is.null(rows)) return(tags$p("Local forecast ledger unavailable."))
+    total <- attr(rows, "total_count")
+    if (is.null(total)) total <- nrow(rows)
+    recent <- head(rows, 20)
+    team_name <- function(id) {
+      label <- names(teams())[match(as.character(id), unname(teams()))]
+      if (length(label) != 1L || is.na(label)) paste("Team ID", id) else label
+    }
+    tagList(tags$p(paste(total, "saved pregame estimate records in the local ledger.")),
+      if (nrow(recent)) tags$details(tags$summary("View latest saved forecasts (up to 20)"),
+        report_table("Most recently issued local forecasts · probability is for the home team",
+          c("Issued", "Away", "Home", "Home win", "Model"),
+          lapply(seq_len(nrow(recent)), function(i) tags$tr(tags$td(time_label(recent$issued_at[i])),
+            tags$td(team_name(recent$away_id[i])), tags$td(team_name(recent$home_id[i])),
+            tags$td(sprintf("%.1f%%", 100 * recent$probability[i])), tags$td(recent$model_id[i])))))
+      else tags$p("No eligible pregame forecasts have been saved yet."))
+  })
+}
+
+shinyApp(ui, server, options = list(host = "127.0.0.1"))

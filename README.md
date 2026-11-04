@@ -1,1 +1,117 @@
-# nba-match-predictor
+# NBA Match Predictor
+
+A personal NBA pregame predictor built in R, with free ESPN data and a local
+Shiny dashboard. The database and models run on your computer. No paid service,
+public hosting, account cookies, or prediction API is required.
+
+## Current evidence
+
+The frozen pilot contains **3,690 regular-season games**, with 1,230 games in
+each of 2023–24, 2024–25, and 2025–26. Every season passes event-ID, score,
+30-team, and 82-appearances-per-team checks. NBA Cup championship games are
+excluded. These are count checks, not independent game-by-game reconciliation.
+
+Seven fixed candidates were compared: constant home-win frequency,
+Bradley–Terry, logistic regression, random forest, shallow XGBoost, a tiny
+neural network, and an equal logistic/XGBoost blend. Logistic regression was
+selected using development validation alone.
+
+| Final 2025–26 test, 1,230 games | Logistic regression | Home-win baseline |
+| --- | ---: | ---: |
+| Log loss, lower is better | 0.598 | 0.687 |
+| Brier score, lower is better | 0.206 | 0.247 |
+| Favored-team accuracy | 68.3% | 55.4% |
+
+These are retrospective results, **not a guarantee of future performance**.
+See `data/benchmark.json` and `data/benchmark_predictions.csv` for actual
+metrics, calibration, uncertainty, and every out-of-sample probability.
+
+## Run locally
+
+Open `nba-match-predictor.Rproj` in RStudio, open `app.R`, and use **Run App**.
+Alternatively, double-click `Start Predictor.command` on this Mac.
+The browser connects only to your own computer at `127.0.0.1`.
+
+Required packages: shiny, bslib, RSQLite, DBI, httr2, jsonlite, dplyr, ranger,
+xgboost, and nnet. Optional `renv` records package versions. Package installation
+requires the user's explicit dependency approval; the project never installs
+packages automatically. A project-local `.R-library` is supported.
+
+The checked-in selected model is small and ready to load. The app refreshes
+feeds every 15 minutes while running, with a manual refresh button. The
+computer must remain running and connected for new data. Failed refreshes
+preserve successful snapshots and expose errors; missing current results
+withhold new forecasts. Cached schedules and news remain browsable.
+
+## What a probability uses
+
+The selected logistic model uses home court, prior results-based team ratings,
+recent scoring-margin differences, rest, and back-to-back differences. Ratings
+shrink halfway toward average between seasons; recent margins reset. The
+parameters, candidates, and selection rule were fixed for this pilot.
+
+The feature rule uses **earlier game dates in America/New_York**. No result
+from the target date or later enters its features. Historical completion
+timestamps are unavailable: a late-night prior-day game may finish after midnight.
+Consequently, these results do not establish a literal midnight forecast cutoff.
+Live inference uses source-reported completed prior-day games available at refresh.
+Live model coefficients stay fixed between deliberate, evaluated releases;
+earlier completed results update the rolling inputs.
+
+Injuries, starters, minutes restrictions, player impact, trades, travel, and news
+are **not** predictive inputs. Current injury reports and news are context only.
+Missing reports mean unknown. A listed status is not a confirmed starting lineup.
+Conflicting status/comment fields are flagged rather than guessed away.
+
+Custom matchups are hypothetical, assume the selected home venue, and are
+excluded from the prospective forecast ledger. In-progress, completed,
+postponed, Cup championship, and unknown-venue fixtures do not
+receive fresh pregame forecasts in the interface.
+Known neutral sites suppress home-court advantage using the same model rule as
+the historical comparison.
+
+## Evaluation and reproducibility
+
+1. Initial training: 2023–24. Three prespecified expanding validation windows:
+   2024–25. Every candidate is scored on the same validation games.
+2. Choose the simplest candidate within one paired date-cluster bootstrap
+   standard error of the best validation log loss.
+3. Freeze the selection in `data/model_selection.json`, then refit candidates
+   on the two development seasons and score 2025–26 once under fixed rules.
+4. After evaluation, refit only the frozen selected specification on all three
+   seasons for deployment. Test performance does not choose or tune the model.
+
+The uncertainty calculation resamples whole game dates. It preserves dependence
+within each date, but does not model dependence across consecutive dates. The
+historical results are replays of finalized records, not archived live forecasts;
+later provider corrections and schedule revisions cannot be reconstructed.
+
+`scripts/benchmark.R` reuses a completed locked experiment after checking its
+integrity manifest. Changed inputs or model implementation cause an explicit refusal, rather than silently overwriting
+the earlier test. Design a separate future experiment to revise methodology.
+`data/model_selection.json` records source/configuration hashes and the Git
+working-tree base revision; the exact model source is pinned by its MD5 digest.
+The integrity manifest separately identifies the commit containing the original
+experiment source and checks current output files without rescoring the holdout.
+
+Run `scripts/verify.R` for parser, leakage, inference, persistence, and artifact
+checks. Synthetic records in tests are fixtures only, never benchmark data.
+`scripts/fetch_history.R --cached` can audit saved raw monthly snapshots;
+without `--cached`, it retrieves source data and preserves prior good history
+when the audit fails. Raw caches and the SQLite database stay outside Git.
+
+## Files
+
+- `R/data.R`: source retrieval and normalization.
+- `R/model.R`: pregame features, fixed candidates, selection, and inference.
+- `R/store.R`: local SQLite feed cache and prospective forecast ledger.
+- `app.R`, `www/styles.css`: local interface.
+- `PRODUCT.md`, `DESIGN.md`: requirements and interface decisions.
+- `data/source_audit.json`: source coverage checks and limitations.
+
+Sources: [ESPN scoreboard](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard),
+[news](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news), and
+[injuries](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries).
+These public endpoints are undocumented and can change. Public accessibility
+does not establish a redistribution license. This project is a personal local
+prototype; it links to original articles and does not copy full stories.
