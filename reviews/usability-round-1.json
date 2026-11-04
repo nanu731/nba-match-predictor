@@ -1,0 +1,232 @@
+{
+  "artifact_commit": "dfe5d85",
+  "panel": "Five fresh-context AI proxy reviewers adopting novice basketball-fan perspectives; not a human user study",
+  "target_score_disclosed": false,
+  "average": 81,
+  "expert_gate_waiver": "User explicitly approved proceeding while preserving real expert grades.",
+  "reviewers": [
+    {
+      "reviewer": "usability_1",
+      "score": 82,
+      "rubric": {
+        "core_tasks": [
+          23,
+          25
+        ],
+        "comprehensibility": [
+          17,
+          25
+        ],
+        "interaction_feedback": [
+          18,
+          20
+        ],
+        "appearance_hierarchy": [
+          14,
+          15
+        ],
+        "mobile_accessibility": [
+          10,
+          15
+        ]
+      },
+      "tested": [
+        "Own new browser tab",
+        "Today probabilities and estimate/freshness disclosures",
+        "Game-to-player-report navigation",
+        "Custom comparison and same-team rejection",
+        "Saved performance display"
+      ],
+      "not_tested": [
+        "Real phone interactions",
+        "Full screen reader audit",
+        "External article destinations",
+        "Feed failure recovery"
+      ]
+    },
+    {
+      "reviewer": "usability_2",
+      "score": 83,
+      "rubric": {
+        "games_probabilities": [
+          18,
+          20
+        ],
+        "player_context": [
+          17,
+          20
+        ],
+        "custom_feedback": [
+          18,
+          20
+        ],
+        "performance_freshness": [
+          13,
+          20
+        ],
+        "visual_mobile": [
+          17,
+          20
+        ]
+      },
+      "tested": [
+        "Own new browser tab",
+        "Today probabilities and estimate/freshness disclosures",
+        "Game-to-player-report navigation",
+        "Custom comparison and same-team rejection",
+        "Saved performance display"
+      ],
+      "not_tested": [
+        "Real phone interactions",
+        "Full screen reader audit",
+        "External article destinations",
+        "Feed failure recovery"
+      ]
+    },
+    {
+      "reviewer": "usability_3",
+      "score": 82,
+      "rubric": {
+        "favorite_chance": [
+          22,
+          25
+        ],
+        "home_away": [
+          8,
+          10
+        ],
+        "context": [
+          17,
+          20
+        ],
+        "custom_recovery": [
+          17,
+          20
+        ],
+        "freshness_performance": [
+          10,
+          15
+        ],
+        "visual_accessibility": [
+          8,
+          10
+        ]
+      },
+      "tested": [
+        "Own new browser tab",
+        "Today probabilities and estimate/freshness disclosures",
+        "Game-to-player-report navigation",
+        "Custom comparison and same-team rejection",
+        "Saved performance display"
+      ],
+      "not_tested": [
+        "Real phone interactions",
+        "Full screen reader audit",
+        "External article destinations",
+        "Feed failure recovery"
+      ]
+    },
+    {
+      "reviewer": "usability_4",
+      "score": 79,
+      "rubric": {
+        "favorite_chance": [
+          21,
+          25
+        ],
+        "reports_news": [
+          17,
+          20
+        ],
+        "custom_recovery": [
+          18,
+          20
+        ],
+        "freshness": [
+          12,
+          15
+        ],
+        "performance": [
+          7,
+          15
+        ],
+        "visual_mobile": [
+          4,
+          5
+        ]
+      },
+      "tested": [
+        "Own new browser tab",
+        "Today probabilities and estimate/freshness disclosures",
+        "Game-to-player-report navigation",
+        "Custom comparison and same-team rejection",
+        "Saved performance display"
+      ],
+      "not_tested": [
+        "Real phone interactions",
+        "Full screen reader audit",
+        "External article destinations",
+        "Feed failure recovery"
+      ]
+    },
+    {
+      "reviewer": "usability_5",
+      "score": 79,
+      "rubric": {
+        "favorite_probability": [
+          21,
+          25
+        ],
+        "reports_news": [
+          17,
+          20
+        ],
+        "custom_errors": [
+          18,
+          20
+        ],
+        "freshness_performance": [
+          12,
+          20
+        ],
+        "visual_mobile_accessibility": [
+          11,
+          15
+        ]
+      },
+      "tested": [
+        "Own new browser tab",
+        "Today probabilities and estimate/freshness disclosures",
+        "Game-to-player-report navigation",
+        "Custom comparison and same-team rejection",
+        "Saved performance display"
+      ],
+      "not_tested": [
+        "Real phone interactions",
+        "Full screen reader audit",
+        "External article destinations",
+        "Feed failure recovery"
+      ]
+    }
+  ],
+  "common_strengths": [
+    "Named probabilities are readable",
+    "Game-to-player-report handoff filters correctly",
+    "Custom comparison and same-team errors work",
+    "Injury/news exclusion and freshness are clearly disclosed"
+  ],
+  "common_improvements": [
+    "Surface plain historical and saved performance before technical evidence",
+    "Explicitly label favorite, win chance, home and away",
+    "Repeat custom matchup/date beside its result",
+    "Use a team filter for 14 games",
+    "Explain named-team factor directions and units",
+    "Fix false conflict grouping and expose original status evidence",
+    "Reduce mobile navigation wrapping"
+  ],
+  "testing_limits": [
+    "Mobile reviews relied on supplied screenshots",
+    "No real human study or full screen reader audit",
+    "No claims about forecast accuracy from usability scores"
+  ]
+}

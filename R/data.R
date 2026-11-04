@@ -101,9 +101,19 @@ nba_injuries <- function() {
   }
   attr(result, "source_timestamp") <- payload$timestamp
   attr(result, "missing_availability") <- "unknown"
-  keys <- paste(result$team_id, result$athlete_id)
-  conflicts <- names(Filter(function(x) length(unique(x)) > 1L, split(result$status, keys)))
-  if (length(conflicts)) result$status[keys %in% conflicts] <- "Unknown (conflicting reports)"
+  result$reported_status <- result$status
+  present <- function(x) !is.na(x) & nzchar(trimws(x))
+  team_keys <- ifelse(present(result$team_id), result$team_id, result$team)
+  # Anonymous reports stay separate; missing IDs must never merge teammates.
+  keys <- sprintf("anonymous:%d", seq_len(nrow(result)))
+  named <- present(result$athlete) & present(team_keys)
+  keys[named] <- paste("name", team_keys[named], trimws(result$athlete[named]), sep = ":")
+  identified <- present(result$athlete_id)
+  keys[identified] <- paste("id", trimws(result$athlete_id[identified]), sep = ":")
+  conflicts <- names(Filter(function(x) length(unique(x[present(x)])) > 1L,
+    split(result$reported_status, keys)))
+  result$identity_conflict <- keys %in% conflicts
+  result$status[result$identity_conflict] <- "Unknown (conflicting reports)"
   attr(result, "conflicting_reports") <- conflicts
   result
 }

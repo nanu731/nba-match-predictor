@@ -21,3 +21,28 @@ cup$events[[1]]$competitions[[1]]$notes <- list(list(headline = "NBA Cup Champio
 stopifnot(normalize_schedule(cup)$cup_final)
 stopifnot(inherits(try(normalize_schedule(list()), silent = TRUE), "try-error"))
 cat("PASS: team orientation, Eastern day, season labels, Cup scope, empty/malformed feeds\n")
+
+local({
+  # These reports deliberately omit provider IDs to reproduce the live defect offline.
+  report <- function(name, status, id = NULL) list(athlete = list(id = id, displayName = name),
+    status = status, date = "2026-11-04T20:00Z", shortComment = "Synthetic injury report")
+  reports <- list(report("Fixture Ada", "Out"), report("Fixture Bea", "Day-To-Day", " "),
+    report("Fixture Cee", "Out"), report("Fixture Cee", "Day-To-Day"),
+    report(NULL, "Out"), report(" ", "Day-To-Day"),
+    report("Fixture ID name", "Out", "fixture-id"),
+    report("Fixture ID renamed", "Day-To-Day", "fixture-id"))
+  payload <- list(status = "success", timestamp = "2026-11-04T20:00Z", injuries = list(
+    list(id = "1", displayName = "Fixture team", injuries = reports)))
+  fetch_espn <- function(path, query = list()) payload
+  parse <- nba_injuries
+  environment(parse) <- environment()
+  injuries <- parse()
+  stopifnot(identical(injuries$reported_status, vapply(reports, function(x) x$status, "")),
+    identical(injuries$identity_conflict, c(FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE)),
+    identical(injuries$status[c(1, 2, 5, 6)], c("Out", "Day-To-Day", "Out", "Day-To-Day")),
+    all(injuries$status[c(3, 4, 7, 8)] == "Unknown (conflicting reports)"))
+  payload$injuries <- list()
+  stopifnot(nrow(parse()) == 0L, is.logical(parse()$identity_conflict),
+    is.character(parse()$reported_status))
+})
+cat("PASS: missing player IDs never merge teammates; duplicate identities retain raw statuses; anonymous reports remain separate\n")

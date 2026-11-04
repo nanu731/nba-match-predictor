@@ -71,10 +71,23 @@ load_news <- function(force = FALSE) cached_feed("news", nba_news, force)
 
 load_availability <- function(force = FALSE) {
   result <- cached_feed("availability", nba_injuries, force)
-  if (is.data.frame(result$data) && nrow(result$data)) {
-    result$data$conflict <- grepl("^out$", result$data$status, ignore.case = TRUE) &
+  if (is.data.frame(result$data)) {
+    legacy <- !"reported_status" %in% names(result$data)
+    if (legacy) {
+      result$data$reported_status <- rep(NA_character_, nrow(result$data))
+      result$data$status <- rep("Unknown (original provider status unavailable)", nrow(result$data))
+    }
+    result$data$reported_status_available <- !is.na(result$data$reported_status) &
+      nzchar(trimws(result$data$reported_status))
+    result$data$status_note <- ifelse(result$data$reported_status_available, "",
+      "Original provider status unavailable in this cached record; refresh required")
+    if (!"identity_conflict" %in% names(result$data))
+      result$data$identity_conflict <- rep(NA, nrow(result$data))
+    result$data$comment_conflict <- grepl("^out$", result$data$reported_status, ignore.case = TRUE) &
       grepl("probable|questionable|available|will play", result$data$detail, ignore.case = TRUE)
-    result$data$conflict[is.na(result$data$conflict)] <- FALSE
+    result$data$comment_conflict[is.na(result$data$comment_conflict)] <- FALSE
+    result$data$conflict <- (!is.na(result$data$identity_conflict) & result$data$identity_conflict) |
+      result$data$comment_conflict
   }
   result
 }

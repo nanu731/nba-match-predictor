@@ -19,3 +19,25 @@ past$tipoff_utc <- "2020-01-01T00:00:00Z"
 stopifnot(!save_prediction(past, .6, "test-model", path = path), nrow(prediction_log(path)) == 1L)
 unlink(path)
 cat("PASS: failed refresh preserves snapshots; ledger rejects past and invalid forecasts\n")
+
+local({
+  fixture <- data.frame(status = c("Out", "Unknown (conflicting reports)", "Out"),
+    reported_status = c("Out", "Day-To-Day", "Out"),
+    identity_conflict = c(FALSE, TRUE, FALSE),
+    detail = c("Fixture player listed questionable", "Fixture comment", "Fixture comment"))
+  cached_feed <- function(...) list(data = fixture, stale = FALSE, error = NULL)
+  load <- load_availability
+  environment(load) <- environment()
+  fresh <- load()$data
+  stopifnot(identical(fresh$reported_status, fixture$reported_status),
+    identical(fresh$identity_conflict, c(FALSE, TRUE, FALSE)),
+    identical(fresh$comment_conflict, c(TRUE, FALSE, FALSE)),
+    identical(fresh$conflict, c(TRUE, TRUE, FALSE)), all(fresh$reported_status_available))
+  fixture$reported_status <- fixture$identity_conflict <- NULL
+  legacy <- load()$data
+  stopifnot(all(is.na(legacy$reported_status)), !any(legacy$reported_status_available),
+    all(is.na(legacy$identity_conflict)), all(grepl("unavailable", legacy$status)),
+    all(grepl("refresh required", legacy$status_note)),
+    !"reported_status" %in% names(fixture))
+})
+cat("PASS: identity and comment conflicts remain distinct; legacy caches disclose unavailable raw status without rewriting cache\n")
