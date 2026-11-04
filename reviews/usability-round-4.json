@@ -1,0 +1,175 @@
+{
+  "artifact_commit": "c9667da",
+  "panel": "Same five AI proxy basketball-fan reviewers, unchanged original rubrics; not a human study",
+  "target_score_disclosed": false,
+  "average": 98,
+  "reviewers": [
+    {
+      "reviewer": "usability_1",
+      "score": 96,
+      "rubric": {
+        "core_tasks": [
+          24,
+          25
+        ],
+        "comprehensibility": [
+          24,
+          25
+        ],
+        "interaction_feedback": [
+          20,
+          20
+        ],
+        "appearance_hierarchy": [
+          14,
+          15
+        ],
+        "mobile_accessibility": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Align desktop Compare fields",
+        "Clarify that player-news comment may not explain source availability status"
+      ]
+    },
+    {
+      "reviewer": "usability_2",
+      "score": 97,
+      "rubric": {
+        "games_probabilities": [
+          19,
+          20
+        ],
+        "player_context": [
+          19,
+          20
+        ],
+        "custom_feedback": [
+          20,
+          20
+        ],
+        "performance_freshness": [
+          20,
+          20
+        ],
+        "visual_mobile": [
+          19,
+          20
+        ]
+      },
+      "remaining_improvements": [
+        "Clarify general player news versus availability evidence"
+      ]
+    },
+    {
+      "reviewer": "usability_3",
+      "score": 100,
+      "rubric": {
+        "favorite_chance": [
+          25,
+          25
+        ],
+        "home_away": [
+          10,
+          10
+        ],
+        "context": [
+          20,
+          20
+        ],
+        "custom_recovery": [
+          20,
+          20
+        ],
+        "freshness_performance": [
+          15,
+          15
+        ],
+        "visual_accessibility": [
+          10,
+          10
+        ]
+      },
+      "remaining_improvements": []
+    },
+    {
+      "reviewer": "usability_4",
+      "score": 99,
+      "rubric": {
+        "favorite_chance": [
+          25,
+          25
+        ],
+        "reports_news": [
+          19,
+          20
+        ],
+        "custom_recovery": [
+          20,
+          20
+        ],
+        "freshness": [
+          15,
+          15
+        ],
+        "performance": [
+          15,
+          15
+        ],
+        "visual_mobile": [
+          5,
+          5
+        ]
+      },
+      "remaining_improvements": [
+        "Distinguish general player news from availability explanation"
+      ]
+    },
+    {
+      "reviewer": "usability_5",
+      "score": 98,
+      "rubric": {
+        "favorite_probability": [
+          25,
+          25
+        ],
+        "reports_news": [
+          19,
+          20
+        ],
+        "custom_errors": [
+          20,
+          20
+        ],
+        "freshness_performance": [
+          20,
+          20
+        ],
+        "visual_mobile_accessibility": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Clarify general player-news comments",
+        "Optional compact whole-slate overview"
+      ]
+    }
+  ],
+  "evidence_scope": "This round assessed six independently captured browser delta screenshots, a fact-only observation report, updated mobile screenshots and previously inspected unchanged-flow evidence. Graders did not personally operate the revised app in this round; each one's original live observations remain distinguished. Independent fresh-context browser verifiers performed the recorded actions without grading.",
+  "verified_deltas": [
+    "Rejected valid-calendar date retained with exact allowed range",
+    "Successful correction distinguishes real input cutoff from hypothetical date",
+    "Relative report ages and working league-news jump",
+    "Visible retrieval time and results cutoff",
+    "Plain forecast-counting example before separate technical audit"
+  ],
+  "limitations": [
+    "Not proof of prediction accuracy or universal product perfection",
+    "No real human usability study",
+    "External provider content, real-phone interaction, full assistive-technology journeys and failure conditions not verified by this panel",
+    "A player-news comment may be unrelated to the quoted availability status; source accuracy remains unconfirmed"
+  ]
+}

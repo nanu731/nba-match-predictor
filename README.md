@@ -68,6 +68,10 @@ Injuries, starters, minutes restrictions, player impact, trades, travel, and new
 are **not** predictive inputs. Current injury reports and news are context only.
 Missing reports mean unknown. A listed status is not a confirmed starting lineup.
 Conflicting status/comment fields are flagged rather than guessed away.
+Provider comments can also be general player news, such as contract reporting,
+and may not explain the quoted availability status. Neither field confirms who
+will play. Player-news links point to provider-supplied news pages, not necessarily
+the original article behind a report.
 
 Custom matchups are hypothetical, assume the selected home venue, and are
 excluded from the prospective forecast ledger. In-progress, completed,
@@ -135,7 +139,34 @@ Standings coverage checks and monthly results snapshots have separate timestamps
 An attempted six-game independent historical-source audit is documented in
 `reviews/independent-source-audit.md`; access failures left all six unverified.
 
-## Files
+## Review record
+
+Five independent fresh-context AI expert reviewers initially averaged 82.4/100;
+their same-rubric re-review averaged 88.4/100 after reliability improvements.
+The user approved proceeding to usability review while retaining those real scores.
+Evidence limitations remain; additional interface changes do not prove future accuracy.
+
+Five fresh AI reviewers adopted basketball-fan perspectives and chose their own
+usability criteria. Repeated assessments using those unchanged rubrics averaged
+81.0, 91.2, 95.6, then **98.0/100**. Final individual scores were **96, 97, 100,
+99, 98** for application commit `c9667da`; all rounds are retained in `reviews/`.
+The requested target was not disclosed to graders. Later rounds used recorded
+visible behavior from separate ungraded browser verifiers and updated screenshots,
+with each grader's earlier own live tests distinguished. These are AI artifact
+judgments, not a human study, scientific accuracy evidence, or universal perfection.
+Minor remaining suggestions include desktop comparison-field alignment, clearer
+labelling of unrelated player-news comments, and an optional compact slate overview.
+
+The final verification suite passed parser, chronological-feature, inference,
+cache, coverage, artifact-integrity, prospective-scoring and Shiny-flow checks.
+Browser checks covered date rejection/retention/recovery, team filtering, source
+links and report caveats, saved-record/audit disclosure, keyboard tabs and settled
+last-game report navigation. A 375px viewport showed no document overflow.
+Real-phone and full screen-reader journeys were not performed. In the restricted
+test process, R emitted a non-blocking Sass cache-write warning; the suite exited
+successfully and the dashboard rendered.
+
+## Project files
 
 - `R/data.R`: source retrieval and normalization.
 - `R/model.R`: pregame features, fixed candidates, selection, and inference.
