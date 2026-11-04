@@ -24,13 +24,22 @@ empty_schedule <- function() {
     home_id = character(), away_id = character(), home_team = character(),
     away_team = character(), home_score = numeric(), away_score = numeric(),
     status = character(), completed = logical(), season = integer(), season_type = integer(),
-    neutral_site = logical(), cup_final = logical())
+    neutral_site = logical(), cup_final = logical(), home_abbreviation = character(),
+    away_abbreviation = character(), home_color = character(), away_color = character())
 }
 
 normalize_schedule <- function(payload) {
   require_espn_collection(payload, "events")
   if (!length(payload$events)) return(empty_schedule())
   scalar <- function(x, fallback = NA_character_) if (length(x) == 1L) x else fallback
+  optional_text <- function(x) {
+    if (is.character(x) && length(x) == 1L && !is.na(x) &&
+        nzchar(trimws(x)) && !grepl("[[:cntrl:]]", x)) trimws(x) else NA_character_
+  }
+  optional_color <- function(x) {
+    if (is.character(x) && length(x) == 1L && !is.na(x) &&
+        grepl("^[0-9A-Fa-f]{6}$", x)) x else NA_character_
+  }
   rows <- lapply(payload$events, function(event) {
     competition <- event$competitions[[1]]
     side <- function(which) {
@@ -55,7 +64,10 @@ normalize_schedule <- function(payload) {
       cup_final = any(vapply(competition$notes, function(note) {
         headline <- scalar(note$headline, "")
         !is.na(headline) && grepl("(NBA Cup|In-Season Tournament).*Championship", headline, ignore.case = TRUE)
-      }, logical(1))))
+      }, logical(1))),
+      home_abbreviation = optional_text(home$team$abbreviation),
+      away_abbreviation = optional_text(away$team$abbreviation),
+      home_color = optional_color(home$team$color), away_color = optional_color(away$team$color))
   })
   result <- do.call(rbind, rows)
   if (anyNA(result[c("game_id", "tipoff_utc", "home_id", "away_id", "season", "season_type")]) ||

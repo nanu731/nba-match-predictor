@@ -1,0 +1,245 @@
+{
+  "artifact_commit": "2238fa5",
+  "panel": "Five fresh-context independent AI visual critics adopting experienced sports-web/app publishing perspectives; no real professional credentials claimed",
+  "scope": "Appearance and viewer appeal; separate from previous usability/model reviews",
+  "target_score_disclosed": false,
+  "average": 60,
+  "reviewers": [
+    {
+      "reviewer": "visual_design_1",
+      "score": 58,
+      "rubric": {
+        "sports_identity": [
+          8,
+          20
+        ],
+        "hierarchy": [
+          13,
+          20
+        ],
+        "typography": [
+          12,
+          15
+        ],
+        "density_composition": [
+          8,
+          15
+        ],
+        "graphics_encoding": [
+          6,
+          15
+        ],
+        "responsive_finish": [
+          11,
+          15
+        ]
+      },
+      "references": [
+        {
+          "url": "https://www.nba.com/games",
+          "observed": "Compact date strip; separated matchup, context and broadcast areas"
+        },
+        {
+          "url": "https://www.espn.com/nba/scoreboard",
+          "observed": "Aligned team rows, times and subordinate columns"
+        }
+      ],
+      "scope": "Current desktop/mobile artifacts and own fresh live app tab; public reference inspection; mobile assessed from artifact, no shared viewport changes",
+      "improve": [
+        "Raise visual sports identity within incumbent palette",
+        "Lead with aligned team scorecards and prominent probabilities",
+        "Reduce preamble and repeated team-name prose",
+        "Strengthen report/news hierarchy and align Compare fields"
+      ]
+    },
+    {
+      "reviewer": "visual_design_2",
+      "score": 60,
+      "rubric": {
+        "appearance": [
+          11,
+          20
+        ],
+        "sports_editorial_identity": [
+          7,
+          15
+        ],
+        "composition_hierarchy": [
+          11,
+          20
+        ],
+        "typography_color": [
+          10,
+          15
+        ],
+        "data_presentation": [
+          14,
+          20
+        ],
+        "responsive_detail": [
+          7,
+          10
+        ]
+      },
+      "references": [
+        {
+          "url": "https://www.theringer.com/topic/nba",
+          "observed": "Court section banner, strong NBA identity and ranked lead/secondary hierarchy"
+        },
+        {
+          "url": "https://www.espn.com/nba/",
+          "observed": "Compact matchup strip and separated feature/headline columns"
+        }
+      ],
+      "scope": "Current desktop/mobile artifacts and own fresh live app tab; public reference inspection; mobile assessed from artifact, no shared viewport changes",
+      "improve": [
+        "Raise visual sports identity within incumbent palette",
+        "Lead with aligned team scorecards and prominent probabilities",
+        "Reduce preamble and repeated team-name prose",
+        "Strengthen report/news hierarchy and align Compare fields"
+      ]
+    },
+    {
+      "reviewer": "visual_design_3",
+      "score": 60,
+      "rubric": {
+        "analytical_identity": [
+          8,
+          20
+        ],
+        "numerical_hierarchy": [
+          11,
+          20
+        ],
+        "density_rhythm": [
+          10,
+          20
+        ],
+        "type_color_surface": [
+          12,
+          15
+        ],
+        "mobile_composition": [
+          11,
+          15
+        ],
+        "cross_view_finish": [
+          8,
+          10
+        ]
+      },
+      "references": [
+        {
+          "url": "https://dunksandthrees.com/ratings",
+          "observed": "Compact game strip, aligned rating rows and cell-integrated visual comparisons"
+        },
+        {
+          "url": "https://www.basketball-reference.com/leagues/NBA_2026.html",
+          "observed": "Compact standings columns, shaded headers/rules and section navigation"
+        }
+      ],
+      "scope": "Current desktop/mobile artifacts and own fresh live app tab; public reference inspection; mobile assessed from artifact, no shared viewport changes",
+      "improve": [
+        "Raise visual sports identity within incumbent palette",
+        "Lead with aligned team scorecards and prominent probabilities",
+        "Reduce preamble and repeated team-name prose",
+        "Strengthen report/news hierarchy and align Compare fields"
+      ]
+    },
+    {
+      "reviewer": "visual_design_4",
+      "score": 61,
+      "rubric": {
+        "identity_appeal": [
+          8,
+          15
+        ],
+        "hierarchy_composition": [
+          13,
+          20
+        ],
+        "typography_detail": [
+          11,
+          15
+        ],
+        "scoreboard": [
+          10,
+          20
+        ],
+        "news_reports": [
+          10,
+          15
+        ],
+        "mobile_editorial": [
+          9,
+          15
+        ]
+      },
+      "references": [
+        {
+          "url": "https://defector.com/",
+          "observed": "Strong masthead, unequal lead/supporting scales and compact ruled sidebar"
+        }
+      ],
+      "scope": "Current desktop/mobile artifacts and own fresh live app tab; public reference inspection; mobile assessed from artifact, no shared viewport changes",
+      "improve": [
+        "Raise visual sports identity within incumbent palette",
+        "Lead with aligned team scorecards and prominent probabilities",
+        "Reduce preamble and repeated team-name prose",
+        "Strengthen report/news hierarchy and align Compare fields"
+      ]
+    },
+    {
+      "reviewer": "visual_design_5",
+      "score": 61,
+      "rubric": {
+        "identity": [
+          10,
+          20
+        ],
+        "type_hierarchy": [
+          12,
+          15
+        ],
+        "composition_density": [
+          11,
+          20
+        ],
+        "probability_visualization": [
+          9,
+          15
+        ],
+        "basketball_appeal": [
+          4,
+          10
+        ],
+        "secondary_polish": [
+          8,
+          10
+        ],
+        "responsive": [
+          7,
+          10
+        ]
+      },
+      "references": [
+        {
+          "url": "https://sports.yahoo.com/nba/scoreboard/",
+          "observed": "Paired team rows, times, marks and subordinate context"
+        },
+        {
+          "url": "https://defector.com/",
+          "observed": "Masthead, differentiated story hierarchy and ruled sidebar"
+        }
+      ],
+      "scope": "Current desktop/mobile artifacts and own fresh live app tab; public reference inspection; mobile assessed from artifact, no shared viewport changes",
+      "improve": [
+        "Raise visual sports identity within incumbent palette",
+        "Lead with aligned team scorecards and prominent probabilities",
+        "Reduce preamble and repeated team-name prose",
+        "Strengthen report/news hierarchy and align Compare fields"
+      ]
+    }
+  ],
+  "interpretation": "Subjective AI appearance judgments, not human studies, predictive accuracy scores, or proof of appeal to every viewer."
+}

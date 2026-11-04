@@ -23,6 +23,31 @@ stopifnot(inherits(try(normalize_schedule(list()), silent = TRUE), "try-error"))
 cat("PASS: team orientation, Eastern day, season labels, Cup scope, empty/malformed feeds\n")
 
 local({
+  cosmetics <- c("home_abbreviation", "away_abbreviation", "home_color", "away_color")
+  stopifnot(all(is.na(game[cosmetics])), identical(names(empty_schedule()), names(game)),
+    all(vapply(empty_schedule()[cosmetics], is.character, logical(1))))
+  decorated <- fixture
+  decorated$events[[1]]$competitions[[1]]$competitors[[1]]$team$abbreviation <- "AWY"
+  decorated$events[[1]]$competitions[[1]]$competitors[[1]]$team$color <- "aBc123"
+  decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$abbreviation <- "HME"
+  decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$color <- "123DEF"
+  normalized <- normalize_schedule(decorated)
+  stopifnot(normalized$home_abbreviation == "HME", normalized$away_abbreviation == "AWY",
+    normalized$home_color == "123DEF", normalized$away_color == "aBc123",
+    identical(normalized[setdiff(names(game), cosmetics)], game[setdiff(names(game), cosmetics)]))
+  for (bad in list(NULL, NA_character_, "", "  ", c("A", "B"), list("A"), 1L, "A\nB")) {
+    decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$abbreviation <- bad
+    stopifnot(is.na(normalize_schedule(decorated)$home_abbreviation))
+  }
+  for (bad in list(NULL, NA_character_, "", "#123DEF", "12345", "1234567", "GG1234",
+    "123DEF; background:url(evil)", c("123DEF", "456ABC"), list("123DEF"), 123456L, "123DEF\n")) {
+    decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$color <- bad
+    stopifnot(is.na(normalize_schedule(decorated)$home_color))
+  }
+})
+cat("PASS: optional team abbreviations and six-hex colors preserve orientation; malformed cosmetics never block games\n")
+
+local({
   # These reports deliberately omit provider IDs to reproduce the live defect offline.
   report <- function(name, status, id = NULL) list(athlete = list(id = id, displayName = name),
     status = status, date = "2026-11-04T20:00Z", shortComment = "Synthetic injury report")
