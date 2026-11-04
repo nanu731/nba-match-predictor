@@ -1,8 +1,10 @@
 source("R/data.R")
-dir.create("data/cache", recursive = TRUE, showWarnings = FALSE)
+cache_only <- "--cached" %in% commandArgs(trailingOnly = TRUE)
+if (!cache_only) dir.create("data/cache", recursive = TRUE, showWarnings = FALSE)
 obtained <- function() format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 # Write beside the destination, then rename, so a failed run preserves good files.
 save_json <- function(value, path) {
+  if (cache_only) stop("Cached auditing cannot write files")
   temporary <- tempfile(tmpdir = dirname(path))
   on.exit(unlink(temporary))
   jsonlite::write_json(value, temporary, auto_unbox = TRUE, pretty = TRUE, null = "null")
@@ -10,14 +12,15 @@ save_json <- function(value, path) {
 }
 all_games <- list(); months <- list(); failures <- character(); excluded <- character()
 staged <- list()
-cache_only <- "--cached" %in% commandArgs(trailingOnly = TRUE)
 for (start_year in 2023:2025) {
   for (month in format(seq(as.Date(paste0(start_year, "-10-01")),
                           as.Date(paste0(start_year + 1L, "-04-01")), by = "month"), "%Y%m")) {
     path <- paste0("data/cache/espn_", month, ".json")
     result <- tryCatch({
-      payload <- if (cache_only && file.exists(path)) jsonlite::read_json(path) else
-        fetch_espn("scoreboard", list(dates = month, limit = 1000))
+      payload <- if (cache_only) {
+        if (!file.exists(path)) stop("Missing cached month: ", month)
+        jsonlite::read_json(path)
+      } else fetch_espn("scoreboard", list(dates = month, limit = 1000))
       games <- espn_games(payload)
       if (!nrow(games) || nrow(games) >= 1000L) stop("Empty or possibly truncated month")
       # Keep source events, without current team aggregates/leaders or tracking links.
@@ -61,7 +64,7 @@ fail_refresh <- function(reason, audit = list()) {
   audit$failure_reason <- reason
   audit$failed_at <- obtained()
   audit$failures <- failures
-  save_json(audit, "data/source_audit_failure.json")
+  if (!cache_only) save_json(audit, "data/source_audit_failure.json")
   stop(reason, "; existing history, snapshots and successful audit preserved")
 }
 if (!length(all_games)) fail_refresh("No historical data retrieved")
@@ -91,16 +94,27 @@ audit <- list(obtained_at = obtained(), source = "https://site.api.espn.com/apis
   injuries = list(availability = "structured_current_feed_verified", endpoint = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
     reason = "Current team/player status and report dates available; no historical snapshots. Missing player data remains unknown, never healthy"),
   limitations = c("Undocumented ESPN API", "No historical aggregate statistics used", "NBA Cup final must be excluded; unexpected extra games block publication"))
-if (!valid) fail_refresh("History audit failed; see data/source_audit_failure.json", audit)
+if (!valid) fail_refresh(if (cache_only) "Cached history audit failed" else
+  "History audit failed; see data/source_audit_failure.json", audit)
 games <- games[order(games$tipoff_utc, games$game_id), ]
-temporary <- tempfile(tmpdir = "data")
-write.csv(games, temporary, row.names = FALSE, na = "")
-if (file.exists("data/history.csv")) {
-  matches <- identical(readLines(temporary), readLines("data/history.csv"))
-  unlink(temporary)
-  if (!matches) fail_refresh("Refreshed history differs from frozen history", audit)
-} else if (!file.rename(temporary, "data/history.csv")) stop("Could not publish history")
+csv_lines <- character()
+connection <- textConnection("csv_lines", "w", local = TRUE)
+write.csv(games, connection, row.names = FALSE, na = "")
+close(connection)
+if (file.exists("data/history.csv") && !identical(csv_lines, readLines("data/history.csv")))
+  fail_refresh("Refreshed history differs from frozen history", audit)
+if (cache_only) {
+  for (season in seasons) message("Season ", season$season, ": ", season$games,
+    " games; 30 teams with 82 appearances each")
+  message("Cached audit passed: ", nrow(games), " games; no files written")
+} else {
+if (!file.exists("data/history.csv")) {
+  temporary <- tempfile(tmpdir = "data")
+  writeLines(csv_lines, temporary)
+  if (!file.rename(temporary, "data/history.csv")) stop("Could not publish history")
+}
 # Existing snapshots are immutable; only publish new months after the whole audit passes.
 for (path in names(staged)) if (!file.exists(path)) save_json(staged[[path]], path)
 save_json(audit, "data/source_audit.json")
 message("Published ", nrow(games), " audited games")
+}

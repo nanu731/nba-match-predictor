@@ -112,3 +112,51 @@ historical_games <- function() {
   if (!file.exists("data/history.csv")) stop("History unavailable; run scripts/fetch_history.R")
   read.csv("data/history.csv", colClasses = c(game_id = "character", home_id = "character", away_id = "character"))
 }
+
+# Standings totals verify result coverage only; they are not historical model inputs.
+normalize_records <- function(payload, season_start) {
+  if (length(season_start) != 1L || !is.numeric(season_start) ||
+      !is.finite(season_start) || season_start != floor(season_start))
+    stop("Supply one integer season start year")
+  year <- payload$season$year
+  if (length(year) != 1L || !is.numeric(year) || is.na(year) || year != season_start + 1)
+    stop("Standings season does not match requested season")
+  require_espn_collection(payload, "children")
+  rows <- list()
+  for (conference in payload$children) {
+    require_espn_collection(conference$standings, "entries")
+    for (entry in conference$standings$entries) {
+      id <- entry$team$id
+      team <- entry$team$displayName
+      if (length(id) != 1L || !is.character(id) || is.na(id) ||
+          length(team) != 1L || !is.character(team) || is.na(team) || !nzchar(trimws(team)))
+        stop("Invalid standings team")
+      require_espn_collection(entry, "stats")
+      count <- function(name) {
+        matches <- Filter(function(stat) identical(stat$name, name), entry$stats)
+        if (length(matches) != 1L) stop("Missing or duplicate standings stat: ", name)
+        value <- matches[[1]]$value
+        if (length(value) != 1L || !is.numeric(value) || !is.finite(value) ||
+            value < 0 || value != floor(value)) stop("Invalid standings count: ", name)
+        value
+      }
+      wins <- count("wins"); losses <- count("losses")
+      rows[[length(rows) + 1L]] <- data.frame(team_id = id, team = team,
+        wins = wins, losses = losses, games_played = wins + losses)
+    }
+  }
+  result <- do.call(rbind, rows)
+  if (is.null(result) || nrow(result) != 30L || anyDuplicated(result$team_id) ||
+      !setequal(result$team_id, as.character(1:30))) stop("Incomplete standings team coverage")
+  result[order(as.integer(result$team_id)), , drop = FALSE]
+}
+
+nba_record_counts <- function(season_start) {
+  if (length(season_start) != 1L || !is.numeric(season_start) ||
+      !is.finite(season_start) || season_start != floor(season_start))
+    stop("Supply one integer season start year")
+  response <- httr2::request("https://site.api.espn.com/apis/v2/sports/basketball/nba/standings") |>
+    httr2::req_url_query(season = season_start + 1L) |>
+    httr2::req_timeout(15) |> httr2::req_retry(max_tries = 2) |> httr2::req_perform()
+  normalize_records(httr2::resp_body_json(response, simplifyVector = FALSE), season_start)
+}

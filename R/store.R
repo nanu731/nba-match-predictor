@@ -17,7 +17,7 @@ store_connect <- function(path = "data/predictor.sqlite") {
 utc_now <- function() format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 
 cached_feed <- function(key, fetch, force = FALSE, ttl = 900,
-                        path = "data/predictor.sqlite") {
+                        path = "data/predictor.sqlite", validate = NULL) {
   connection <- store_connect(path)
   on.exit(DBI::dbDisconnect(connection))
   previous <- DBI::dbGetQuery(connection, "SELECT * FROM feeds WHERE key = ?", params = list(key))
@@ -37,6 +37,7 @@ cached_feed <- function(key, fetch, force = FALSE, ttl = 900,
   tryCatch({
     value <- fetch()
     if (!is.data.frame(value)) stop("Feed returned an invalid table")
+    if (!is.null(validate)) validate(value, decode(previous, FALSE)$data)
     payload <- jsonlite::toJSON(value, dataframe = "rows", na = "null")
     now <- utc_now()
     DBI::dbWithTransaction(connection, DBI::dbExecute(connection,
@@ -73,6 +74,36 @@ load_availability <- function(force = FALSE) {
   result
 }
 
+validate_result_snapshot <- function(value, previous = NULL) {
+  if (!is.data.frame(value) || !"game_id" %in% names(value) ||
+      anyNA(value$game_id) || anyDuplicated(value$game_id)) stop("Invalid results snapshot")
+  if (is.data.frame(previous) && nrow(previous) &&
+      length(setdiff(previous$game_id, value$game_id)))
+    stop("Completed games disappeared from the results feed; previous snapshot retained")
+  invisible(TRUE)
+}
+
+validate_result_coverage <- function(games, records, season) {
+  required <- c("team_id", "wins", "losses", "games_played")
+  if (!is.data.frame(records) || nrow(records) != 30L ||
+      !all(required %in% names(records)) || anyNA(records[required]) ||
+      !setequal(as.character(records$team_id), as.character(1:30)) ||
+      any(records$games_played != records$wins + records$losses))
+    stop("Current-season standings coverage is unverified; forecasts withheld")
+  games <- games[games$season == season & games$completed, , drop = FALSE]
+  ids <- as.character(records$team_id)
+  if (any(!c(as.character(games$home_id), as.character(games$away_id)) %in% ids))
+    stop("Current results contain unknown teams; forecasts withheld")
+  home_won <- games$home_score > games$away_score
+  winners <- c(as.character(games$home_id[home_won]), as.character(games$away_id[!home_won]))
+  losers <- c(as.character(games$away_id[home_won]), as.character(games$home_id[!home_won]))
+  wins <- as.integer(table(factor(winners, levels = ids)))
+  losses <- as.integer(table(factor(losers, levels = ids)))
+  if (any(wins != records$wins | losses != records$losses))
+    stop("Current results do not reconcile with standings; games may be missing or feeds may be out of sync. Refresh feeds to retry.")
+  invisible(TRUE)
+}
+
 # Current results update pregame features without refitting or selecting a model.
 live_history <- function(force = FALSE) {
   historical <- historical_games()
@@ -81,7 +112,6 @@ live_history <- function(force = FALSE) {
   months <- format(seq(as.Date(paste0(year, "-10-01")),
     as.Date(format(today, "%Y-%m-01")), by = "month"), "%Y%m")
   failures <- character()
-  retrieved <- character()
   for (month in months) {
     current_month <- month == format(today, "%Y%m")
     current <- cached_feed(paste0("results:", month), function() {
@@ -93,17 +123,24 @@ live_history <- function(force = FALSE) {
           any(games$home_score <= 0 | games$away_score <= 0 | games$home_score == games$away_score))
         stop("Completed results have invalid scores; forecasts withheld")
       games
-    }, force = force && current_month, ttl = if (current_month) 900 else 30 * 86400)
+    }, force = force, ttl = if (current_month || month == tail(months, 2)[1]) 900 else 86400,
+      validate = validate_result_snapshot)
     if (!is.null(current$error)) failures <- c(failures, paste(month, current$error))
-    if (!is.na(current$retrieved_at)) retrieved <- c(retrieved, current$retrieved_at)
     if (!is.data.frame(current$data) || !nrow(current$data)) next
     common <- intersect(names(historical), names(current$data))
     historical <- rbind(historical[, common, drop = FALSE], current$data[, common, drop = FALSE])
     historical <- historical[!duplicated(historical$game_id, fromLast = TRUE), , drop = FALSE]
     historical <- historical[order(historical$game_date, historical$game_id), , drop = FALSE]
   }
+  records <- cached_feed(paste0("records:", year), function() nba_record_counts(year), force, ttl = 900)
+  if (!is.null(records$error)) failures <- c(failures, records$error)
+  coverage_error <- tryCatch({ validate_result_coverage(historical, records$data, year); NULL },
+    error = function(error) conditionMessage(error))
+  if (!is.null(coverage_error)) failures <- c(failures, coverage_error)
   attr(historical, "recent_feed_error") <- if (length(failures)) paste(failures, collapse = "; ") else NULL
-  attr(historical, "recent_retrieved_at") <- if (length(retrieved)) min(retrieved) else NA_character_
+  attr(historical, "recent_retrieved_at") <- records$retrieved_at
+  attr(historical, "latest_completed_date") <- if (nrow(historical)) max(as.character(historical$game_date)) else NA_character_
+  attr(historical, "coverage_verified") <- !length(failures)
   historical
 }
 
@@ -127,10 +164,16 @@ save_prediction <- function(game, probability, model_id, inputs = list(),
   TRUE
 }
 
-prediction_log <- function(path = "data/predictor.sqlite") {
+prediction_log <- function(path = "data/predictor.sqlite", limit = 1000L) {
   connection <- store_connect(path)
   on.exit(DBI::dbDisconnect(connection))
-  result <- DBI::dbGetQuery(connection, "SELECT * FROM predictions ORDER BY issued_at DESC LIMIT 1000")
+  query <- "SELECT * FROM predictions ORDER BY issued_at DESC"
+  if (is.null(limit)) {
+    result <- DBI::dbGetQuery(connection, query)
+  } else {
+    if (length(limit) != 1L || !is.finite(limit) || limit < 1 || limit != floor(limit)) stop("Invalid ledger limit")
+    result <- DBI::dbGetQuery(connection, paste(query, "LIMIT ?"), params = list(as.integer(limit)))
+  }
   attr(result, "total_count") <- DBI::dbGetQuery(connection, "SELECT COUNT(*) AS n FROM predictions")$n
   result
 }
