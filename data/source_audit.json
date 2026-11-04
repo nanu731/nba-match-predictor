@@ -1,0 +1,265 @@
+{
+  "obtained_at": "2026-11-04T21:52:17Z",
+  "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+  "months": {
+    "202310": {
+      "rows": 127,
+      "used_cache": true,
+      "first_date": "2023-10-05",
+      "last_date": "2023-10-31"
+    },
+    "202311": {
+      "rows": 219,
+      "used_cache": true,
+      "first_date": "2023-11-01",
+      "last_date": "2023-11-30"
+    },
+    "202312": {
+      "rows": 208,
+      "used_cache": true,
+      "first_date": "2023-12-01",
+      "last_date": "2023-12-31"
+    },
+    "202401": {
+      "rows": 233,
+      "used_cache": true,
+      "first_date": "2024-01-01",
+      "last_date": "2024-01-31"
+    },
+    "202402": {
+      "rows": 175,
+      "used_cache": true,
+      "first_date": "2024-02-01",
+      "last_date": "2024-02-29"
+    },
+    "202403": {
+      "rows": 230,
+      "used_cache": true,
+      "first_date": "2024-03-01",
+      "last_date": "2024-03-31"
+    },
+    "202404": {
+      "rows": 157,
+      "used_cache": true,
+      "first_date": "2024-04-01",
+      "last_date": "2024-04-30"
+    },
+    "202410": {
+      "rows": 145,
+      "used_cache": true,
+      "first_date": "2024-10-04",
+      "last_date": "2024-10-31"
+    },
+    "202411": {
+      "rows": 222,
+      "used_cache": true,
+      "first_date": "2024-11-01",
+      "last_date": "2024-11-30"
+    },
+    "202412": {
+      "rows": 192,
+      "used_cache": true,
+      "first_date": "2024-12-01",
+      "last_date": "2024-12-31"
+    },
+    "202501": {
+      "rows": 232,
+      "used_cache": true,
+      "first_date": "2025-01-01",
+      "last_date": "2025-01-31"
+    },
+    "202502": {
+      "rows": 179,
+      "used_cache": true,
+      "first_date": "2025-02-01",
+      "last_date": "2025-02-28"
+    },
+    "202503": {
+      "rows": 238,
+      "used_cache": true,
+      "first_date": "2025-03-01",
+      "last_date": "2025-03-31"
+    },
+    "202504": {
+      "rows": 149,
+      "used_cache": true,
+      "first_date": "2025-04-01",
+      "last_date": "2025-04-30"
+    },
+    "202510": {
+      "rows": 151,
+      "used_cache": true,
+      "first_date": "2025-10-02",
+      "last_date": "2025-10-31"
+    },
+    "202511": {
+      "rows": 219,
+      "used_cache": true,
+      "first_date": "2025-11-01",
+      "last_date": "2025-11-30"
+    },
+    "202512": {
+      "rows": 198,
+      "used_cache": true,
+      "first_date": "2025-12-01",
+      "last_date": "2025-12-31"
+    },
+    "202601": {
+      "rows": 237,
+      "used_cache": true,
+      "first_date": "2026-01-01",
+      "last_date": "2026-01-31"
+    },
+    "202602": {
+      "rows": 170,
+      "used_cache": true,
+      "first_date": "2026-02-01",
+      "last_date": "2026-02-28"
+    },
+    "202603": {
+      "rows": 239,
+      "used_cache": true,
+      "first_date": "2026-03-01",
+      "last_date": "2026-03-31"
+    },
+    "202604": {
+      "rows": 144,
+      "used_cache": true,
+      "first_date": "2026-04-01",
+      "last_date": "2026-04-30"
+    }
+  },
+  "seasons": [
+    {
+      "season": 2023,
+      "games": 1230,
+      "teams": 30,
+      "team_games": {
+        "1": 82,
+        "10": 82,
+        "11": 82,
+        "12": 82,
+        "13": 82,
+        "14": 82,
+        "15": 82,
+        "16": 82,
+        "17": 82,
+        "18": 82,
+        "19": 82,
+        "2": 82,
+        "20": 82,
+        "21": 82,
+        "22": 82,
+        "23": 82,
+        "24": 82,
+        "25": 82,
+        "26": 82,
+        "27": 82,
+        "28": 82,
+        "29": 82,
+        "3": 82,
+        "30": 82,
+        "4": 82,
+        "5": 82,
+        "6": 82,
+        "7": 82,
+        "8": 82,
+        "9": 82
+      },
+      "first_date": "2023-10-24",
+      "last_date": "2024-04-14",
+      "count_checks_pass": true
+    },
+    {
+      "season": 2024,
+      "games": 1230,
+      "teams": 30,
+      "team_games": {
+        "1": 82,
+        "10": 82,
+        "11": 82,
+        "12": 82,
+        "13": 82,
+        "14": 82,
+        "15": 82,
+        "16": 82,
+        "17": 82,
+        "18": 82,
+        "19": 82,
+        "2": 82,
+        "20": 82,
+        "21": 82,
+        "22": 82,
+        "23": 82,
+        "24": 82,
+        "25": 82,
+        "26": 82,
+        "27": 82,
+        "28": 82,
+        "29": 82,
+        "3": 82,
+        "30": 82,
+        "4": 82,
+        "5": 82,
+        "6": 82,
+        "7": 82,
+        "8": 82,
+        "9": 82
+      },
+      "first_date": "2024-10-22",
+      "last_date": "2025-04-13",
+      "count_checks_pass": true
+    },
+    {
+      "season": 2025,
+      "games": 1230,
+      "teams": 30,
+      "team_games": {
+        "1": 82,
+        "10": 82,
+        "11": 82,
+        "12": 82,
+        "13": 82,
+        "14": 82,
+        "15": 82,
+        "16": 82,
+        "17": 82,
+        "18": 82,
+        "19": 82,
+        "2": 82,
+        "20": 82,
+        "21": 82,
+        "22": 82,
+        "23": 82,
+        "24": 82,
+        "25": 82,
+        "26": 82,
+        "27": 82,
+        "28": 82,
+        "29": 82,
+        "3": 82,
+        "30": 82,
+        "4": 82,
+        "5": 82,
+        "6": 82,
+        "7": 82,
+        "8": 82,
+        "9": 82
+      },
+      "first_date": "2025-10-21",
+      "last_date": "2026-04-12",
+      "count_checks_pass": true
+    }
+  ],
+  "duplicate_ids": [],
+  "failures": [],
+  "excluded_cup_final_ids": ["401607495", "401734908", "401809839"],
+  "count_checks_pass": true,
+  "completeness": "Count and team-appearance checks only; no independent game-by-game reconciliation",
+  "injuries": {
+    "availability": "structured_current_feed_verified",
+    "endpoint": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
+    "reason": "Current team/player status and report dates available; no historical snapshots. Missing player data remains unknown, never healthy"
+  },
+  "limitations": ["Undocumented ESPN API", "No historical aggregate statistics used", "NBA Cup final must be excluded; unexpected extra games block publication"]
+}
