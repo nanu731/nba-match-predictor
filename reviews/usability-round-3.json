@@ -1,0 +1,177 @@
+{
+  "artifact_commit": "0900def",
+  "panel": "Same five AI proxy reviewers using unchanged original rubrics",
+  "target_score_disclosed": false,
+  "average": 95.6,
+  "evidence_scope": "Updated screenshots and ungraded independent browser verification captures/report, supplemented by each reviewer's earlier own live observations. No new personal browser operation by the five graders in this round.",
+  "reviewers": [
+    {
+      "reviewer": "usability_1",
+      "score": 94,
+      "rubric": {
+        "core_tasks": [
+          24,
+          25
+        ],
+        "comprehensibility": [
+          23,
+          25
+        ],
+        "interaction_feedback": [
+          19,
+          20
+        ],
+        "appearance_hierarchy": [
+          14,
+          15
+        ],
+        "mobile_accessibility": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Clarify actual results cutoff versus hypothetical date",
+        "Retain rejected date and show actual allowed range"
+      ]
+    },
+    {
+      "reviewer": "usability_2",
+      "score": 95,
+      "rubric": {
+        "games_probabilities": [
+          19,
+          20
+        ],
+        "player_context": [
+          19,
+          20
+        ],
+        "custom_feedback": [
+          19,
+          20
+        ],
+        "performance_freshness": [
+          19,
+          20
+        ],
+        "visual_mobile": [
+          19,
+          20
+        ]
+      },
+      "remaining_improvements": [
+        "Retain invalid date and show exact range",
+        "Plain-language layer before eligibility audit"
+      ]
+    },
+    {
+      "reviewer": "usability_3",
+      "score": 98,
+      "rubric": {
+        "favorite_chance": [
+          25,
+          25
+        ],
+        "home_away": [
+          10,
+          10
+        ],
+        "context": [
+          19,
+          20
+        ],
+        "custom_recovery": [
+          19,
+          20
+        ],
+        "freshness_performance": [
+          15,
+          15
+        ],
+        "visual_accessibility": [
+          10,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Exact invalid-date range and retained/rejected date",
+        "Compact report-age indicator"
+      ]
+    },
+    {
+      "reviewer": "usability_4",
+      "score": 96,
+      "rubric": {
+        "favorite_chance": [
+          25,
+          25
+        ],
+        "reports_news": [
+          19,
+          20
+        ],
+        "custom_recovery": [
+          19,
+          20
+        ],
+        "freshness": [
+          14,
+          15
+        ],
+        "performance": [
+          14,
+          15
+        ],
+        "visual_mobile": [
+          5,
+          5
+        ]
+      },
+      "remaining_improvements": [
+        "Mobile league-news jump",
+        "Exact invalid-date range/retention",
+        "Retrieval time in compact Today status",
+        "Simpler forecast counting explanation"
+      ]
+    },
+    {
+      "reviewer": "usability_5",
+      "score": 95,
+      "rubric": {
+        "favorite_probability": [
+          25,
+          25
+        ],
+        "reports_news": [
+          19,
+          20
+        ],
+        "custom_errors": [
+          19,
+          20
+        ],
+        "freshness_performance": [
+          18,
+          20
+        ],
+        "visual_mobile_accessibility": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Less repeated metadata before reports",
+        "Retain rejected date/exact range",
+        "Plain example before technical forecast accounting",
+        "Optional compact schedule overview"
+      ]
+    }
+  ],
+  "limitations": [
+    "Not a real human user study",
+    "External provider contents and real-phone/screen-reader behavior not verified",
+    "Live genuine duplicate same-player conflicts not shown; offline server fixtures cover them",
+    "Scores do not establish prediction accuracy"
+  ]
+}

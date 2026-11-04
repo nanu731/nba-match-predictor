@@ -137,3 +137,11 @@ Results-month names are readable dates. The freshness disclosure defines the
 prior-date cutoff and same-provider standings check. Player cards link only to
 provider-supplied ESPN player news when available, not an invented original article.
 Guide explains unscored forecasts and avoids technical terminology in its opening.
+
+Date limits are enforced by server validation, with the exact permitted range
+beside the picker and in errors. The picker retains valid calendar dates outside
+the permitted range so users can correct them. Comparisons name both the actual
+input-through date and hypothetical target date. Guide explains repeated saves
+with a plain example before a separate technical-audit disclosure. Players has a
+league-news jump link and calendar-day report-age labels. Today exposes retrieval
+time without hiding the result cutoff; full source timestamps remain available.

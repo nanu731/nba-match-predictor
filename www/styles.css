@@ -111,6 +111,7 @@ footer p { margin-bottom: .25rem; }
 .favorite-label { font-weight: 650; margin-bottom: .6rem; }
 .chance-meaning { font-size: .85rem; color: var(--muted); margin: -.25rem 0 .6rem; }
 .player-source-link { display: inline-block; min-height: 44px; padding: .6rem 0; }
+.news-jump { display: inline-block; min-height: 44px; padding: .6rem 0; }
 .loading-status { padding: .75rem 0; color: var(--muted); }
 .player-report { padding: 1rem 0; border-bottom: 1px solid var(--line); }
 .player-report h4 { font-size: 1rem; font-weight: 650; line-height: 1.5; margin: 0 0 .4rem; }

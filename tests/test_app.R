@@ -12,6 +12,9 @@ app_environment$schedule_coverage <- function(...) data.frame()
 stopifnot(grepl("05:08 PM EST", app_environment$time_label("2026-11-03T22:08Z")),
   grepl("date only", app_environment$time_label("2026-11-03")),
   app_environment$time_label(NA_character_) == "Unknown time")
+stopifnot(app_environment$report_age_label("2026-11-03T22:08Z", as.Date("2026-11-04")) == "1 day old",
+  app_environment$report_age_label("2026-11-04T00:08Z", as.Date("2026-11-04")) == "1 day old",
+  app_environment$report_age_label(NA_character_, as.Date("2026-11-04")) == "age unknown")
 calls <- 0L
 fixture_day <- as.Date(format(Sys.time(), "%Y-%m-%d", tz = "America/New_York"))
 app_environment$today_ny <- function() fixture_day
@@ -167,6 +170,14 @@ shiny::testServer(app_environment$server, {
   session$setInputs(home = "1", away = "2", matchup_date = as.character(fixture_day), compare = 1L)
   comparison_text <- html_text(output$custom_result)
   stopifnot(grepl("Boston Celtics at Atlanta Hawks", comparison_text), grepl("Hypothetical game date:", comparison_text))
+  stopifnot(grepl("Using results through", comparison_text), grepl("for this hypothetical", comparison_text))
+  rejected_date <- as.character(fixture_day + 20)
+  session$setInputs(matchup_date = rejected_date, compare = 2L)
+  stopifnot(identical(input$matchup_date, rejected_date),
+    grepl("You chose", html_text(output$custom_result)),
+    grepl(app_environment$date_range_label(), html_text(output$custom_result), fixed = TRUE))
+  session$setInputs(matchup_date = as.character(fixture_day), compare = 3L)
+  stopifnot(grepl("Hypothetical comparison calculated", html_text(output$custom_result)))
   session$setInputs(availability_team = "__all__")
   availability_text <- html_text(output$availability)
   stopifnot(grepl("Out", availability_text), grepl("Questionable", availability_text),
