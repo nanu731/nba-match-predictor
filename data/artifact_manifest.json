@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "frozen_experiment_sources_commit": "35bf2bf",
+  "note": "Original experiment source is in the named commit. Later benchmark-script changes add reuse integrity checks only; no model, selection, score, or prediction changed.",
+  "files": {
+    "R/model.R": "30a5a65b0a43e8a24017ce5011fbd5b9",
+    "scripts/benchmark.R": "a6e04a1da084fcd7b099c455c0bc0bba",
+    "data/history.csv": "9b17e34c1be5277c0e52d3b3c416f308",
+    "data/benchmark.json": "38790f6b0aa3931ff27eb9791d89d23c",
+    "data/benchmark_predictions.csv": "83b9233535240572fe5f1094ed83dcee",
+    "data/model.rds": "c8ecfef9705d16d04db2d90ddbfc9556",
+    "data/model_selection.json": "b28346a3df22d86fb12b76f49a9b459b",
+    "data/source_audit.json": "5a619acc8b4826026099344104ac044c"
+  }
+}

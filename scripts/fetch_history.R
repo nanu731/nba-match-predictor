@@ -9,6 +9,7 @@ save_json <- function(value, path) {
   if (!file.rename(temporary, path)) stop("Could not publish ", path)
 }
 all_games <- list(); months <- list(); failures <- character(); excluded <- character()
+staged <- list()
 cache_only <- "--cached" %in% commandArgs(trailingOnly = TRUE)
 for (start_year in 2023:2025) {
   for (month in format(seq(as.Date(paste0(start_year, "-10-01")),
@@ -33,14 +34,19 @@ for (start_year in 2023:2025) {
         })
         e
       })
-      save_json(list(obtained_at = if (cache_only) payload$obtained_at else obtained(), query = list(dates = month, limit = 1000),
-        events = clean), path)
+      staged[[path]] <- list(obtained_at = if (cache_only) payload$obtained_at else obtained(),
+        query = list(dates = month, limit = 1000), events = clean)
       list(games = games, cached = cache_only, payload = payload)
     }, error = function(e) {
       failures <<- c(failures, paste(month, conditionMessage(e)))
       if (!file.exists(path)) return(NULL)
-      payload <- jsonlite::read_json(path)
-      list(games = espn_games(payload), cached = TRUE, payload = payload)
+      tryCatch({
+        payload <- jsonlite::read_json(path)
+        list(games = espn_games(payload), cached = TRUE, payload = payload)
+      }, error = function(cache_error) {
+        failures <<- c(failures, paste(month, "cache:", conditionMessage(cache_error)))
+        NULL
+      })
     })
     if (is.null(result)) next
     games <- result$games
@@ -51,7 +57,14 @@ for (start_year in 2023:2025) {
     message(month, ": ", nrow(games), " source events")
   }
 }
-if (!length(all_games)) stop("No historical data retrieved; existing history preserved")
+fail_refresh <- function(reason, audit = list()) {
+  audit$failure_reason <- reason
+  audit$failed_at <- obtained()
+  audit$failures <- failures
+  save_json(audit, "data/source_audit_failure.json")
+  stop(reason, "; existing history, snapshots and successful audit preserved")
+}
+if (!length(all_games)) fail_refresh("No historical data retrieved")
 games <- do.call(rbind, all_games)
 duplicates <- unique(games$game_id[duplicated(games$game_id)])
 games <- games[!duplicated(games$game_id), ]
@@ -60,7 +73,7 @@ games <- games[games$completed & games$status == "STATUS_FINAL" & games$season_t
   games$away_id %in% as.character(1:30) & !games$cup_final, ]
 if (!nrow(games) || anyNA(games[c("home_score", "away_score")]) ||
     any(games$home_score <= 0 | games$away_score <= 0 | games$home_score == games$away_score)) {
-  stop("Invalid completed scores; existing history preserved")
+  fail_refresh("Invalid completed scores")
 }
 seasons <- lapply(2023:2025, function(year) {
   subset <- games[games$season == year, ]
@@ -78,10 +91,16 @@ audit <- list(obtained_at = obtained(), source = "https://site.api.espn.com/apis
   injuries = list(availability = "structured_current_feed_verified", endpoint = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
     reason = "Current team/player status and report dates available; no historical snapshots. Missing player data remains unknown, never healthy"),
   limitations = c("Undocumented ESPN API", "No historical aggregate statistics used", "NBA Cup final must be excluded; unexpected extra games block publication"))
-save_json(audit, "data/source_audit.json")
-if (!valid) stop("History audit failed; existing history.csv preserved. See data/source_audit.json")
+if (!valid) fail_refresh("History audit failed; see data/source_audit_failure.json", audit)
 games <- games[order(games$tipoff_utc, games$game_id), ]
 temporary <- tempfile(tmpdir = "data")
 write.csv(games, temporary, row.names = FALSE, na = "")
-if (!file.rename(temporary, "data/history.csv")) stop("Could not publish history")
+if (file.exists("data/history.csv")) {
+  matches <- identical(readLines(temporary), readLines("data/history.csv"))
+  unlink(temporary)
+  if (!matches) fail_refresh("Refreshed history differs from frozen history", audit)
+} else if (!file.rename(temporary, "data/history.csv")) stop("Could not publish history")
+# Existing snapshots are immutable; only publish new months after the whole audit passes.
+for (path in names(staged)) if (!file.exists(path)) save_json(staged[[path]], path)
+save_json(audit, "data/source_audit.json")
 message("Published ", nrow(games), " audited games")

@@ -23,6 +23,8 @@ if (file.exists(lock_path)) {
   if (!identical(locked$input_md5, input_hash) || !identical(locked$implementation_md5, implementation_hash))
     stop("This experiment is locked. Inputs or implementation changed; preserve the earlier test and review a new experiment explicitly.")
   if (all(file.exists(c("data/benchmark.json", "data/model.rds", "data/benchmark_predictions.csv")))) {
+    source("R/artifacts.R")
+    verify_artifacts()
     message("Reusing the completed, locked experiment; holdout was not evaluated again.")
     quit(save = "no", status = 0)
   }

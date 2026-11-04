@@ -15,11 +15,15 @@ and the simplest model the development evidence supports. No invented results.
 - Compare a constant home-win baseline, Bradley–Terry, modest logistic regression,
   random forest, shallow boosted trees, a tiny neural network, and a fixed blend.
 - Use completed regular-season games; document exclusions and data coverage.
-- Train on 2023–24; select using 2024–25 only. Freeze selection and refitting rules
+- Initially train on 2023–24; use three prespecified expanding training windows
+  to select using 2024–25 only. Later windows include earlier validation-season
+  results. Freeze selection and refitting rules
   before evaluating 2025–26. Never change the selection because of test results.
-- Historical inputs are reconstructed from games completed before the forecast day
-  in America/New_York. They are retrospective result-based replays, not archived
-  live forecasts. Later results may update later rolling features under fixed rules.
+- Historical inputs use finalized results with an earlier game date in
+  America/New_York. Same-day results are excluded. Historical completion timestamps
+  are unavailable, so this prior-game-date replay does not establish literal
+  midnight availability. It is not an archive of live forecasts. Earlier results
+  may update later rolling features under fixed rules.
 - Preprocessing is fitted only on training data. Candidate configurations and seed
   are fixed; no broad tuning search. Score identical evaluation games for all models.
 - Primary measure: log loss. Also report Brier score, accuracy, calibration, and

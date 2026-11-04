@@ -12,6 +12,7 @@ stopifnot(game$game_date == "2024-01-15", game$season == 2023L,
   game$home_id == "1", game$away_id == "2", game$home_score == 110,
   game$tipoff_utc == "2024-01-16T00:00:00Z", !game$cup_final)
 stopifnot(nrow(normalize_schedule(list(events = list()))) == 0)
+stopifnot(inherits(try(normalize_schedule(list(events = NULL)), silent = TRUE), "try-error"))
 bad <- fixture
 bad$events <- c(bad$events, bad$events)
 stopifnot(inherits(try(normalize_schedule(bad), silent = TRUE), "try-error"))

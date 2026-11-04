@@ -11,6 +11,14 @@ fetch_espn <- function(path, query = list()) {
   result
 }
 
+require_espn_collection <- function(payload, key) {
+  value <- payload[[key]]
+  if (!key %in% names(payload) || is.null(value) || !is.list(value) ||
+      !is.null(names(value)) || any(!vapply(value, function(x) is.list(x) && !is.null(x), logical(1))))
+    stop("Invalid ESPN collection: ", key)
+  invisible(value)
+}
+
 empty_schedule <- function() {
   data.frame(game_id = character(), tipoff_utc = character(), game_date = character(),
     home_id = character(), away_id = character(), home_team = character(),
@@ -20,7 +28,7 @@ empty_schedule <- function() {
 }
 
 normalize_schedule <- function(payload) {
-  if (!"events" %in% names(payload)) stop("Scoreboard missing events")
+  require_espn_collection(payload, "events")
   if (!length(payload$events)) return(empty_schedule())
   scalar <- function(x, fallback = NA_character_) if (length(x) == 1L) x else fallback
   rows <- lapply(payload$events, function(event) {
@@ -67,7 +75,7 @@ schedule_for_date <- function(date) {
 
 nba_news <- function() {
   payload <- fetch_espn("news")
-  if (!"articles" %in% names(payload)) stop("News response missing articles")
+  require_espn_collection(payload, "articles")
   empty <- data.frame(id = character(), headline = character(), published = character(), url = character())
   if (!length(payload$articles)) return(empty)
   value <- function(x) if (length(x) == 1L) as.character(x) else NA_character_
@@ -81,6 +89,8 @@ nba_injuries <- function() {
   payload <- fetch_espn("injuries")
   if (!identical(payload$status, "success") || !"injuries" %in% names(payload))
     stop("Injury availability unknown: invalid ESPN response")
+  require_espn_collection(payload, "injuries")
+  for (team in payload$injuries) require_espn_collection(team, "injuries")
   result <- data.frame(team_id = character(), team = character(), athlete_id = character(),
     athlete = character(), status = character(), reported_at = character(), detail = character())
   value <- function(x) if (length(x) == 1L) as.character(x) else NA_character_
