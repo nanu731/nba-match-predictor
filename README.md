@@ -124,6 +124,16 @@ remain in the ledger and are excluded under that outcome-blind rule. Changed
 tipoffs, dates, teams, or ambiguous records are reported as exclusions. Pending
 games produce no accuracy claim. The evaluator preserves every original row;
 only final outcomes produce scores, and scores are separate for each model version.
+Known cancellations and postponements are carried into evaluation from saved
+schedule snapshots, even when no completed result exists. Final results take
+precedence over older schedule states; conflicting finals remain ambiguous.
+
+A separate pregame coverage record counts observed scheduled game/model pairs
+with and without saved forecasts, including withholding reasons. It starts after
+the original ledger and cannot reconstruct schedules this computer never observed.
+Standings coverage checks and monthly results snapshots have separate timestamps.
+An attempted six-game independent historical-source audit is documented in
+`reviews/independent-source-audit.md`; access failures left all six unverified.
 
 ## Files
 

@@ -1,6 +1,12 @@
 # Test the actual server at feed boundaries; never call the remote service here.
 app_environment <- new.env(parent = globalenv())
 sys.source("app.R", envir = app_environment)
+coverage_observations <- list()
+app_environment$record_schedule_coverage <- function(games, model_id, issued, reasons) {
+  coverage_observations[[length(coverage_observations) + 1L]] <<- list(games = games, issued = issued, reasons = reasons)
+  invisible(nrow(games))
+}
+app_environment$schedule_coverage <- function(...) data.frame()
 stopifnot(grepl("05:08 PM EST", app_environment$time_label("2026-11-03T22:08Z")),
   grepl("date only", app_environment$time_label("2026-11-03")),
   app_environment$time_label(NA_character_) == "Unknown time")
@@ -43,13 +49,16 @@ fixture_game <- data.frame(game_id = "scheduled-fixture", tipoff_utc = format(Sy
   season = as.integer(format(fixture_day, "%Y")) - as.integer(as.integer(format(fixture_day, "%m")) < 7),
   season_type = 2L, neutral_site = FALSE, cup_final = FALSE)
 missing_results <- FALSE
+history_calls <- 0L
 saved <- list()
 app_environment$load_schedule <- function(date, force = FALSE)
   list(data = fixture_game, retrieved_at = "2026-11-04T12:00:00Z", stale = FALSE, error = NULL)
 app_environment$live_history <- function(force = FALSE) {
+  history_calls <<- history_calls + 1L
   value <- app_environment$historical_games()
   attr(value, "recent_retrieved_at") <- "2026-11-04T12:00:00Z"
   attr(value, "coverage_verified") <- !missing_results
+  attr(value, "fixture_revision") <- history_calls
   if (missing_results) attr(value, "recent_feed_error") <- "Missing current results fixture"
   value
 }
@@ -59,6 +68,12 @@ app_environment$save_prediction <- function(game, probability, model_id, inputs 
 }
 html_text <- function(value) if (is.list(value)) value$html else as.character(value)
 shiny::testServer(app_environment$server, {
+  selector_updates <- list()
+  original_send <- session$sendInputMessage
+  session$sendInputMessage <- function(inputId, message) {
+    if (inputId %in% c("home", "away")) selector_updates[[inputId]] <<- message
+    original_send(inputId, message)
+  }
   session$flushReact()
   stopifnot(length(saved) == 1L, is.finite(saved[[1]]$probability),
     isTRUE(saved[[1]]$inputs$coverage_verified))
@@ -70,9 +85,34 @@ shiny::testServer(app_environment$server, {
   stopifnot(grepl("Hypothetical comparison calculated", html_text(output$custom_result)), length(saved) == 1L)
   session$setInputs(away = "3")
   stopifnot(grepl("Matchup changed", html_text(output$custom_result)))
-  missing_results <<- TRUE
+  session$setInputs(home = "2")
+  selector_updates <- list()
   session$setInputs(refresh = 1L)
+  stopifnot(identical(as.character(selector_updates$home$value), "2"),
+    identical(as.character(selector_updates$away$value), "3"))
+  saved_before_failure <- length(saved)
+  missing_results <<- TRUE
+  session$setInputs(refresh = 2L)
   stopifnot(grepl("Comparison withheld", html_text(output$custom_result)),
-    grepl("Recent results are unavailable", html_text(output$schedule)), length(saved) == 1L)
+    grepl("Recent results are unavailable", html_text(output$schedule)), length(saved) == saved_before_failure)
+  latest <- tail(coverage_observations, 1)[[1]]
+  stopifnot(!unname(latest$issued[fixture_game$game_id]),
+    nzchar(unname(latest$reasons[fixture_game$game_id])))
 })
 cat("PASS: scheduled estimates, same-team feedback, custom invalidation, and missing-results withholding\n")
+
+# A canceled schedule must reach the displayed evaluator, even without a final.
+missing_results <- FALSE
+fixture_game$status <- "STATUS_CANCELED"
+saved_before_cancellation <- length(saved)
+app_environment$prediction_log <- function(...) data.frame(game_id = fixture_game$game_id,
+  model_id = "fixture-model", issued_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+  tipoff_utc = fixture_game$tipoff_utc, home_id = fixture_game$home_id,
+  away_id = fixture_game$away_id, probability = .6, inputs = '{"coverage_verified":true}')
+shiny::testServer(app_environment$server, {
+  session$flushReact()
+  text <- html_text(output$prospective)
+  stopifnot(grepl("0 resolved · 0 pending · 1 excluded", text),
+    !grepl("awaiting_result", text), length(saved) == saved_before_cancellation)
+})
+cat("PASS: canceled schedules reach the displayed prospective evaluation without a completed result\n")

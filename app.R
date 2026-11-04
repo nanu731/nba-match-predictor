@@ -185,8 +185,12 @@ server <- function(input, output, session) {
   })
   observeEvent(teams(), {
     choices <- teams()
-    updateSelectInput(session, "home", choices = choices, selected = head(unname(choices), 1))
-    updateSelectInput(session, "away", choices = choices, selected = head(unname(choices[seq_along(choices) != 1]), 1))
+    home <- isolate(input$home)
+    away <- isolate(input$away)
+    if (is.null(home) || !home %in% choices) home <- head(unname(choices), 1)
+    if (is.null(away) || !away %in% choices) away <- head(unname(choices[seq_along(choices) != 1]), 1)
+    updateSelectInput(session, "home", choices = choices, selected = home)
+    updateSelectInput(session, "away", choices = choices, selected = away)
   })
   observeEvent(availability_feed(), {
     rows <- availability_feed()$data
@@ -278,28 +282,44 @@ server <- function(input, output, session) {
   output$history_status <- renderUI({
     h <- history()
     if (is.null(h)) return(tags$p(role = "status", "Historical results unavailable; estimates cannot be calculated."))
-    feed_status(list(retrieved_at = attr(h, "recent_retrieved_at"),
-      stale = !is.null(attr(h, "recent_feed_error")), error = attr(h, "recent_feed_error")), "Recent results for model context")
+    times <- attr(h, "result_snapshot_times")
+    tagList(feed_status(list(retrieved_at = attr(h, "coverage_checked_at"),
+      stale = !is.null(attr(h, "recent_feed_error")), error = attr(h, "recent_feed_error")), "Standings coverage checked"),
+      if (length(times)) tags$ul(lapply(seq_along(times), function(i)
+        tags$li(paste("Results month", names(times)[i], "· retrieved", time_label(times[i]))))))
   })
   output$save_status <- renderUI(if (save_failed()) tags$p(role = "status", "A local forecast record could not be saved. Displayed estimates remain available."))
-  observeEvent(schedule_feed(), {
+  observeEvent(list(schedule_feed(), history(), model()), {
     feed <- schedule_feed(); games <- feed$data
-    if (is.null(games) || !nrow(games) || isTRUE(feed$stale) || !is.null(feed$error) || is.null(model())) return()
+    if (is.null(games) || !nrow(games)) return()
     failed <- FALSE
+    issued <- stats::setNames(rep(FALSE, nrow(games)), as.character(games$game_id))
+    reasons <- stats::setNames(rep("forecast_unavailable", nrow(games)), as.character(games$game_id))
+    model_id <- if (is.null(model())) "unavailable" else paste(model()$selected_model,
+      unname(tools::md5sum("data/model.rds")), sep = ":")
     for (i in seq_len(nrow(games))) {
       game <- games[i, , drop = FALSE]
-      if (!is.null(game_block_reason(game))) next
+      block <- game_block_reason(game)
+      if (!is.null(block)) { reasons[game$game_id] <- block; next }
+      if (isTRUE(feed$stale) || !is.null(feed$error)) {
+        reasons[game$game_id] <- "schedule_stale_or_unavailable"
+        next
+      }
       result <- infer(game$home_id, game$away_id, game$game_date, game = game)
-      if (!isTRUE(result$available)) next
-      hash <- unname(tools::md5sum("data/model.rds"))
-      ok <- tryCatch(save_prediction(game, result$probability, paste(model()$selected_model, hash, sep = ":"),
+      if (!isTRUE(result$available)) { reasons[game$game_id] <- result$reason; next }
+      ok <- tryCatch(save_prediction(game, result$probability, model_id,
         inputs = list(factors = result$factors, neutral_site = game$neutral_site, model_cutoff = model()$cutoff_date,
           coverage_verified = isTRUE(attr(history(), "coverage_verified")),
+          coverage_checked_at = attr(history(), "coverage_checked_at"),
+          results_snapshot_times = attr(history(), "result_snapshot_times"),
           history_cutoff = result$coverage$inputs_through, season_game_counts = result$coverage,
           recent_retrieved_at = attr(history(), "recent_retrieved_at"),
           recent_feed_error = attr(history(), "recent_feed_error"))), error = function(e) FALSE)
       if (!isTRUE(ok)) failed <- TRUE
+      issued[game$game_id] <- isTRUE(ok)
+      reasons[game$game_id] <- if (isTRUE(ok)) "issued" else "ledger_write_failed"
     }
+    tryCatch(record_schedule_coverage(games, model_id, issued, reasons), error = function(error) { failed <<- TRUE })
     save_failed(failed)
   })
   output$schedule <- renderUI({
@@ -521,6 +541,7 @@ server <- function(input, output, session) {
       ledger <- prediction_log(limit = NULL)
       results <- history()
       if (is.null(results)) results <- data.frame()
+      results <- evaluation_results(results, schedule_feed(), game_ids = ledger$game_id)
       prospect_score(ledger, results)
     }, error = function(e) list(error = conditionMessage(e)))
   })
@@ -528,9 +549,13 @@ server <- function(input, output, session) {
     scored <- prospective()
     if (!is.null(scored$error)) return(empty_message("Saved forecast evaluation unavailable", scored$error))
     counts <- scored$counts
+    coverage <- tryCatch(schedule_coverage(), error = function(error) NULL)
     reasons <- if (nrow(scored$forecasts)) as.data.frame(table(scored$forecasts$status, scored$forecasts$reason), stringsAsFactors = FALSE) else NULL
     if (!is.null(reasons)) reasons <- reasons[reasons$Freq > 0, , drop = FALSE]
     tagList(tags$h3("How saved forecasts are doing"),
+      if (is.data.frame(coverage)) tags$p(paste("Observed scheduled games:", nrow(coverage),
+        "game/model pairs ·", sum(coverage$had_forecast == 1L), "with a saved forecast ·",
+        sum(coverage$had_forecast == 0L), "without one.")),
       tags$p(paste(counts$resolved, "resolved ·", counts$pending, "pending ·", counts$excluded, "excluded game/model pairs.")),
       tags$p(paste("Coverage:", counts$ledger_rows, "saved issuances across", counts$game_model_pairs,
         "game/model pairs. Later eligible issuances retained:", counts$later_issuances, ". Unverified-coverage issuances:", counts$coverage_unverified_issuances, ".")),
@@ -544,6 +569,8 @@ server <- function(input, output, session) {
               tags$td(sprintf("%.4f", r$brier)), tags$td(sprintf("%.1f%%", 100 * r$accuracy)))
           })),
       tags$details(tags$summary("Which forecasts count, and why others are pending or excluded"),
+        tags$p("The scheduled-game denominator is recorded before tipoff from available valid schedule snapshots, including cached schedules and known games with forecasts withheld. It cannot count games on days when this computer never observed a schedule. Older forecasts predate this denominator and remain distinguishable in the ledger."),
+        if (is.data.frame(coverage) && any(coverage$had_forecast == 0L)) tags$ul(lapply(unique(coverage$reason[coverage$had_forecast == 0L]), tags$li)),
         tags$p("The first eligible issuance before recorded tipoff counts once for each game and model. Verified coverage at issuance is required. Older rows without that flag remain saved and are excluded regardless of their outcome. Later issuances remain in the ledger but are not extra scored forecasts."),
         tags$p("A result must match teams, tipoff, local date and a completed regular-season non-Cup game with valid scores. Rescheduled or ambiguous matches are excluded. Pending games do not receive a score."),
         if (!is.null(reasons)) report_table("Game/model evaluation status and reason", c("Status", "Reason", "Pairs"),

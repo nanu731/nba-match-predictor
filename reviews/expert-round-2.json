@@ -1,0 +1,219 @@
+{
+  "artifact_commit": "eb084ab",
+  "panel": "Five independent fresh-context AI reviewers; same configured model, not human experts",
+  "scope": "Personal zero-additional-cost local research prototype",
+  "target_score_disclosed": false,
+  "average": 88.4,
+  "round": 2,
+  "rubric_policy": "The same five reviewers reused their own original rubrics. Scores describe that commit before subsequent reliability fixes.",
+  "reviewers": [
+    {
+      "reviewer": "expert_1_round1",
+      "score": 88,
+      "rubric": {
+        "statistical_design": [
+          26,
+          30
+        ],
+        "data_integrity": [
+          18,
+          20
+        ],
+        "basketball_relevance": [
+          12,
+          15
+        ],
+        "probability_communication": [
+          14,
+          15
+        ],
+        "software_reliability": [
+          11,
+          12
+        ],
+        "usefulness_interface": [
+          7,
+          8
+        ]
+      },
+      "works": [
+        "Fixed chronological model selection and unchanged frozen evidence",
+        "Stronger monthly result coverage checks and meaningful app tests",
+        "Honest calibration uncertainty and prospective cohort policy"
+      ],
+      "improve": [
+        "Preserve custom team selections across refreshed choices",
+        "Accumulate prospective outcomes and preserve historical evidence limitations"
+      ]
+    },
+    {
+      "reviewer": "expert_2_round1",
+      "score": 88,
+      "rubric": {
+        "statistical_protocol": [
+          23,
+          25
+        ],
+        "probability_evidence": [
+          18,
+          20
+        ],
+        "basketball_signal": [
+          11,
+          15
+        ],
+        "data_integrity": [
+          13,
+          15
+        ],
+        "software_reliability": [
+          14,
+          15
+        ],
+        "usefulness": [
+          9,
+          10
+        ]
+      },
+      "works": [
+        "Fixed chronological model selection and unchanged frozen evidence",
+        "Stronger monthly result coverage checks and meaningful app tests",
+        "Honest calibration uncertainty and prospective cohort policy"
+      ],
+      "improve": [
+        "Add an outcome-blind scheduled-game coverage denominator",
+        "Preserve limits from missing historical player availability and retrospective replay"
+      ]
+    },
+    {
+      "reviewer": "expert_3_round1",
+      "score": 87,
+      "rubric": {
+        "statistical_design": [
+          26,
+          30
+        ],
+        "temporal_integrity": [
+          18,
+          20
+        ],
+        "probability_reporting": [
+          13,
+          15
+        ],
+        "basketball_representation": [
+          8,
+          10
+        ],
+        "reproducibility": [
+          9,
+          10
+        ],
+        "software_verification": [
+          9,
+          10
+        ],
+        "usefulness": [
+          4,
+          5
+        ]
+      },
+      "works": [
+        "Fixed chronological model selection and unchanged frozen evidence",
+        "Stronger monthly result coverage checks and meaningful app tests",
+        "Honest calibration uncertainty and prospective cohort policy"
+      ],
+      "improve": [
+        "Count known eligible scheduled games with and without forecasts before outcomes",
+        "Preserve the frozen model; gather future evidence"
+      ]
+    },
+    {
+      "reviewer": "expert_4_round1",
+      "score": 90,
+      "rubric": {
+        "statistical_design": [
+          25,
+          28
+        ],
+        "reproducibility": [
+          18,
+          20
+        ],
+        "basketball_probability": [
+          12,
+          15
+        ],
+        "software_verification": [
+          16,
+          17
+        ],
+        "usefulness": [
+          19,
+          20
+        ]
+      },
+      "works": [
+        "Fixed chronological model selection and unchanged frozen evidence",
+        "Stronger monthly result coverage checks and meaningful app tests",
+        "Honest calibration uncertainty and prospective cohort policy"
+      ],
+      "improve": [
+        "Add a pre-outcome scheduled-game denominator",
+        "Attempt a documented independent historical source sample",
+        "Accumulate prospective outcomes"
+      ]
+    },
+    {
+      "reviewer": "expert_5_round1",
+      "score": 89,
+      "rubric": {
+        "statistical_reproducibility": [
+          23,
+          26
+        ],
+        "data_freshness": [
+          20,
+          22
+        ],
+        "basketball_evidence": [
+          13,
+          16
+        ],
+        "software_reliability": [
+          18,
+          20
+        ],
+        "usefulness": [
+          15,
+          16
+        ]
+      },
+      "works": [
+        "Fixed chronological model selection and unchanged frozen evidence",
+        "Stronger monthly result coverage checks and meaningful app tests",
+        "Honest calibration uncertainty and prospective cohort policy"
+      ],
+      "improve": [
+        "Pass canceled and postponed schedule states into displayed evaluation with final-result precedence",
+        "Distinguish standings coverage checks from results retrieval timestamps"
+      ]
+    }
+  ],
+  "common_evidence": {
+    "verification": "Each reviewer independently ran scripts/verify.R successfully",
+    "holdout_n": 1230,
+    "logistic_log_loss": 0.597983030109,
+    "logistic_brier": 0.20594166075,
+    "logistic_accuracy": 0.682926829268
+  },
+  "interpretation": "Artifact-quality judgments. Scores do not establish future forecasting accuracy; no grade is a scientific benchmark.",
+  "remaining_evidence_limits": [
+    "Three historical seasons and one final test season",
+    "Finalized game-date replay lacks archived historical completion times",
+    "Same-provider reconciliation does not independently authenticate games",
+    "Repeated teams and dependence across dates are not fully captured",
+    "Player impact, historical availability, lineups, trades and travel are not model inputs",
+    "No resolved prospective cohort at review time"
+  ]
+}

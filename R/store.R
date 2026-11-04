@@ -11,6 +11,11 @@ store_connect <- function(path = "data/predictor.sqlite") {
     model_id TEXT NOT NULL, home_id TEXT NOT NULL, away_id TEXT NOT NULL,
     probability REAL NOT NULL CHECK(probability >= 0 AND probability <= 1),
     inputs TEXT NOT NULL, PRIMARY KEY(game_id, model_id, issued_at))")
+  DBI::dbExecute(connection, "CREATE TABLE IF NOT EXISTS schedule_coverage (
+    game_id TEXT NOT NULL, model_id TEXT NOT NULL, tipoff_utc TEXT NOT NULL,
+    home_id TEXT NOT NULL, away_id TEXT NOT NULL, first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL, had_forecast INTEGER NOT NULL, reason TEXT NOT NULL,
+    PRIMARY KEY(game_id,model_id))")
   connection
 }
 
@@ -113,6 +118,7 @@ live_history <- function(force = FALSE) {
   months <- format(seq(as.Date(paste0(first_year, "-10-01")),
     as.Date(format(today, "%Y-%m-01")), by = "month"), "%Y%m")
   failures <- character()
+  result_times <- character()
   for (month in months) {
     current_month <- month == format(today, "%Y%m")
     current <- cached_feed(paste0("results:", month), function() {
@@ -127,6 +133,7 @@ live_history <- function(force = FALSE) {
     }, force = force, ttl = if (current_month || month == tail(months, 2)[1]) 900 else 86400,
       validate = validate_result_snapshot)
     if (!is.null(current$error)) failures <- c(failures, paste(month, current$error))
+    result_times[month] <- current$retrieved_at
     if (!is.data.frame(current$data) || !nrow(current$data)) next
     common <- intersect(names(historical), names(current$data))
     historical <- rbind(historical[, common, drop = FALSE], current$data[, common, drop = FALSE])
@@ -143,6 +150,8 @@ live_history <- function(force = FALSE) {
   }
   attr(historical, "recent_feed_error") <- if (length(failures)) paste(failures, collapse = "; ") else NULL
   attr(historical, "recent_retrieved_at") <- records$retrieved_at
+  attr(historical, "coverage_checked_at") <- records$retrieved_at
+  attr(historical, "result_snapshot_times") <- result_times
   attr(historical, "latest_completed_date") <- if (nrow(historical)) max(as.character(historical$game_date)) else NA_character_
   attr(historical, "coverage_verified") <- !length(failures)
   historical
@@ -180,4 +189,79 @@ prediction_log <- function(path = "data/predictor.sqlite", limit = 1000L) {
   }
   attr(result, "total_count") <- DBI::dbGetQuery(connection, "SELECT COUNT(*) AS n FROM predictions")$n
   result
+}
+
+# Observe the denominator before outcomes, including known games with no forecast.
+record_schedule_coverage <- function(games, model_id, issued = logical(), reasons = character(),
+                                     path = "data/predictor.sqlite") {
+  if (!is.data.frame(games) || !nrow(games)) return(invisible(0L))
+  required <- c("game_id", "tipoff_utc", "home_id", "away_id", "completed", "status", "season_type", "cup_final")
+  if (!all(required %in% names(games)) || length(model_id) != 1L || is.na(model_id) || !nzchar(model_id))
+    stop("Invalid schedule coverage input")
+  time <- as.POSIXct(games$tipoff_utc, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  keep <- !games$completed & games$status == "STATUS_SCHEDULED" & games$season_type == 2L &
+    !games$cup_final & !is.na(time) & time > Sys.time()
+  keep[is.na(keep)] <- FALSE
+  games <- games[keep, , drop = FALSE]
+  if (!nrow(games)) return(invisible(0L))
+  if (anyNA(games[c("game_id", "home_id", "away_id")]) || anyDuplicated(games$game_id) ||
+      any(games$home_id == games$away_id)) stop("Invalid scheduled game identities")
+  connection <- store_connect(path)
+  on.exit(DBI::dbDisconnect(connection))
+  DBI::dbWithTransaction(connection, {
+    for (i in seq_len(nrow(games))) {
+      game <- games[i, ]
+      had_forecast <- isTRUE(unname(issued[as.character(game$game_id)]))
+      reason <- unname(reasons[as.character(game$game_id)])
+      if (length(reason) != 1L || is.na(reason) || !nzchar(reason)) reason <- if (had_forecast) "issued" else "forecast_unavailable"
+      now <- utc_now()
+      DBI::dbExecute(connection,
+        "INSERT INTO schedule_coverage VALUES(?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(game_id,model_id) DO UPDATE SET tipoff_utc=excluded.tipoff_utc,
+         last_seen_at=excluded.last_seen_at,had_forecast=MAX(schedule_coverage.had_forecast,excluded.had_forecast),reason=excluded.reason",
+        params = list(as.character(game$game_id), model_id, as.character(game$tipoff_utc),
+          as.character(game$home_id), as.character(game$away_id), now, now, as.integer(had_forecast), reason))
+    }
+  })
+  invisible(nrow(games))
+}
+
+schedule_coverage <- function(path = "data/predictor.sqlite") {
+  connection <- store_connect(path)
+  on.exit(DBI::dbDisconnect(connection))
+  DBI::dbGetQuery(connection, "SELECT * FROM schedule_coverage ORDER BY first_seen_at,game_id")
+}
+
+# Known cancellations survive a day change through saved schedule snapshots.
+evaluation_results <- function(history, current_feed = NULL, game_ids = NULL,
+                               path = "data/predictor.sqlite") {
+  fields <- c("game_id", "game_date", "tipoff_utc", "home_id", "away_id", "completed", "status",
+    "season_type", "cup_final", "home_score", "away_score")
+  tables <- list()
+  add <- function(value, observed = "") {
+    if (!is.data.frame(value) || !nrow(value) || !all(fields %in% names(value))) return(invisible(NULL))
+    if (!is.null(game_ids)) value <- value[value$game_id %in% game_ids, , drop = FALSE]
+    if (!nrow(value)) return(invisible(NULL))
+    value <- value[, fields, drop = FALSE]
+    value$game_date <- as.character(value$game_date)
+    if (length(observed) != 1L || is.na(observed)) observed <- ""
+    value$.observed <- observed
+    tables[[length(tables) + 1L]] <<- value
+  }
+  add(history)
+  connection <- store_connect(path)
+  on.exit(DBI::dbDisconnect(connection))
+  cached <- DBI::dbGetQuery(connection, "SELECT payload,retrieved_at FROM feeds WHERE key LIKE 'schedule:%' AND payload IS NOT NULL")
+  for (i in seq_len(nrow(cached))) add(jsonlite::fromJSON(cached$payload[i]), cached$retrieved_at[i])
+  if (!is.null(current_feed)) add(current_feed$data, current_feed$retrieved_at)
+  if (!length(tables)) return(data.frame())
+  all <- dplyr::bind_rows(tables)
+  dplyr::bind_rows(lapply(split(all, all$game_id), function(group) {
+    final <- group$completed & group$status == "STATUS_FINAL"
+    final[is.na(final)] <- FALSE
+    if (any(final)) return(unique(group[final, fields, drop = FALSE]))
+    observed <- group$.observed
+    observed[is.na(observed)] <- ""
+    unique(group[observed == max(observed), fields, drop = FALSE])
+  }))
 }
