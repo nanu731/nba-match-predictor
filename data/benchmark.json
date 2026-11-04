@@ -1,0 +1,1798 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-04T21:53:18Z",
+  "selected_model": "logistic",
+  "selected_model_label": "Logistic regression",
+  "model_labels": {
+    "home_baseline": "Home-win frequency",
+    "bradley_terry": "Bradley–Terry",
+    "logistic": "Logistic regression",
+    "random_forest": "Random forest",
+    "xgboost": "Shallow boosted trees",
+    "neural_net": "Tiny neural network",
+    "ensemble": "Equal logistic / boosted-tree blend"
+  },
+  "selection_rule": "Select the first model in declared simplicity order whose validation log loss is within one paired date-bootstrap standard error of the best; final season excluded.",
+  "selection_frozen_at": "2026-11-04T21:53:17Z",
+  "trained_through": "2026-04-12",
+  "development_trained_through": "2025-04-13",
+  "features": ["rating_diff", "margin_diff", "rest_diff", "b2b_diff"],
+  "selection": [
+    {
+      "model": "home_baseline",
+      "log_loss": 0.68965596797,
+      "paired_standard_error": 0.011396822933,
+      "eligible": false,
+      "_row": "home_baseline"
+    },
+    {
+      "model": "bradley_terry",
+      "log_loss": 0.63944105196,
+      "paired_standard_error": 0.0079152397655,
+      "eligible": false,
+      "_row": "bradley_terry"
+    },
+    {
+      "model": "logistic",
+      "log_loss": 0.60463111411,
+      "paired_standard_error": 0,
+      "eligible": true,
+      "_row": "logistic"
+    },
+    {
+      "model": "random_forest",
+      "log_loss": 0.61096518036,
+      "paired_standard_error": 0.0028695723534,
+      "eligible": false,
+      "_row": "random_forest"
+    },
+    {
+      "model": "xgboost",
+      "log_loss": 0.60933131434,
+      "paired_standard_error": 0.0029005201743,
+      "eligible": false,
+      "_row": "xgboost"
+    },
+    {
+      "model": "neural_net",
+      "log_loss": 0.60784541548,
+      "paired_standard_error": 0.0014506540636,
+      "eligible": false,
+      "_row": "neural_net"
+    },
+    {
+      "model": "ensemble",
+      "log_loss": 0.60546017158,
+      "paired_standard_error": 0.0014804749766,
+      "eligible": true,
+      "_row": "ensemble"
+    }
+  ],
+  "metrics": [
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "n": 1230,
+      "log_loss": 0.68965596797,
+      "brier": 0.24825479433,
+      "accuracy": 0.54390243902,
+      "log_loss_lower": 0.68498351952,
+      "log_loss_upper": 0.69451001014,
+      "brier_lower": 0.24592718843,
+      "brier_upper": 0.25067490132,
+      "log_loss_difference_from_baseline": 0,
+      "difference_lower": 0,
+      "difference_upper": 0
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "n": 1230,
+      "log_loss": 0.63944105196,
+      "brier": 0.22394190633,
+      "accuracy": 0.64634146341,
+      "log_loss_lower": 0.61587142307,
+      "log_loss_upper": 0.66417581696,
+      "brier_lower": 0.21360803614,
+      "brier_upper": 0.2347561619,
+      "log_loss_difference_from_baseline": -0.050214916005,
+      "difference_lower": -0.07438725204,
+      "difference_upper": -0.025740795335
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "n": 1230,
+      "log_loss": 0.60463111411,
+      "brier": 0.20916841268,
+      "accuracy": 0.66178861789,
+      "log_loss_lower": 0.58189735649,
+      "log_loss_upper": 0.63030790502,
+      "brier_lower": 0.19913669261,
+      "brier_upper": 0.2202524504,
+      "log_loss_difference_from_baseline": -0.085024853856,
+      "difference_lower": -0.10784349172,
+      "difference_upper": -0.060451976249
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "n": 1230,
+      "log_loss": 0.61096518036,
+      "brier": 0.21122094836,
+      "accuracy": 0.6674796748,
+      "log_loss_lower": 0.59051067542,
+      "log_loss_upper": 0.63416096805,
+      "brier_lower": 0.20196514665,
+      "brier_upper": 0.2217211909,
+      "log_loss_difference_from_baseline": -0.078690787614,
+      "difference_lower": -0.10002628796,
+      "difference_upper": -0.055850025048
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "n": 1230,
+      "log_loss": 0.60933131434,
+      "brier": 0.21078476544,
+      "accuracy": 0.66016260163,
+      "log_loss_lower": 0.58765169031,
+      "log_loss_upper": 0.63373936949,
+      "brier_lower": 0.20121777403,
+      "brier_upper": 0.22174823009,
+      "log_loss_difference_from_baseline": -0.080324653628,
+      "difference_lower": -0.10198060484,
+      "difference_upper": -0.056656512718
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "n": 1230,
+      "log_loss": 0.60784541548,
+      "brier": 0.21020491958,
+      "accuracy": 0.66585365854,
+      "log_loss_lower": 0.5850307911,
+      "log_loss_upper": 0.63272357015,
+      "brier_lower": 0.20005442815,
+      "brier_upper": 0.22122775689,
+      "log_loss_difference_from_baseline": -0.081810552485,
+      "difference_lower": -0.10515186113,
+      "difference_upper": -0.057169528138
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "n": 1230,
+      "log_loss": 0.60546017158,
+      "brier": 0.20932224018,
+      "accuracy": 0.66097560976,
+      "log_loss_lower": 0.58347067026,
+      "log_loss_upper": 0.63047378071,
+      "brier_lower": 0.19971364091,
+      "brier_upper": 0.22039904546,
+      "log_loss_difference_from_baseline": -0.084195796395,
+      "difference_lower": -0.10625462688,
+      "difference_upper": -0.060404092019
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "n": 1230,
+      "log_loss": 0.68747792156,
+      "brier": 0.24717020623,
+      "accuracy": 0.55447154472,
+      "log_loss_lower": 0.68278517155,
+      "log_loss_upper": 0.6920471555,
+      "brier_lower": 0.24482991099,
+      "brier_upper": 0.24944891794,
+      "log_loss_difference_from_baseline": 0,
+      "difference_lower": 0,
+      "difference_upper": 0
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "n": 1230,
+      "log_loss": 0.68877101306,
+      "brier": 0.24577080466,
+      "accuracy": 0.57642276423,
+      "log_loss_lower": 0.66821984229,
+      "log_loss_upper": 0.71053374563,
+      "brier_lower": 0.2366847386,
+      "brier_upper": 0.25610377759,
+      "log_loss_difference_from_baseline": 0.0012930914954,
+      "difference_lower": -0.019193259196,
+      "difference_upper": 0.02418955478
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "n": 1230,
+      "log_loss": 0.59798303011,
+      "brier": 0.20594166075,
+      "accuracy": 0.68292682927,
+      "log_loss_lower": 0.57450787646,
+      "log_loss_upper": 0.61897355575,
+      "brier_lower": 0.19561022912,
+      "brier_upper": 0.21518145617,
+      "log_loss_difference_from_baseline": -0.089494891456,
+      "difference_lower": -0.11246301002,
+      "difference_upper": -0.067901298769
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "n": 1230,
+      "log_loss": 0.60203665269,
+      "brier": 0.20742567071,
+      "accuracy": 0.66666666667,
+      "log_loss_lower": 0.58192337833,
+      "log_loss_upper": 0.62159019788,
+      "brier_lower": 0.19827574425,
+      "brier_upper": 0.21610886511,
+      "log_loss_difference_from_baseline": -0.085441268872,
+      "difference_lower": -0.10600912001,
+      "difference_upper": -0.065128169711
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "n": 1230,
+      "log_loss": 0.6003904375,
+      "brier": 0.2066467957,
+      "accuracy": 0.68048780488,
+      "log_loss_lower": 0.57920233918,
+      "log_loss_upper": 0.6193990039,
+      "brier_lower": 0.19708659325,
+      "brier_upper": 0.21536159772,
+      "log_loss_difference_from_baseline": -0.087087484068,
+      "difference_lower": -0.10798810864,
+      "difference_upper": -0.067370089981
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "n": 1230,
+      "log_loss": 0.5991558226,
+      "brier": 0.20628197035,
+      "accuracy": 0.68455284553,
+      "log_loss_lower": 0.57570700706,
+      "log_loss_upper": 0.61964626073,
+      "brier_lower": 0.19582114929,
+      "brier_upper": 0.215501411,
+      "log_loss_difference_from_baseline": -0.088322098962,
+      "difference_lower": -0.11124951399,
+      "difference_upper": -0.067251019325
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "n": 1230,
+      "log_loss": 0.59803458297,
+      "brier": 0.205785729,
+      "accuracy": 0.68211382114,
+      "log_loss_lower": 0.576187741,
+      "log_loss_upper": 0.61743594855,
+      "brier_lower": 0.19610896288,
+      "brier_upper": 0.21446931313,
+      "log_loss_difference_from_baseline": -0.089443338592,
+      "difference_lower": -0.11142493484,
+      "difference_upper": -0.069531754449
+    }
+  ],
+  "calibration": [
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 1230,
+      "mean_probability": 0.54700568818,
+      "observed_home_win": 0.54390243902
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "validation",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 6,
+      "mean_probability": 0.076778239856,
+      "observed_home_win": 0.16666666667
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 54,
+      "mean_probability": 0.16307539377,
+      "observed_home_win": 0.2037037037
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 109,
+      "mean_probability": 0.25002715461,
+      "observed_home_win": 0.36697247706
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 145,
+      "mean_probability": 0.35257542344,
+      "observed_home_win": 0.39310344828
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 174,
+      "mean_probability": 0.45349414231,
+      "observed_home_win": 0.41379310345
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 216,
+      "mean_probability": 0.55064608329,
+      "observed_home_win": 0.56481481481
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 208,
+      "mean_probability": 0.64629443258,
+      "observed_home_win": 0.625
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 175,
+      "mean_probability": 0.74618383643,
+      "observed_home_win": 0.70285714286
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 125,
+      "mean_probability": 0.84525164994,
+      "observed_home_win": 0.784
+    },
+    {
+      "model": "bradley_terry",
+      "split": "validation",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 18,
+      "mean_probability": 0.91886695571,
+      "observed_home_win": 0.83333333333
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 5,
+      "mean_probability": 0.074509452717,
+      "observed_home_win": 0
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 37,
+      "mean_probability": 0.15379767988,
+      "observed_home_win": 0.16216216216
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 110,
+      "mean_probability": 0.25584436191,
+      "observed_home_win": 0.26363636364
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 147,
+      "mean_probability": 0.35044172083,
+      "observed_home_win": 0.33333333333
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 194,
+      "mean_probability": 0.45270396329,
+      "observed_home_win": 0.46391752577
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 236,
+      "mean_probability": 0.55134528131,
+      "observed_home_win": 0.55084745763
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 205,
+      "mean_probability": 0.65089820719,
+      "observed_home_win": 0.6243902439
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 160,
+      "mean_probability": 0.74931290574,
+      "observed_home_win": 0.76875
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 110,
+      "mean_probability": 0.83868179888,
+      "observed_home_win": 0.80909090909
+    },
+    {
+      "model": "logistic",
+      "split": "validation",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 26,
+      "mean_probability": 0.92644741064,
+      "observed_home_win": 0.96153846154
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 2,
+      "mean_probability": 0.19628996122,
+      "observed_home_win": 0.5
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 165,
+      "mean_probability": 0.24440150728,
+      "observed_home_win": 0.2303030303
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 126,
+      "mean_probability": 0.34874452699,
+      "observed_home_win": 0.34126984127
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 237,
+      "mean_probability": 0.45644128862,
+      "observed_home_win": 0.45147679325
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 306,
+      "mean_probability": 0.54815692064,
+      "observed_home_win": 0.58169934641
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 150,
+      "mean_probability": 0.63923031019,
+      "observed_home_win": 0.68666666667
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 121,
+      "mean_probability": 0.75552251604,
+      "observed_home_win": 0.80165289256
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 123,
+      "mean_probability": 0.82606766353,
+      "observed_home_win": 0.82926829268
+    },
+    {
+      "model": "random_forest",
+      "split": "validation",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 36,
+      "mean_probability": 0.19428279685,
+      "observed_home_win": 0.22222222222
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 136,
+      "mean_probability": 0.23604238313,
+      "observed_home_win": 0.25
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 109,
+      "mean_probability": 0.3547176418,
+      "observed_home_win": 0.33944954128
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 216,
+      "mean_probability": 0.46298925682,
+      "observed_home_win": 0.4537037037
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 347,
+      "mean_probability": 0.54714722244,
+      "observed_home_win": 0.5590778098
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 146,
+      "mean_probability": 0.6406290275,
+      "observed_home_win": 0.68493150685
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 106,
+      "mean_probability": 0.75098306222,
+      "observed_home_win": 0.77358490566
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 134,
+      "mean_probability": 0.83856434625,
+      "observed_home_win": 0.86567164179
+    },
+    {
+      "model": "xgboost",
+      "split": "validation",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 30,
+      "mean_probability": 0.1687629016,
+      "observed_home_win": 0.066666666667
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 139,
+      "mean_probability": 0.25598812264,
+      "observed_home_win": 0.25179856115
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 158,
+      "mean_probability": 0.35028956011,
+      "observed_home_win": 0.38607594937
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 189,
+      "mean_probability": 0.45094159003,
+      "observed_home_win": 0.44973544974
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 210,
+      "mean_probability": 0.55206946323,
+      "observed_home_win": 0.55238095238
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 181,
+      "mean_probability": 0.65269522691,
+      "observed_home_win": 0.62983425414
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 190,
+      "mean_probability": 0.75073614706,
+      "observed_home_win": 0.76842105263
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 133,
+      "mean_probability": 0.83907104554,
+      "observed_home_win": 0.82706766917
+    },
+    {
+      "model": "neural_net",
+      "split": "validation",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 40,
+      "mean_probability": 0.1702807282,
+      "observed_home_win": 0.125
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 122,
+      "mean_probability": 0.24815684026,
+      "observed_home_win": 0.26229508197
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 127,
+      "mean_probability": 0.35031514213,
+      "observed_home_win": 0.32283464567
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 193,
+      "mean_probability": 0.4566136481,
+      "observed_home_win": 0.47150259067
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 290,
+      "mean_probability": 0.54615207034,
+      "observed_home_win": 0.53793103448
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 197,
+      "mean_probability": 0.64202857686,
+      "observed_home_win": 0.67005076142
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 132,
+      "mean_probability": 0.75302346211,
+      "observed_home_win": 0.77272727273
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 127,
+      "mean_probability": 0.84603939646,
+      "observed_home_win": 0.85039370079
+    },
+    {
+      "model": "ensemble",
+      "split": "validation",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 2,
+      "mean_probability": 0.90851337419,
+      "observed_home_win": 1
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 1230,
+      "mean_probability": 0.54383087841,
+      "observed_home_win": 0.55447154472
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "home_baseline",
+      "split": "holdout",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 3,
+      "mean_probability": 0.091142708252,
+      "observed_home_win": 0
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 40,
+      "mean_probability": 0.16407798298,
+      "observed_home_win": 0.225
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 102,
+      "mean_probability": 0.25290602244,
+      "observed_home_win": 0.3431372549
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 164,
+      "mean_probability": 0.34529820879,
+      "observed_home_win": 0.54268292683
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 204,
+      "mean_probability": 0.44475409453,
+      "observed_home_win": 0.53921568627
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 211,
+      "mean_probability": 0.54996427256,
+      "observed_home_win": 0.51184834123
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 210,
+      "mean_probability": 0.65514709056,
+      "observed_home_win": 0.62380952381
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 175,
+      "mean_probability": 0.75143914374,
+      "observed_home_win": 0.65142857143
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 108,
+      "mean_probability": 0.84297402222,
+      "observed_home_win": 0.71296296296
+    },
+    {
+      "model": "bradley_terry",
+      "split": "holdout",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 13,
+      "mean_probability": 0.92176977562,
+      "observed_home_win": 0.69230769231
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 4,
+      "mean_probability": 0.081891525678,
+      "observed_home_win": 0
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 51,
+      "mean_probability": 0.16384688461,
+      "observed_home_win": 0.098039215686
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 98,
+      "mean_probability": 0.25030847636,
+      "observed_home_win": 0.21428571429
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 144,
+      "mean_probability": 0.35519145578,
+      "observed_home_win": 0.39583333333
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 209,
+      "mean_probability": 0.44774406066,
+      "observed_home_win": 0.43540669856
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 207,
+      "mean_probability": 0.55212176014,
+      "observed_home_win": 0.57004830918
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 215,
+      "mean_probability": 0.64946570179,
+      "observed_home_win": 0.7023255814
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 169,
+      "mean_probability": 0.74862895814,
+      "observed_home_win": 0.75147928994
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 111,
+      "mean_probability": 0.83967313905,
+      "observed_home_win": 0.81981981982
+    },
+    {
+      "model": "logistic",
+      "split": "holdout",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 22,
+      "mean_probability": 0.92178303049,
+      "observed_home_win": 0.95454545455
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 14,
+      "mean_probability": 0.19006348223,
+      "observed_home_win": 0
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 146,
+      "mean_probability": 0.24273601744,
+      "observed_home_win": 0.21232876712
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 159,
+      "mean_probability": 0.35711449163,
+      "observed_home_win": 0.36477987421
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 207,
+      "mean_probability": 0.45259191607,
+      "observed_home_win": 0.50724637681
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 284,
+      "mean_probability": 0.54729375741,
+      "observed_home_win": 0.57042253521
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 173,
+      "mean_probability": 0.6435742363,
+      "observed_home_win": 0.71098265896
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 148,
+      "mean_probability": 0.75397604545,
+      "observed_home_win": 0.7972972973
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 99,
+      "mean_probability": 0.81833026092,
+      "observed_home_win": 0.85858585859
+    },
+    {
+      "model": "random_forest",
+      "split": "holdout",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 25,
+      "mean_probability": 0.18616652817,
+      "observed_home_win": 0.12
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 144,
+      "mean_probability": 0.24145726544,
+      "observed_home_win": 0.20833333333
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 128,
+      "mean_probability": 0.35983144888,
+      "observed_home_win": 0.3828125
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 196,
+      "mean_probability": 0.4528031724,
+      "observed_home_win": 0.44387755102
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 309,
+      "mean_probability": 0.54694953397,
+      "observed_home_win": 0.59223300971
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 188,
+      "mean_probability": 0.64437392465,
+      "observed_home_win": 0.70744680851
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 135,
+      "mean_probability": 0.75338240994,
+      "observed_home_win": 0.8
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 105,
+      "mean_probability": 0.83224960062,
+      "observed_home_win": 0.84761904762
+    },
+    {
+      "model": "xgboost",
+      "split": "holdout",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 46,
+      "mean_probability": 0.17178721475,
+      "observed_home_win": 0.086956521739
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 119,
+      "mean_probability": 0.2481053647,
+      "observed_home_win": 0.24369747899
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 162,
+      "mean_probability": 0.35538635854,
+      "observed_home_win": 0.37654320988
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 179,
+      "mean_probability": 0.44689498462,
+      "observed_home_win": 0.44134078212
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 196,
+      "mean_probability": 0.55169264393,
+      "observed_home_win": 0.58673469388
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 201,
+      "mean_probability": 0.64998376276,
+      "observed_home_win": 0.69154228856
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 194,
+      "mean_probability": 0.74933063789,
+      "observed_home_win": 0.73711340206
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 133,
+      "mean_probability": 0.83835804222,
+      "observed_home_win": 0.84210526316
+    },
+    {
+      "model": "neural_net",
+      "split": "holdout",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 1,
+      "lower": 0,
+      "upper": 0.1,
+      "n": 0,
+      "mean_probability": null,
+      "observed_home_win": null
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 2,
+      "lower": 0.1,
+      "upper": 0.2,
+      "n": 47,
+      "mean_probability": 0.17368967851,
+      "observed_home_win": 0.085106382979
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 3,
+      "lower": 0.2,
+      "upper": 0.3,
+      "n": 106,
+      "mean_probability": 0.24510888464,
+      "observed_home_win": 0.22641509434
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 4,
+      "lower": 0.3,
+      "upper": 0.4,
+      "n": 146,
+      "mean_probability": 0.35673621129,
+      "observed_home_win": 0.36301369863
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 5,
+      "lower": 0.4,
+      "upper": 0.5,
+      "n": 208,
+      "mean_probability": 0.45167210518,
+      "observed_home_win": 0.45192307692
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 6,
+      "lower": 0.5,
+      "upper": 0.6,
+      "n": 249,
+      "mean_probability": 0.55235999237,
+      "observed_home_win": 0.58634538153
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 7,
+      "lower": 0.6,
+      "upper": 0.7,
+      "n": 207,
+      "mean_probability": 0.6466897956,
+      "observed_home_win": 0.70048309179
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 8,
+      "lower": 0.7,
+      "upper": 0.8,
+      "n": 152,
+      "mean_probability": 0.75032073507,
+      "observed_home_win": 0.77631578947
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 9,
+      "lower": 0.8,
+      "upper": 0.9,
+      "n": 113,
+      "mean_probability": 0.84283490328,
+      "observed_home_win": 0.84955752212
+    },
+    {
+      "model": "ensemble",
+      "split": "holdout",
+      "bin": 10,
+      "lower": 0.9,
+      "upper": 1,
+      "n": 2,
+      "mean_probability": 0.90112585758,
+      "observed_home_win": 1
+    }
+  ],
+  "split_metadata": {
+    "training_seasons": 2023,
+    "validation_season": 2024,
+    "holdout_season": 2025,
+    "validation_windows": [
+      {
+        "fold": 1,
+        "training_start": "2023-10-24",
+        "training_end": "2024-04-14",
+        "validation_start": "2024-10-22",
+        "validation_end": "2024-12-16",
+        "training_n": 1230,
+        "validation_n": 389
+      },
+      {
+        "fold": 2,
+        "training_start": "2023-10-24",
+        "training_end": "2024-12-16",
+        "validation_start": "2024-12-19",
+        "validation_end": "2025-02-11",
+        "training_n": 1619,
+        "validation_n": 405
+      },
+      {
+        "fold": 3,
+        "training_start": "2023-10-24",
+        "training_end": "2025-02-11",
+        "validation_start": "2025-02-12",
+        "validation_end": "2025-04-13",
+        "training_n": 2024,
+        "validation_n": 436
+      }
+    ],
+    "development_n": 2460,
+    "holdout_n": 1230,
+    "cutoff": "Start of game_date in America/New_York",
+    "selection_uses_holdout": false,
+    "production_refit": "Frozen selected method/configuration fitted on all three seasons after one holdout evaluation; holdout never changes selection."
+  },
+  "candidate_config": {
+    "feature_policy": {
+      "cutoff": "Start of game_date in America/New_York; completed regular-season games on strictly earlier dates only",
+      "elo": {
+        "k": 20,
+        "fixed_home_points": 65,
+        "initial_rating": 1500,
+        "season_retention": 0.5
+      },
+      "margin": "Mean signed scoring margin from previous 10 games; reset each season",
+      "rest": "Days since last completed game, capped at 7; unknown initial rest is 7",
+      "scale": "Rating / 400, margin / 15, rest / 7; RMS estimated on training rows only",
+      "symmetry": "Mirrored team/venue perspectives during fitting; complementary perspective average during prediction",
+      "training_weights": "Each earlier season receives half the weight of the next; weights normalized within training only",
+      "neutral_sites": "Home-advantage input is zero; missing neutral_site defaults to FALSE",
+      "season_labels": "Normalized to starting calendar year using game_date"
+    },
+    "home_baseline": {
+      "prior": "Beta(1,1) home-win frequency"
+    },
+    "bradley_terry": {
+      "team_ridge": 0.01,
+      "home_penalty": 0
+    },
+    "logistic": {
+      "ridge": 0.005,
+      "home_penalty": 0
+    },
+    "random_forest": {
+      "trees": 200,
+      "mtry": 2,
+      "min_node_size": 40,
+      "max_depth": 4
+    },
+    "xgboost": {
+      "rounds": 80,
+      "max_depth": 2,
+      "eta": 0.05,
+      "min_child_weight": 30,
+      "lambda": 5
+    },
+    "neural_net": {
+      "hidden_units": 3,
+      "decay": 1,
+      "max_iterations": 300
+    },
+    "ensemble": {
+      "members": ["logistic", "xgboost"],
+      "weights": [0.5, 0.5]
+    },
+    "seed": 20261104,
+    "bootstrap_repetitions": 500
+  },
+  "sample": {
+    "games": 3690,
+    "seasons": [2023, 2024, 2025],
+    "start": "2023-10-24",
+    "end": "2026-04-12",
+    "neutral_site_games": 12,
+    "excluded_incomplete_games": 0
+  },
+  "uncertainty": "95% percentile intervals from 500 resamples of whole game dates. Baseline comparisons and selection use paired dates; intervals do not measure future season drift or all sources of model uncertainty.",
+  "limitations": ["A three-season historical pilot does not establish future superiority. Selection uses only the middle season; final-season comparisons never select or tune the method.", "Retrospective replay of results, not archived live forecasts. Later completed results update later rolling features under the frozen rules.", "No historical injury, lineup, player impact, trades, or news inputs. Current information is display-only and unknown availability does not mean healthy.", "Team strength and form can change quickly. Season rating shrinkage and older-season downweighting reduce, but cannot remove, roster drift.", "Neutral venues suppress home advantage when flagged by the source; missing venue flags default to ordinary home court.", "Scoring-margin and rating settings are fixed, not tuned. Displayed factors are context rather than causal attributions.", "Calibration bins contain unequal samples; sparse bins and date-bootstrap ranges should be read cautiously.", "Saved production fit is refitted after evaluation using all available seasons. It refuses dates on or before its training cutoff; benchmark predictions remain separate."],
+  "input_md5": "9b17e34c1be5277c0e52d3b3c416f308",
+  "implementation_md5": "30a5a65b0a43e8a24017ce5011fbd5b9",
+  "benchmark_script_md5": "4855f8d20873ac6bf2a440e67fe46197",
+  "code_revision": "080acdc02c422bb813ef2ab7b198a20c718e482d",
+  "package_versions": {
+    "R": "4.6.0",
+    "dplyr": "1.2.1",
+    "ranger": "0.18.0",
+    "xgboost": "3.2.1.1",
+    "nnet": "7.3.20"
+  }
+}

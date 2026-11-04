@@ -51,6 +51,5 @@ rsconnect/
 .R-library/
 data/cache/
 data/*.sqlite*
-data/model.rds
 data/live_*.rds
 artifacts/

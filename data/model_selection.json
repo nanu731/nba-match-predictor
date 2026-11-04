@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "input_md5": "9b17e34c1be5277c0e52d3b3c416f308",
+  "implementation_md5": "30a5a65b0a43e8a24017ce5011fbd5b9",
+  "benchmark_script_md5": "4855f8d20873ac6bf2a440e67fe46197",
+  "code_revision": "080acdc02c422bb813ef2ab7b198a20c718e482d",
+  "candidate_config": {
+    "feature_policy": {
+      "cutoff": "Start of game_date in America/New_York; completed regular-season games on strictly earlier dates only",
+      "elo": {
+        "k": 20,
+        "fixed_home_points": 65,
+        "initial_rating": 1500,
+        "season_retention": 0.5
+      },
+      "margin": "Mean signed scoring margin from previous 10 games; reset each season",
+      "rest": "Days since last completed game, capped at 7; unknown initial rest is 7",
+      "scale": "Rating / 400, margin / 15, rest / 7; RMS estimated on training rows only",
+      "symmetry": "Mirrored team/venue perspectives during fitting; complementary perspective average during prediction",
+      "training_weights": "Each earlier season receives half the weight of the next; weights normalized within training only",
+      "neutral_sites": "Home-advantage input is zero; missing neutral_site defaults to FALSE",
+      "season_labels": "Normalized to starting calendar year using game_date"
+    },
+    "home_baseline": {
+      "prior": "Beta(1,1) home-win frequency"
+    },
+    "bradley_terry": {
+      "team_ridge": 0.01,
+      "home_penalty": 0
+    },
+    "logistic": {
+      "ridge": 0.005,
+      "home_penalty": 0
+    },
+    "random_forest": {
+      "trees": 200,
+      "mtry": 2,
+      "min_node_size": 40,
+      "max_depth": 4
+    },
+    "xgboost": {
+      "rounds": 80,
+      "max_depth": 2,
+      "eta": 0.05,
+      "min_child_weight": 30,
+      "lambda": 5
+    },
+    "neural_net": {
+      "hidden_units": 3,
+      "decay": 1,
+      "max_iterations": 300
+    },
+    "ensemble": {
+      "members": ["logistic", "xgboost"],
+      "weights": [0.5, 0.5]
+    },
+    "seed": 20261104,
+    "bootstrap_repetitions": 500
+  },
+  "protocol": {
+    "holdout": "Coefficients fixed throughout final season; only lagged features update from earlier completed games.",
+    "production_refit": "After locked evaluation only: refit the frozen selected method/configuration using all three seasons; no holdout-driven selection changes.",
+    "eligibility": "All completed regular-season games; same rows for every candidate, initial unknown history uses explicit neutral priors.",
+    "live_eligibility": "At least five prior completed games per team, valid distinct IDs, date strictly after fitted-through cutoff.",
+    "preprocessing": "Estimated only inside each chronological training window; no full-dataset preprocessing."
+  },
+  "selected_model": "logistic",
+  "selection_rule": "Select the first model in declared simplicity order whose validation log loss is within one paired date-bootstrap standard error of the best; final season excluded.",
+  "selection": [
+    {
+      "model": "home_baseline",
+      "log_loss": 0.6897,
+      "paired_standard_error": 0.0114,
+      "eligible": false,
+      "_row": "home_baseline"
+    },
+    {
+      "model": "bradley_terry",
+      "log_loss": 0.6394,
+      "paired_standard_error": 0.0079,
+      "eligible": false,
+      "_row": "bradley_terry"
+    },
+    {
+      "model": "logistic",
+      "log_loss": 0.6046,
+      "paired_standard_error": 0,
+      "eligible": true,
+      "_row": "logistic"
+    },
+    {
+      "model": "random_forest",
+      "log_loss": 0.611,
+      "paired_standard_error": 0.0029,
+      "eligible": false,
+      "_row": "random_forest"
+    },
+    {
+      "model": "xgboost",
+      "log_loss": 0.6093,
+      "paired_standard_error": 0.0029,
+      "eligible": false,
+      "_row": "xgboost"
+    },
+    {
+      "model": "neural_net",
+      "log_loss": 0.6078,
+      "paired_standard_error": 0.0015,
+      "eligible": false,
+      "_row": "neural_net"
+    },
+    {
+      "model": "ensemble",
+      "log_loss": 0.6055,
+      "paired_standard_error": 0.0015,
+      "eligible": true,
+      "_row": "ensemble"
+    }
+  ],
+  "split_metadata": {
+    "training_seasons": 2023,
+    "validation_season": 2024,
+    "holdout_season": 2025,
+    "validation_windows": [
+      {
+        "fold": 1,
+        "training_start": "2023-10-24",
+        "training_end": "2024-04-14",
+        "validation_start": "2024-10-22",
+        "validation_end": "2024-12-16",
+        "training_n": 1230,
+        "validation_n": 389
+      },
+      {
+        "fold": 2,
+        "training_start": "2023-10-24",
+        "training_end": "2024-12-16",
+        "validation_start": "2024-12-19",
+        "validation_end": "2025-02-11",
+        "training_n": 1619,
+        "validation_n": 405
+      },
+      {
+        "fold": 3,
+        "training_start": "2023-10-24",
+        "training_end": "2025-02-11",
+        "validation_start": "2025-02-12",
+        "validation_end": "2025-04-13",
+        "training_n": 2024,
+        "validation_n": 436
+      }
+    ],
+    "development_n": 2460,
+    "holdout_n": 1230,
+    "cutoff": "Start of game_date in America/New_York",
+    "selection_uses_holdout": false
+  },
+  "selection_frozen_at": "2026-11-04T21:53:17Z"
+}
