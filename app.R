@@ -83,7 +83,8 @@ ui <- page_fluid(
   title = "NBA Match Predictor",
   theme = bs_theme(version = 5, bg = "#F7F5F0", fg = "#15283F", primary = "#15283F",
     base_font = font_collection("system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif")),
-  tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "styles.css")),
+  tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "styles.css"),
+    tags$script(HTML("document.addEventListener('DOMContentLoaded', function () { $(document).on('shown.bs.tab', function () { window.requestAnimationFrame(function () { window.scrollTo(0, 0); }); }); });"))),
   tags$a(class = "skip-link", href = "#main-content", "Skip to content"),
   tags$header(class = "app-header", tags$div(tags$h1("NBA Match Predictor"),
     tags$p("Pregame estimates & player context")),
@@ -388,7 +389,7 @@ server <- function(input, output, session) {
           tags$p(paste("No pregame estimate:", block_reason)),
         tags$button(type = "button", class = "btn game-context-button", `data-game-id` = game$game_id,
           `aria-label` = paste("Player reports for", game$away_team, "and", game$home_team),
-          onclick = "Shiny.setInputValue('context_game', this.dataset.gameId, {priority: 'event'})", "Player reports"))
+          onclick = "Shiny.setInputValue('context_game', this.dataset.gameId, {priority: 'event'}); window.scrollTo(0, 0)", "Player reports"))
     }))
   })
   output$availability <- renderUI({
