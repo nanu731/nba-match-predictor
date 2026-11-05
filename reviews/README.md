@@ -8,7 +8,7 @@ future predictive accuracy. Original scores and subsequent corrections remain.
 | --- | --- | --- |
 | Basketball/ML | [V2 summary](basketball-v2/basketball-v2-review-summary.md) | Five expert rubrics, original feedback, corrections, re-reviews, and browser evidence |
 | Methodology | [Source audit](methodology/independent-source-audit.md), [reliability follow-up](methodology/reliability-follow-up.md) | Original expert rounds and limitations |
-| Usability | [Final recorded round](usability/usability-round-4.json) | Four basketball-fan usability rounds |
+| Usability | [Final recorded round](usability/usability-round-4.json), [fan copy review 1](usability/fan-copy-review-1.md), [fan copy review 2](usability/fan-copy-review-2.md) | Four usability rounds and two fan copy reviews |
 | Appearance | [Appearance summary](appearance/appearance-summary.md) | Design critiques, all rounds, references, and mechanical checks |
 
 At application revision `8e6a7ac`, the five unchanged-rubric technical re-review

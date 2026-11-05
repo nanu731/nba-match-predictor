@@ -36,7 +36,7 @@ contributions <- list(terms = matrix(c(.2, .3), nrow = 1, dimnames = list(NULL, 
 stopifnot(!is.null(v2_app$basketball_contributions_ui(contributions, .5, "Actual fixture")),
   is.null(v2_app$basketball_contributions_ui(contributions, .6, "Wrong reconstruction")))
 score_text <- as.character(v2_app$score_preview_ui(merged$score, "Home fixture", "Away fixture", .7))
-stopifnot(grepl("Boosted-tree model", score_text), !grepl("Two linear regressions", score_text),
+stopifnot(grepl("Projected score", score_text), !grepl("Boosted-tree model|Two linear regressions", score_text),
   grepl("favor different teams", score_text), !grepl("Actual combined-points contributions", score_text))
 cat("PASS: V2 per-target fallback, model/tier/horizon identity, full score precision, injury gate and honest algorithm/contribution explanations\n")
 
@@ -105,7 +105,8 @@ shiny::testServer(v2_app$server, {
   stopifnot(grepl("not a fresh untouched test", guide), grepl("Issued", guide), grepl("Withheld", guide),
     grepl("assessment calibration", guide), grepl("10.0% to 90.0%", guide))
   text <- output$schedule$html
-  stopifnot(grepl("Working research V2", text), grepl("Boosted-tree model", text), !grepl("Two linear regressions", text))
+  stopifnot(grepl("Projected score", text), grepl("Why this pick?", text, fixed = TRUE),
+    !grepl("Working research V2|Boosted-tree model|Research version:|Win tier:|Score tier:|Unknown time", text))
   count_before <- length(saved_v2)
   custom <- isolate(infer("1", "2", fixture_day))
   stopifnot(isTRUE(custom$research$win_active), is.null(tail(received_injury, 1)[[1]]$row),
@@ -132,15 +133,15 @@ shiny::testServer(v2_app$server, {
 })
 cat("PASS: Shiny V2 identity/precision, per-refresh preparation, source-error fallback, early/custom injury exclusion, final120 tier and post-load tipoff gate\n")
 
-# A frozen-reference core can still have a promoted OLS injury score fit: label the actual engine.
+# Keep the actual engine identity in saved metadata while the public card stays concise.
 ols_artifact <- artifact
 ols_artifact$injury_fits <- list(score = list(spec = list(candidate = "ridge_legacy", family = "ols")))
 ols_prediction <- injury; ols_prediction$score_model <- "frozen_reference"
 ols_result <- v2_app$apply_basketball_v2_result(original, ols_prediction, ols_artifact, "final120", TRUE)
 ols_text <- as.character(v2_app$score_preview_ui(ols_result$score, "Home", "Away", .7))
-stopifnot(identical(ols_result$score$family, "ols"), grepl("Ordinary least-squares model", ols_text),
-  !grepl("Regularized linear model", ols_text))
-cat("PASS: promoted availability scores use the artifact’s actual engine family rather than the core candidate name
+stopifnot(identical(ols_result$score$family, "ols"), grepl("Projected score", ols_text),
+  !grepl("Ordinary least-squares model|Regularized linear model|research V2", ols_text))
+cat("PASS: promoted availability scores preserve engine identity without exposing research labels
 ")
 
 # A failed shared preparation is attempted once and cannot trigger per-card downloads.
@@ -161,9 +162,9 @@ cat("PASS: failed preparation suppresses per-card source work; a valid independe
 
 tree_score <- merged$score; tree_score$context <- list(total = list(pace_mean = 98.25), margin = list(adjusted_ortg_diff = 7.5))
 tree_text <- as.character(v2_app$score_preview_ui(tree_score, "Home", "Away", .7))
-stopifnot(grepl("98.2500", tree_text), grepl("not estimated feature importance", tree_text),
-  !grepl("Actual combined-points contributions", tree_text))
-cat("PASS: nonlinear score explanations expose actual numeric context without inventing importance
+stopifnot(identical(tree_score$context$total$pace_mean, 98.25), grepl("Projected score", tree_text),
+  !grepl("98.2500|feature importance|Actual combined-points contributions|research V2", tree_text))
+cat("PASS: nonlinear score metadata remains available internally without crowding public score cards
 ")
 
 reference_signal <- prediction
@@ -205,14 +206,15 @@ shiny::testServer(actual_app$server, {
   session$flushReact()
   guide <- output$basketball_method$html
   card <- as.character(estimate_ui(retained, "Home fixture", "Away fixture"))
-  stopifnot(grepl("original win and score models retained", card), !grepl("Working research V2 · Win", card, fixed = TRUE))
+  stopifnot(!grepl("original win and score models retained|Working research V2|Win tier:|Score tier:|Unknown time|Inputs through", card),
+    grepl("Projected score", card))
   stopifnot(grepl("Retained artifact / historical checkpoint cutoff", guide), !grepl("Refitted through", guide))
   stopifnot(grepl("original models retained", guide), grepl("not active forecast inputs", guide),
     grepl("fixed minimum: 500", guide), grepl("221 eligible / 163 issued", guide),
     grepl("497", guide), grepl("not a fresh untouched test", guide),
     grepl("original win and score specifications remain active", output$basketball_scope$html))
 })
-cat("PASS: sealed actual artifact retains both originals, skips no-fit context, and Guide reports 497/500 plus 221 eligible/163 issued without claiming active additions\n")
+cat("PASS: sealed actual artifact retains both originals, skips no-fit context, and internal reporting preserves 497/500 plus 221 eligible/163 issued without claiming active additions\n")
 
 # Unique app boundaries beyond the separate collector integration test: horizon
 # transition and a fresh session during an artifact outage. Every write is temporary.

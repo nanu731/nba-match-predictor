@@ -47,8 +47,10 @@ V2 model for which to claim newly collected prospective results.
 2. Scheduled matchups have a probability when required history is available;
    in-progress/completed games are not presented as fresh pregame forecasts.
 3. A custom matchup excludes same-team choices and explains hypothetical forecasts.
-4. The interface explains probability, historical sample limits, and excluded factors.
-5. Live data has retrieval timestamps, source attribution, and stale/error states.
+4. The interface explains probability, approximate scores and player-report limits concisely.
+   Research methodology and historical evidence stay in project documentation.
+5. Live data has known retrieval timestamps, source attribution, and concise stale/error states.
+   Omit unknown timestamps and development metadata from the visitor interface.
    Missing availability means unknown; it never means healthy or confirmed to play.
 6. Failed refreshes preserve the last valid cache. Database writes are transactional.
 7. News is attributed links, without full-article republication or unsafe URLs/HTML.

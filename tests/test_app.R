@@ -96,7 +96,7 @@ shiny::testServer(app_environment$server, {
   session$setInputs(home = "1", away = "1", matchup_date = as.character(fixture_day), compare = 1L)
   stopifnot(grepl("Choose two different teams", html_text(output$custom_result)))
   session$setInputs(home = "1", away = "2", compare = 2L)
-  stopifnot(grepl("Calculated:", html_text(output$custom_result)), length(saved) == 1L)
+  stopifnot(grepl("Hypothetical game date:", html_text(output$custom_result)), length(saved) == 1L)
   session$setInputs(away = "3")
   stopifnot(grepl("Matchup changed", html_text(output$custom_result)))
   session$setInputs(home = "2")
@@ -162,9 +162,11 @@ app_environment$load_news <- function(...) list(data = data.frame(id = as.charac
   headline = paste("Headline fixture", 1:7), published = "2026-11-04T12:00:00Z",
   url = paste0("https://www.espn.com/nba/story/", 1:7)),
   retrieved_at = "2026-11-04T12:00:00Z", stale = FALSE, error = NULL)
-stopifnot(grepl("Loading schedule", as.character(app_environment$ui)),
+stopifnot(grepl("Loading games and player reports", as.character(app_environment$ui)),
   grepl("Today", as.character(app_environment$ui)),
   grepl("Guide", as.character(app_environment$ui)),
+  !grepl('id="(basketball_scope|basketball_method|fixed_cohort|historical_summary|save_status)"', as.character(app_environment$ui)),
+  !grepl("Local basketball analysis|Refresh &amp; offline use|Today’s teams", as.character(app_environment$ui)),
   grepl("Atlanta Hawks has a result-based team-strength rating 2.0 rating units higher than Boston Celtics",
     app_environment$factor_sentence("Prior rating difference", 2, "Atlanta Hawks", "Boston Celtics")))
 shiny::testServer(app_environment$server, {
@@ -175,13 +177,13 @@ shiny::testServer(app_environment$server, {
   stopifnot(grepl("Atlanta Hawks", filtered), !grepl("New Orleans Pelicans", filtered),
     grepl("Favored", filtered), grepl("Home", filtered), grepl("Away", filtered),
     grepl("Home win chance", filtered), grepl("Away win chance", filtered),
-    grepl("Factor definitions", filtered), grepl("home − away", filtered))
+    grepl("Why this pick?", filtered, fixed = TRUE), !grepl("Win tier:|Research version:|Inputs through|Factor definitions", filtered))
   session$setInputs(schedule_team = "__all__")
   stopifnot(grepl("New Orleans Pelicans", html_text(output$schedule)))
   session$setInputs(home = "1", away = "2", matchup_date = as.character(fixture_day), compare = 1L)
   comparison_text <- html_text(output$custom_result)
   stopifnot(grepl("Boston Celtics at Atlanta Hawks", comparison_text), grepl("Hypothetical game date:", comparison_text))
-  stopifnot(grepl("Using results through", comparison_text), grepl("for this hypothetical", comparison_text))
+  stopifnot(!grepl("Using results through|Inputs through|Calculated:", comparison_text), grepl("Why this pick?", comparison_text, fixed = TRUE))
   render_count <- 0L
   observe({ output$custom_result; render_count <<- render_count + 1L })
   session$flushReact()
@@ -194,14 +196,14 @@ shiny::testServer(app_environment$server, {
     grepl("You chose", html_text(output$custom_result)),
     grepl(app_environment$date_range_label(), html_text(output$custom_result), fixed = TRUE))
   session$setInputs(matchup_date = as.character(fixture_day), compare = 3L)
-  stopifnot(grepl("Calculated:", html_text(output$custom_result)))
+  stopifnot(grepl("Hypothetical game date:", html_text(output$custom_result)))
   session$setInputs(availability_team = "__all__")
   availability_text <- html_text(output$availability)
   stopifnot(grepl("Out", availability_text), grepl("Questionable", availability_text),
     grepl("Conflicting same-player reports", availability_text), grepl("First source comment", availability_text),
-    grepl("Second source comment", availability_text), grepl("Original source status unavailable", availability_text),
+    grepl("Second source comment", availability_text), grepl("Availability unknown", availability_text),
     !grepl("Pretend old derived status", availability_text),
-    grepl("ESPN player news: Report fixture", availability_text))
+    grepl("Player news: Report fixture", availability_text), !grepl("Unknown time|age unknown", availability_text))
   stopifnot(grepl("Show all 7 headlines", html_text(output$news_controls)),
     grepl("Showing 6 of 7 headlines", html_text(output$news)))
   session$setInputs(news_all = TRUE)
@@ -319,7 +321,7 @@ cat("PASS: metadata lookup preserves source identity, empty Compare identity omi
 local({
   score <- list(available = TRUE, home_points = 111.2, away_points = 110.8, total = 222, margin = .4)
   text <- as.character(app_environment$score_preview_ui(score, "Home fixture", "Away fixture", .4))
-  stopifnot(grepl("Expected score · experimental", text, fixed = TRUE),
+  stopifnot(grepl("Projected score", text, fixed = TRUE),
     grepl("Rounded averages are level", text), grepl("favor different teams", text),
     grepl("not an exact-score prediction", text), !grepl("111.2", text, fixed = TRUE))
   unavailable <- as.character(app_environment$score_preview_ui(list(available = FALSE,
@@ -347,7 +349,7 @@ saved <- list()
 shiny::testServer(app_environment$server, {
   session$flushReact()
   text <- html_text(output$schedule)
-  stopifnot(grepl("Expected score · experimental", text, fixed = TRUE),
+  stopifnot(grepl("Projected score", text, fixed = TRUE),
     length(saved) == 1L, isTRUE(saved[[1]]$inputs$experimental_score$available),
     nzchar(saved[[1]]$inputs$experimental_score$model_id),
     is.finite(saved[[1]]$inputs$experimental_score$home_points))
@@ -355,11 +357,11 @@ shiny::testServer(app_environment$server, {
   score_model(invalid_score); data_revision(data_revision() + 1L)
   session$flushReact()
   text <- html_text(output$schedule)
-  stopifnot(grepl("Score draft unavailable", text), grepl("Home win chance", text))
+  stopifnot(grepl("Score unavailable", text), grepl("Home win chance", text))
   stale <- schedule_feed(); stale$stale <- TRUE; schedule_feed(stale)
   session$flushReact()
   text <- html_text(output$schedule)
-  stopifnot(grepl("schedule is cached or stale", text), !grepl("Expected score · experimental", text, fixed = TRUE),
+  stopifnot(grepl("schedule is cached or stale", text), !grepl("Projected score", text, fixed = TRUE),
     grepl("Atlanta Hawks", text))
 })
 cat("PASS: experimental score UI distinguishes averages and model disagreement, archives unrounded points, and preserves win estimates when scores withhold\n")

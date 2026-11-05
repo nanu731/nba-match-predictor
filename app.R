@@ -77,10 +77,11 @@ safe_link <- function(x) is.character(x) && length(x) == 1L && !is.na(x) &&
   grepl("^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?(/|$)", x) && !grepl("[[:cntrl:]]", x)
 feed_status <- function(feed, label) {
   if (is.null(feed)) return(tags$p(class = "feed-status", paste(label, "has not loaded.")))
+  retrieved <- time_label(feed$retrieved_at)
   tags$div(class = paste("feed-status", if (isTRUE(feed$stale)) "is-stale"),
-    tags$p(paste(label, "· retrieved", time_label(feed$retrieved_at),
-      if (isTRUE(feed$stale)) "· Cached / stale" else "")),
-    if (!is.null(feed$error)) tags$p(role = "status", paste("Refresh failed:", feed$error, "Try Refresh feeds.")))
+    tags$p(paste(c(label, if (retrieved != "Unknown time") paste("Updated", retrieved),
+      if (isTRUE(feed$stale)) "Saved reports; may be out of date"), collapse = " · ")),
+    if (!is.null(feed$error)) tags$p(role = "status", "Could not load updates. Try Refresh."))
 }
 empty_message <- function(title, text) tags$div(class = "empty-state", tags$h3(title), tags$p(text))
 
@@ -180,30 +181,20 @@ basketball_contributions_ui <- function(contribution, expected, title) {
 
 score_preview_ui <- function(score, home, away, probability) {
   if (is.null(score)) return(NULL)
-  if (!isTRUE(score$available)) return(tags$p(class = "score-unavailable", "Score draft unavailable: ", score$reason))
-  method <- if (is.null(score$family)) score$method else score$family
+  if (!isTRUE(score$available)) return(tags$p(class = "score-unavailable", "Score unavailable: ", score$reason))
   disagrees <- is.finite(probability) && (probability - .5) * score$margin < 0
   rounded <- floor(c(score$home_points, score$away_points) + .5)
   tags$div(class = "score-preview",
-    tags$p(class = "score-label", "Expected score · experimental"),
+    tags$p(class = "score-label", "Projected score"),
     tags$p(class = "expected-points", home, " ", tags$strong(rounded[1]),
       tags$span(" · ", `aria-hidden` = "true"), away, " ", tags$strong(rounded[2])),
-    tags$details(tags$summary("Why these points?"),
-      if (is.null(score$research_version)) tags$p("Recent scoring sets the combined scoring estimate. Prior team ratings, recent margins, venue and rest set the gap.") else
-        tags$p(paste(basketball_method_label(method), "·", score$tier, "inputs ·", score$research_version)) ,
-      tags$p(sprintf("Combined points: %.1f. Expected margin: %s by %.1f.", score$total,
-        if (score$margin >= 0) home else away, abs(score$margin))),
-      tags$p(if (is.null(score$research_version)) "Two linear regressions estimate averages, including overtime. This is an experimental preview, not an exact-score prediction or a validated score range. Injuries do not change these points." else
-        paste(basketball_method_label(method), "estimates average final points including overtime. This is a working research V2 preview, not an exact-score prediction or a validated score range.",
-          if (identical(score$tier, "injury")) "Verified timestamped availability inputs are active; conditional proxies are not causal player value." else "Current injury reports do not change this core estimate.")),
-      if (!is.null(score$research_version)) tags$p(score$reason),
-      if (grepl("ridge|ols", if (is.null(method)) "" else method)) tagList(
-        basketball_contributions_ui(score$contributions$total, score$total, "Actual combined-points contributions"),
-        basketball_contributions_ui(score$contributions$margin, score$margin, "Actual margin contributions")),
-      if (!grepl("ridge|ols", if (is.null(method)) "" else method)) tagList(
-        basketball_context_ui(score$context$total, "Combined-points model inputs"), basketball_context_ui(score$context$margin, "Margin model inputs")),
-      if (rounded[1] == rounded[2]) tags$p("Rounded averages are level; a completed NBA game cannot finish tied.")),
-    if (disagrees) tags$p(class = "score-disagreement", "The score draft and win model favor different teams. They are separate estimates; the displayed win chance is unchanged."))
+    tags$details(tags$summary("Why this score?"),
+      tags$p("Recent scoring sets the total; team strength, home court and rest shape the gap."),
+      tags$p(sprintf("Projected margin: %s by %.1f. Total: %.1f points.",
+        if (score$margin >= 0) home else away, abs(score$margin), score$total)),
+      tags$p("An estimated average, including overtime, not an exact-score prediction."),
+      if (rounded[1] == rounded[2]) tags$p("Rounded averages are level; an NBA game cannot finish tied.")),
+    if (disagrees) tags$p(class = "score-disagreement", "The win chance and projected score favor different teams; they are separate estimates."))
 }
 
 calculate_rotation_context <- function(game, history, feed, uncertain = FALSE) {
@@ -383,31 +374,30 @@ ui <- page_fluid(
   tags$a(class = "skip-link", href = "#main-content", "Skip to content"),
   tags$header(class = "app-header", tags$div(class = "masthead-wordmark",
     tags$span(class = "brand-mark", `aria-hidden` = "true", HTML('<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h34v40H7z"/><path d="M17 4v15h14V4z" fill="#bd530e" stroke="#bd530e"/><path class="court-detail" d="M17 19a7 7 0 0 0 14 0M17 44a7 7 0 0 1 14 0"/><path d="M7 10h3v5a14 14 0 0 0 28 0v-5h3"/><path class="court-detail" d="M20 8h8"/><circle class="court-detail" cx="24" cy="11" r="2.5"/></svg>')),
-    tags$div(tags$h1("NBA Match Predictor"), tags$p("Pregame estimates & player context"))),
+    tags$div(tags$h1("NBA Match Predictor"))),
     actionButton("refresh", "Refresh", class = "refresh-button", `aria-label` = "Refresh feeds")),
   tags$main(id = "main-content",
     conditionalPanel(condition = "!output.initial_ready", tags$p(class = "loading-status", role = "status",
-      "Loading schedule, completed results and player reports…")),
+      "Loading games and player reports…")),
     navset_tab(id = "view",
       nav_panel("Today", value = "today",
         tags$div(class = "slate-toolbar", tags$div(class = "section-heading", tags$h2("Today’s games"), uiOutput("date_label")),
           selectInput("schedule_team", "Find a team’s games", choices = c("All teams" = "__all__"))),
         uiOutput("integrity_status"), uiOutput("today_freshness"),
-        uiOutput("basketball_scope"),
-        uiOutput("save_status"), uiOutput("schedule"),
-        tags$details(class = "freshness-details", tags$summary("Data freshness & sources"),
-          uiOutput("schedule_status"), uiOutput("history_status"), uiOutput("team_identity_status"))),
+        uiOutput("schedule"),
+        tags$details(class = "freshness-details", tags$summary("Sources"),
+          tags$p("Games and news: ESPN. Player reports: Sleeper."))),
       nav_panel("Players", value = "context",
         tags$div(class = "players-toolbar", tags$h2("Player reports"),
           tags$a(href = "#league-news", class = "news-jump", "League news")),
-        tags$p(class = "players-intro", "Sleeper’s reported injury statuses are shown as supplied. Missing status means unknown; a report does not confirm the starting lineup."),
+        tags$p(class = "players-intro", "Reported injuries. Missing status means unknown; lineups are not confirmed."),
         tags$div(class = "context-layout",
-          tags$section(class = "availability-section", tags$h3("Player availability"),
-            selectInput("availability_team", "Filter player reports", choices = c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")),
+          tags$section(class = "availability-section",
+            selectInput("availability_team", "Team", choices = c("Playing today" = "__today__", "This matchup" = "__matchup__", "All teams" = "__all__")),
             uiOutput("availability_status"),
-            tags$details(class = "rotation-study", tags$summary("Explore replacement minutes · joint capacity scenario"),
-              tags$p("Choose Player reports beside an upcoming game on Today. This scenario assumes the cached reported absences hold and unlisted players can take their inferred minutes. It does not confirm a lineup or change the win chance or expected score."),
-              checkboxInput("rotation_uncertain", "Assume all uncertain-status players play (probable, questionable, doubtful, DTD)", FALSE),
+            tags$details(class = "rotation-study", tags$summary("Explore replacement minutes"),
+              tags$p("Choose a game’s player reports first. Explore how teammates could cover missing minutes; this scenario does not change the predictions."),
+              checkboxInput("rotation_uncertain", "Assume players with uncertain status can play", FALSE),
               actionButton("rotation_run", "Explore reported absences"), uiOutput("rotation_result")),
             uiOutput("availability")),
           tags$section(id = "league-news", tags$h3("Around the league"),
@@ -415,39 +405,28 @@ ui <- page_fluid(
             uiOutput("news_status"), uiOutput("news_controls"), uiOutput("news")))),
       nav_panel("Compare", value = "custom",
         tags$h2("Compare matchups"),
-        tags$p(class = "compare-intro", "Hypothetical only. Holds today’s information fixed for up to seven days ahead. Future results and injuries are unknown. Comparisons are not saved."),
+        tags$p(class = "compare-intro", "Compare any two teams using today’s information."),
         tags$div(class = "matchup-controls", selectInput("home", "Home team", choices = character()),
           selectInput("away", "Away team", choices = character()),
           tags$div(class = "date-control", dateInput("matchup_date", "Hypothetical game date", value = today_ny()), uiOutput("date_help")),
           actionButton("compare", "Compare matchup", class = "compare-button")),
         uiOutput("custom_result"),
-        tags$details(class = "comparison-assumptions", tags$summary("Comparison assumptions"),
-          tags$p("Today’s information is held fixed, with no assumed intervening games or known future results or injuries. Home and away roles matter. These comparisons are hypothetical and are not saved as forecasts."))),
+        tags$details(class = "comparison-assumptions", tags$summary("About this comparison"),
+          tags$p("A hypothetical matchup for the chosen date. Future results and player availability are unknown."))),
       nav_panel("Guide", value = "method",
-        tags$h2("How it works"),
-        uiOutput("method_integrity_status"), uiOutput("basketball_method"), uiOutput("fixed_cohort"),
-        tags$details(tags$summary("Earlier saved records · outside the fixed cohort"), uiOutput("prospective")),
-        tags$details(tags$summary("Earlier frozen pilot · historical baseline"), uiOutput("historical_summary")),
-        uiOutput("score_method"),
-        tags$p("A 60% win chance means an estimate of about 60 wins in 100 comparable games. One game can go either way. Confirmed lineups are unknown; only the labeled late V2 tier can use verified timestamped availability proxies."),
-        tags$details(tags$summary("Saved forecasts · one first eligible record per game and model"), uiOutput("ledger")),
-        tags$details(tags$summary("Earlier frozen pilot · full metrics & calibration"),
-        tags$h3("What the model can see"),
-        tags$p("Completed regular-season results from strictly earlier game dates in America/New_York; same-day games are excluded. Historical finish timestamps are unavailable, so this replay cannot establish literal midnight as-of availability. Candidate inputs include prior ratings, recent scoring margins, rest and back-to-back differences. The constant home-win baseline uses historical home-win frequency only."),
-        tags$p("Injuries, confirmed lineups, player minutes, trades and news are not model inputs. Displayed factors describe context, not causal explanations."),
-        tags$h3("A small historical pilot"),
-        tags$p("Retrospective result-based replays are not archived live forecasts. Training, development validation and a final holdout are separated chronologically. Selection uses validation only; the holdout does not choose the model. A small historical experiment does not establish future predictive superiority."),
-        uiOutput("model_status"), uiOutput("benchmark"),
-        uiOutput("calibration_heading"), plotOutput("calibration_plot", height = "320px"), uiOutput("calibration_table"), uiOutput("elo_reference"),
-        tags$details(tags$summary("Metrics and selection"),
-          tags$p("Log loss penalizes confident incorrect predictions; lower is better. Brier score is mean squared probability error; lower is better. Accuracy counts correct favored-team picks and does not assess probability quality. Calibration compares predicted probabilities with observed win rates."),
-          tags$p("Candidate models: constant home-win baseline, Bradley–Terry, logistic regression, random forest, shallow boosted trees, tiny neural network and a fixed blend. Prefer simpler models when validation evidence cannot distinguish them.")),
-        tags$h3("Sources and freshness"),
-        tags$p("Schedules and news come from ESPN. Injury statuses come from Sleeper’s public NBA catalogue, checked at most daily, including after manual refresh. Sleeper does not supply a verified injury-report publication time here; retrieval time is when this app fetched it. A news-update time is not an injury-report time. Missing availability remains unknown."))))
-
-  ),
-  tags$footer(tags$p("Local basketball analysis · Times use America/New_York."),
-    tags$details(tags$summary("Refresh & offline use"), tags$p("Schedules and news refresh every 15 minutes while this app and computer are running. Sleeper’s full player catalogue is checked at most once per 24 hours, including manual refresh. Internet is needed for new data; cached data may be older.")))
+        tags$div(class = "visitor-guide",
+          tags$h2("Reading the predictions"),
+          tags$h3("Win chance"),
+          tags$p("A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. A favorite can still lose."),
+          tags$h3("Projected score"),
+          tags$p("An estimate of each team’s average final points, including overtime—not an exact final score. It may favor a different team from the win chance."),
+          tags$h3("Why this pick?"),
+          tags$p("Past results, recent form, home court and rest shape the predictions. Open a game’s explanation to see its strongest signals."),
+          tags$h3("Player reports"),
+          tags$p("Injuries and news are separate context for these team-based predictions. Reports do not confirm a starting lineup; missing information means unknown."),
+          tags$p("Games and news come from ESPN. Injury reports come from Sleeper and refresh daily.")))
+    )
+  )
 )
 
 server <- function(input, output, session) {
@@ -599,7 +578,7 @@ server <- function(input, output, session) {
   output$rotation_result <- renderUI({
     clock()
     saved <- rotation_result()
-    if (is.null(saved)) return(tags$p(class = "feed-status", "No scenario calculated. Player effects are experimental; no adjustment is applied automatically."))
+    if (is.null(saved)) return(NULL)
     chosen <- selected_context_game()
     source_times <- c(availability_feed()$retrieved_at,
       unlist(lapply(saved$value$teams, function(x) x$roster_retrieved_at), use.names = FALSE))
@@ -618,8 +597,8 @@ server <- function(input, output, session) {
     game <- value$game
     labels <- stats::setNames(c(game$home_team, game$away_team), c(game$home_id, game$away_id))
     tagList(tags$p(tags$strong(paste(game$away_team, "at", game$home_team)), " · ", game$game_date),
-      tags$p("Conditional scenario: the cached reported absences hold; unlisted players",
-      if (saved$uncertain) "and all uncertain players" else "", "can take the inferred minutes. Injury publication time is unknown."),
+      tags$p("Assumes reported absences hold and other players",
+      if (saved$uncertain) "including those with uncertain status" else "", "can cover the minutes."),
       if (isTRUE(value$ready)) tags$p(tags$strong(sprintf("Combined team-strength change: %+.2f margin points for the home side, relative to the recent rotation.", value$home_margin_change))),
       lapply(names(teams), function(id) {
         team <- teams[[id]]
@@ -649,7 +628,7 @@ server <- function(input, output, session) {
   })
   observeEvent(availability_feed(), {
     rows <- availability_feed()$data
-    choices <- c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")
+    choices <- c("Playing today" = "__today__", "This matchup" = "__matchup__", "All teams" = "__all__")
     if (is.data.frame(rows) && nrow(rows)) {
       keep <- !duplicated(rows$team_id) & !is.na(rows$team_id) & !is.na(rows$team)
       team_choices <- stats::setNames(as.character(rows$team_id[keep]), rows$team[keep])
@@ -748,20 +727,14 @@ server <- function(input, output, session) {
     }, error = function(e)
       list(available = FALSE, reason = paste("Estimate unavailable:", conditionMessage(e))))
   }
-  estimate_ui <- function(result, home, away, compact = FALSE, explain_chance = !compact,
-                          reason_text = result$reason, game = NULL, fallback_badges = TRUE) {
+  estimate_ui <- function(result, home, away, game = NULL, fallback_badges = TRUE) {
     if (!isTRUE(result$available) || length(result$probability) != 1 || !is.finite(result$probability))
       return(tagList(team_score_rows(home, away, game = game, fallback_badges = fallback_badges),
         empty_message("Win chance unavailable", result$reason),
         if (isTRUE(result$score$available)) score_preview_ui(result$score, home, away, NA_real_)))
     p <- min(1, max(0, result$probability))
     drivers <- if (isTRUE(result$research$win_active)) NULL else logistic_drivers(model(), result, game)
-    explanation <- if (isTRUE(result$research$win_active)) {
-      tagList(tags$p(paste(basketball_method_label(if (is.null(result$win_family)) result$win_method else result$win_family), "·", result$research$win_tier, "inputs ·", result$research$version)),
-        if (grepl("ridge|ols", if (is.null(result$win_family)) result$win_method else result$win_family)) basketball_contributions_ui(result$win_contributions,
-          stats::qlogis(p), "Actual win-model contributions") else tagList(tags$p("This nonlinear model does not provide a certified per-feature attribution. Input context is not feature importance."),
-            basketball_context_ui(result$win_context, "Win model inputs")))
-    } else if (!is.null(drivers)) {
+    explanation <- if (!is.null(drivers)) {
       order <- order(abs(drivers$contribution), decreasing = TRUE)
       toward <- function(home_side) {
         indices <- order[if (home_side) drivers$contribution[order] > 1e-10 else drivers$contribution[order] < -1e-10]
@@ -769,66 +742,25 @@ server <- function(input, output, session) {
         tags$p(class = "driver-summary", tags$strong(paste0("For ", if (home_side) home else away, ": ")),
           paste0(paste(head(drivers$signal[indices], 2L), collapse = ", "), "."))
       }
-      tags$div(class = "forecast-explanation", tags$p(class = "explanation-label", "The model’s strongest signals"),
-        if (p == .5) tags$p("The signals balance out; neither team has an edge."),
-        toward(p >= .5), toward(p < .5))
+      tags$div(class = "forecast-explanation",
+        if (p == .5) tags$p("Neither team has a clear edge."), toward(p >= .5), toward(p < .5))
     } else if (identical(model()$selected_model, "home_baseline"))
-      tags$p("This estimate uses the historical home-team win rate, rather than team-specific signals.") else NULL
-    factor_rows <- if (is.data.frame(result$factors) && nrow(result$factors)) lapply(seq_len(nrow(result$factors)), function(i) {
-      factor <- result$factors$factor[i]; value <- result$factors$value[i]
-      unit <- switch(factor, "Prior rating difference" = "rating units", "Recent scoring margin difference" = "points",
-        "Rest difference" = "days", "Back-to-back difference" = "indicator", "units")
-      label <- switch(factor, "Prior rating difference" = "Result-based rating", "Recent scoring margin difference" = "Recent scoring margin",
-        "Rest difference" = "Rest", "Back-to-back difference" = "Back-to-back status", factor)
-      tags$div(class = "factor-row", tags$div(class = "factor-heading", tags$strong(label),
-        tags$span(class = "factor-value", if (factor %in% c("Rest difference", "Back-to-back difference")) sprintf("%+.0f", value) else sprintf("%+.1f", value), " ", unit)),
-        tags$p(factor_sentence(factor, value, home, away)))
-    }) else NULL
+      tags$p("Based on past home-team win rates.") else tags$p("An estimate from previous games.")
     tagList(team_score_rows(home, away, p, game, fallback_badges),
       tags$div(class = "probability-labels", tags$span("Home win chance"),
         tags$span(class = "bar-midpoint-label", `aria-hidden` = "true", "50%"), tags$span("Away win chance")),
       tags$div(class = "probability-track", `aria-hidden` = "true",
         tags$span(class = paste("probability-side", if (p > .5) "is-favored"), style = paste0("width:", 100*p, "%")),
         tags$span(class = paste("probability-side", if (p < .5) "is-favored"), style = paste0("width:", 100*(1-p), "%"))),
-      if (p == .5) tags$p(class = "favorite-label", "Even matchup · 50.0% win chance each"),
-      if (!is.null(result$research)) {
-        if (isTRUE(result$research$win_retained) && isTRUE(result$research$score_retained))
-          tags$p(class = "v2-model-status", "V2 research: original win and score models retained") else
-          tags$p(class = "v2-model-status", "Working research V2 · Win: ",
-            if (isTRUE(result$research$win_active)) paste(basketball_method_label(if (is.null(result$win_family)) result$win_method else result$win_family), result$research$win_tier) else if (isTRUE(result$research$win_retained)) "original specification retained" else "earlier-model fallback",
-            " · Score: ", if (isTRUE(result$research$score_active)) paste(basketball_method_label(if (is.null(result$score$family)) result$score$method else result$score$family), result$research$score_tier) else if (isTRUE(result$research$score_retained)) "original specification retained" else "earlier-model fallback")
-      },
+      if (p == .5) tags$p(class = "favorite-label", "Even matchup · 50.0% each"),
       score_preview_ui(result$score, home, away, p),
-      tags$details(class = "estimate-details", tags$summary("Why this estimate"),
-        explanation,
-        if (explain_chance) tags$p(class = "chance-meaning", paste0("About ", floor(100*max(p,1-p)+.5),
-          " wins in 100 similar games ", if (p == .5) "for either team" else "for the favorite",
-          ", if these percentages prove reliable. Any one game can go either way.")),
-        tags$p(class = "estimate-note", if (identical(result$research$win_tier, "injury"))
-          "Verified, timestamped report proxies are active. They are conditional exposure estimates, not causal player value or confirmed lineups." else
-          "Current player reports and news do not change this core or earlier-model estimate."),
-        if (!is.null(result$research)) tagList(tags$p("Win tier: ", result$research$win_tier, " · ", result$research$win_reason),
-          tags$p("Score tier: ", result$research$score_tier, " · ", result$research$score_reason),
-          tags$p("Win inputs: ", if (isTRUE(result$research$win_active)) gsub("_", " ", result$research$win_bundle) else "earlier frozen inputs",
-            " · Score inputs: ", if (isTRUE(result$research$score_active)) gsub("_", " ", result$research$score_bundle) else "earlier frozen inputs"),
-          if (!is.null(result$research$sources$injury_reason)) tags$p("Availability tier: ", result$research$sources$injury_reason),
-          tags$p("Research version: ", result$research$version, " · Source retrieved: ", time_label(result$research$sources$retrieved_at)),
-          tags$p("Availability report published: ", time_label(result$research$sources$report_time))),
-        if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Inputs through ", result$coverage$inputs_through),
-        tags$details(class = "input-details", tags$summary("See all inputs"),
-        if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Earlier games this season: ",
-          home, " ", result$coverage$home_games, " · ", away, " ", result$coverage$away_games),
-        if (isTRUE(result$research$win_active)) tags$p("The earlier-result context below is not a certified attribution or a complete list of V2 model inputs."),
-        if (length(factor_rows)) tagList(tags$p(class = "factor-direction", "Factor differences · home − away"), tags$div(class = "factor-list", factor_rows),
-          tags$details(class = "factor-definitions", tags$summary("Factor definitions"), tags$dl(lapply(seq_len(nrow(result$factors)), function(i)
-            tagList(tags$dt(result$factors$factor[i]), tags$dd(result$factors$description[i],
-              if (result$factors$factor[i] == "Prior rating difference") " Rating units describe team strength from earlier results, not scoring points. The fitted model learns how much this rating gap affects its win estimate.")))))),
-        tags$p(class = "estimate-note", reason_text))))
+      tags$details(class = "estimate-details", tags$summary("Why this pick?"), explanation))
   }
+
   integrity_notice <- reactive({
     if (is.null(integrity_error())) return(NULL)
     tags$div(class = "empty-state", role = "alert", tags$h3("Forecasts withheld"),
-      tags$p(integrity_error()), tags$p("Restore the recorded experiment files, then refresh feeds. Cached schedule and news browsing remains available."))
+      tags$p("Predictions are unavailable right now. Try Refresh; games and news are still available."))
   })
   output$integrity_status <- renderUI(integrity_notice())
   output$method_integrity_status <- renderUI(integrity_notice())
@@ -837,21 +769,18 @@ server <- function(input, output, session) {
     tags$p(format(current_day(), "%a, %b %d"), if (!is.null(games)) paste(" ·", nrow(games), "games") else "")
   })
   output$today_freshness <- renderUI({
-    feed <- schedule_feed(); h <- history()
-    state <- if (is.null(feed$data)) "Schedule unavailable" else if (isTRUE(feed$stale) || !is.null(feed$error)) "Schedule cached / stale" else "Schedule refreshed"
-    prior <- if (!is.null(h)) as.Date(h$game_date[h$completed & as.Date(h$game_date) < current_day()]) else as.Date(character())
-    through <- if (length(prior)) format(max(prior), "%b %d, %Y") else "unknown"
-    issue <- if (is.null(h) || !is.null(recent_history_error(h))) " · Recent results unavailable; forecasts withheld" else ""
+    feed <- schedule_feed()
+    if (is.null(feed$data)) return(tags$p(class = "today-freshness", role = "status", "Games are unavailable. Try Refresh."))
     retrieved <- time_label(feed$retrieved_at)
     if (startsWith(retrieved, format(today_ny(), "%b %d, %Y"))) retrieved <- sub("^.* · ", "", retrieved)
-    tags$p(class = "today-freshness", role = "status", paste0(
-      if (state != "Schedule refreshed") paste0(state, " · ") else "", "Fetched ", retrieved,
-      " · Results through ", through, issue))
+    tags$p(class = "today-freshness", role = "status",
+      paste(c(if (isTRUE(feed$stale) || !is.null(feed$error)) "Showing saved games" else NULL,
+        if (retrieved != "Unknown time") paste("Updated", retrieved) else NULL), collapse = " · "))
   })
+
   output$schedule_status <- renderUI(feed_status(schedule_feed(), "ESPN schedule"))
   output$news_status <- renderUI(feed_status(news_feed(), "ESPN news"))
-  output$availability_status <- renderUI(tagList(feed_status(availability_feed(), "Sleeper injury catalogue"),
-    tags$p(class = "feed-status", "Daily snapshot · injury report time unknown · not a live notification feed. Reports do not change the frozen win estimate.")))
+  output$availability_status <- renderUI(feed_status(availability_feed(), "Sleeper · updated daily"))
   output$team_identity_status <- renderUI(feed_status(team_identity_feed(), "ESPN team logos"))
   output$history_status <- renderUI({
     h <- history()
@@ -929,7 +858,7 @@ server <- function(input, output, session) {
   }, priority = 100)
   output$schedule <- renderUI({
     clock(); feed <- schedule_feed(); games <- feed$data
-    if (is.null(games)) return(empty_message("Schedule unavailable", "Refresh feeds to try again. No games or estimates have been invented."))
+    if (is.null(games)) return(empty_message("Schedule unavailable", "Try Refresh to load games."))
     if (!nrow(games)) return(empty_message("No games listed", "The source returned no games for today."))
     if (!is.null(input$schedule_team) && input$schedule_team != "__all__")
       games <- games[games$home_id == input$schedule_team | games$away_id == input$schedule_team, , drop = FALSE]
@@ -960,7 +889,7 @@ server <- function(input, output, session) {
         if (is.null(shared_reason)) tags$p(class = "withheld-note", "No pregame estimate: ", withheld_reason(i)), report_button(game)))
       tags$article(class = "game-row", `aria-label` = matchup_label, tags$h4(class = "visually-hidden", matchup_label), heading,
         if (isTRUE(game$neutral_site)) tags$p(class = "venue-note", "Neutral venue · home-court advantage suppressed"),
-        estimate_ui(result, game$home_team, game$away_team, compact = TRUE, explain_chance = TRUE, game = game), report_button(game))
+        estimate_ui(result, game$home_team, game$away_team, game = game), report_button(game))
     }
     tagList(if (any(available)) tags$section(class = "slate-section", tags$h3("Upcoming pregame estimates"),
       tags$div(class = "game-list", lapply(which(available), render_game))),
@@ -976,7 +905,7 @@ server <- function(input, output, session) {
     selected <- input$availability_team
     if (is.null(selected) || selected == "__today__") {
       games <- schedule_feed()$data
-      if (is.null(games)) return(empty_message("Today’s teams unavailable", "Refresh the schedule or choose All teams to browse source reports."))
+      if (is.null(games)) return(empty_message("Games unavailable", "Try Refresh or choose All teams."))
       rows <- rows[as.character(rows$team_id) %in% c(as.character(games$home_id), as.character(games$away_id)), , drop = FALSE]
     } else if (selected == "__matchup__") {
       game <- selected_context_game()
@@ -989,11 +918,11 @@ server <- function(input, output, session) {
     status_text <- function(row) {
       raw <- row$reported_status
       if (length(raw) != 1L || is.na(raw) || !nzchar(trimws(raw)))
-        "Original source status unavailable; refresh required" else as.character(raw)
+        "Availability unknown" else as.character(raw)
     }
     report_detail <- function(row) {
       detail <- row$detail
-      if (length(detail) != 1L || is.na(detail) || !nzchar(detail)) detail <- "No source comment provided."
+      if (length(detail) != 1L || is.na(detail) || !nzchar(detail)) detail <- NULL
       evidence <- NULL
       if (isTRUE(row$identity_conflict)) {
         present <- function(x) length(x) == 1L && !is.na(x) && nzchar(trimws(x))
@@ -1011,11 +940,10 @@ server <- function(input, output, session) {
           else tags$p("Conflicting evidence is unavailable in this cache. Refresh reports."))
       }
       sleeper <- "provider" %in% names(row) && identical(row$provider, "Sleeper")
-      tagList(tags$p(class = "source-comment", tags$span(class = "comment-label",
-        if (sleeper) "Sleeper injury detail" else "Source player-news comment · may be unrelated to availability"), detail),
-        if (sleeper && "news_updated_at" %in% names(row) && !is.na(row$news_updated_at))
-          tags$p(class = "report-metadata", "Source news updated ", time_label(row$news_updated_at), " · not an injury-report timestamp"), evidence,
-        if (isTRUE(row$comment_conflict)) tags$p("The source status and comment may differ. Current availability is unknown; both are shown above."))
+      tagList(if (!is.null(detail)) tags$p(class = "source-comment", tags$span(class = "comment-label",
+        if (sleeper) "Injury" else "Player update"), detail),
+        evidence,
+        if (isTRUE(row$comment_conflict)) tags$p("Status and report text differ; availability is unclear."))
     }
     tagList(if (total > 8L) checkboxInput("availability_all", paste("Show all", total, "matching player reports"), isTRUE(isolate(input$availability_all))),
       tags$p(class = "feed-status", paste("Showing", nrow(rows), "of", total, "matching reports.",
@@ -1023,12 +951,15 @@ server <- function(input, output, session) {
       tags$div(class = "player-reports", lapply(seq_len(nrow(rows)), function(i)
         tags$article(class = "player-report",
           tags$div(class = "player-heading", tags$h4(rows$athlete[i]),
-            tags$span(class = "source-status", "Source status: ", status_text(rows[i, , drop = FALSE]))),
-          tags$p(class = "report-metadata", tags$span(rows$team[i]), tags$span(paste("Reported", time_label(rows$reported_at[i]), "·", report_age_label(rows$reported_at[i])))),
+            tags$span(class = "source-status", status_text(rows[i, , drop = FALSE]))),
+          tags$p(class = "report-metadata", tags$span(rows$team[i]),
+            if (!is.na(rows$reported_at[i]) && time_label(rows$reported_at[i]) != "Unknown time")
+              tags$span(paste("Reported", time_label(rows$reported_at[i])))),
           report_detail(rows[i, , drop = FALSE]),
           if ("player_news_url" %in% names(rows) && safe_link(rows$player_news_url[i]))
             tags$a(class = "player-source-link", href = rows$player_news_url[i], target = "_blank", rel = "noopener noreferrer",
-              paste("ESPN player news:", rows$athlete[i]))))))
+              `aria-label` = paste("Player news:", rows$athlete[i]),
+              "Player news")))))
   })
   output$news_controls <- renderUI({
     rows <- news_feed()$data
@@ -1037,7 +968,7 @@ server <- function(input, output, session) {
   })
   output$news <- renderUI({
     rows <- news_feed()$data
-    if (is.null(rows) || !nrow(rows)) return(empty_message("No news available", "Refresh feeds to request the latest source headlines."))
+    if (is.null(rows) || !nrow(rows)) return(empty_message("No headlines available", "Try Refresh for the latest headlines."))
     total <- nrow(rows)
     if (!isTRUE(input$news_all)) rows <- head(rows, 6)
     tagList(tags$p(class = "feed-status", paste("Showing", nrow(rows), "of", total, "headlines.")), tags$ul(class = "news-list", lapply(seq_len(nrow(rows)), function(i) tags$li(
@@ -1074,13 +1005,9 @@ server <- function(input, output, session) {
       return(empty_message("Matchup changed", "Select Compare matchup to calculate this comparison."))
     tags$section(class = "comparison-scorecard", `aria-label` = "Hypothetical matchup result",
       tags$h3(paste(names(teams())[match(input$away, teams())], "at", names(teams())[match(input$home, teams())])),
-      tags$div(class = "comparison-metadata", tags$p(paste("Hypothetical game date:", format(comparison_value$date, "%b %d, %Y"))),
-        tags$p(paste("Calculated:", time_label(comparison_value$calculated_at)))),
+      tags$div(class = "comparison-metadata", tags$p(paste("Hypothetical game date:", format(comparison_value$date, "%b %d, %Y")))),
       estimate_ui(comparison_value$result, names(teams())[match(input$home, teams())], names(teams())[match(input$away, teams())],
-        game = matchup_metadata(schedule_feed()$data, input$home, input$away, team_identity_feed()$data), fallback_badges = FALSE,
-        reason_text = paste("Using results through", comparison_value$result$coverage$inputs_through,
-          "for this hypothetical", format(comparison_value$date, "%B %d, %Y"),
-          "matchup. Injuries, lineups and news are not model inputs. Factors show context, not causes.")))
+        game = matchup_metadata(schedule_feed()$data, input$home, input$away, team_identity_feed()$data), fallback_badges = FALSE))
   })
   output$model_status <- renderUI({
     m <- model()

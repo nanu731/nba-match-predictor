@@ -69,8 +69,8 @@ and thin rules separate supporting sections; bounded surfaces are reserved for
 actual scorecards. The masthead aligns the title/mark with Refresh and ends with a
 3px navy rule. The four destinations follow in one tab row.
 
-Today aligns its heading/date with a team filter on desktop. The compact fetched
-and result-cutoff line and injury/lineup caveat precede games. Available pregame
+Today aligns its heading/date with a team filter on desktop. A single known
+retrieval time and any stale-data warning precede games. Available pregame
 estimates come first in one continuous chronological two-column grid with 1rem
 gaps, with the scheduled time on every card. Other games follow chronologically
 in compact source-state rows. This is presentation ordering only; it does not change eligibility, inference or ledger policy.
@@ -78,8 +78,8 @@ in compact source-state rows. This is presentation ordering only; it does not ch
 Compare's controls, result scorecard and assumptions share a 56rem maximum width.
 Desktop controls align at the top in home/away/date/action columns; the date-range
 helper stays beneath its own date field. Players places availability beside league
-news in a 1.15:1 desktop grid with a 2rem gap. Guide keeps its historical percentages
-in paired columns with aligned labels, numbers and “correct” captions.
+news in a 1.15:1 desktop grid with a 2rem gap. Guide is a short explanation of
+win chance, projected score, basketball signals and player-report limits.
 
 At 850px and below, Players stacks and Compare uses two control columns. At 700px
 and below:
@@ -94,9 +94,8 @@ and below:
 - Compare keeps home/away in two columns and gives date/action a full row. Its
   scorecard padding becomes 1rem and probabilities 2.2rem. Selected team text may
   truncate inside the control; the resulting scorecard retains full team names.
-- Players reduces gaps; its redundant availability heading remains available to
-  assistive technology. Secondary game's report action moves beneath its content.
-  Guide keeps the paired comparison with 2rem figures.
+- Players reduces gaps. Its team filter retains an accessible label. Secondary
+  game's report action moves beneath its content.
 
 ## Elevation & Depth
 
@@ -152,38 +151,30 @@ Logos sit on a transparent 40px square, preserve aspect ratio, and use empty alt
 text because the full team name is adjacent. Missing or failed images fall back
 to source abbreviations and contrast-selected source colors; unknown identity
 uses H/A and navy/white. Logo metadata has its own daily cache and manual refresh;
-its failure never blocks inference. Its retrieval status is in Data freshness.
+its failure never blocks inference.
 Four- and five-letter abbreviations use smaller type to retain inset within the
 same tile; full names carry the accessible identity.
 Compare matches catalogue logos by exact team ID, including teams absent from
 today's slate. Schedule metadata supplies abbreviations and colors; when identity
 is unknown, omit redundant fallback boxes. Full team names stay present.
 
-Collapsed Why this estimate and Player reports share a scorecard footer row; opening
-the explanation expands it across the card. It starts with up to two strongest
-fitted signals for each side, ordered by absolute signed logistic contribution.
-Compute contributions from the saved coefficients and training scales, including
-zero home advantage on neutral courts. Suppress the explanation if it cannot
-reconstruct the displayed probability or the saved method is incompatible. These
-are model signals, not causes or percentage-point effects. Probability frequency
-wording is conditional on calibration; injury/lineup/news exclusions stay explicit.
-See all inputs retains the input-through date,
-team-specific earlier completed-game counts for the target season, methodology
-and factor comparisons. The first available game and custom result explain the
-win chance as an approximate frequency without promising an outcome.
-Leave space below an expanded summary for its visible focus outline. Factor rows
-precede the complete methodology/provenance note, keeping interpretation close to
-its quantities. Compact result metadata retains both the hypothetical date and
-calculation date/time. If every unavailable game shares one reason, show that
-reason once above the supporting list; mixed reasons stay attached to each game.
+“Why this pick?” and Player reports share a scorecard footer row; opening the
+explanation expands it across the card. Show up to two strongest fitted signals
+for each side, ordered by absolute signed logistic contribution. Compute from
+saved coefficients and training scales, including zero home advantage on neutral
+courts; do not claim attribution when the displayed estimate cannot be reconstructed.
+These are model signals, not causes or percentage-point effects. “Why this score?”
+briefly explains scoring total and margin, gives their estimated values, and states
+that the points are an average rather than an exact final score. Retain rounded-tie
+and different-favorite notices when relevant.
 
-Factor differences are explicitly home minus away. Keep their region within
-40rem, with a two-column label/value grid and navy, weight-650 signed values and
-units. Align each named-team interpretation beneath its factor; do not place
-unrelated units on common-scale bars or imply causal contributions. A single nested
-Factor definitions disclosure holds descriptions. Rating units are distinct from scoring points and percentages;
-the fitted model learns the rating gap's weight. Do not substitute the rating
-system's reference probability for the model forecast.
+Keep version names, tiers, raw feature values, input cutoffs, research outcomes and
+unknown timestamps out of public scorecards. Guide explains uncertainty and that
+player reports are separate context. Preserve precise model identity, inputs and
+source lineage in saved records and project documentation. Leave space below an
+expanded summary for its visible focus outline. Hypothetical results display the
+chosen game date. Shared withholding reasons appear once above supporting rows;
+mixed reasons stay attached to each game.
 
 Unavailable games use compact rows with full matchup, time, status, withholding
 reason and Player reports access. Do not leave a blank probability area or invent
@@ -198,21 +189,17 @@ selected scheduled row to inference history; unknown venue withholds that game.
 Compare retains ordinary home court.
 
 Recent-results feed errors withhold new estimates. Cached schedules and news stay
-browsable, with retrieval times, stale states and errors visible. Full retrieval
-and coverage evidence follows the slate in Data freshness & sources. “Results
-through” means the latest earlier completed-game date; the standings comparison
-checks coverage against the same provider, not independent source accuracy.
-Readable month labels accompany results retrieval times. Poll feeds every 15
-minutes while running; check pregame eligibility each minute. Refresh is explicit.
-The footer explains running-computer/internet requirements and older cached data.
+browsable, with known retrieval times and concise stale/error notices. A Sources
+disclosure attributes games/news to ESPN and player reports to Sleeper. Omit unknown
+timestamps, internal coverage details and local-operation footer prose. Poll feeds
+every 15 minutes while running; check pregame eligibility each minute. Refresh is explicit.
 The server defaults to loopback (127.0.0.1).
 
 Compare requires different teams and a target from today through the next seven
 days, enforced by server validation. Show the exact permitted range beneath the
 picker and in errors. The compact range states the end year and includes both
 years when crossing a year boundary. Retain entered valid calendar dates so users
-can correct them. Results name both teams, target date, calculation time and actual
-input-through date. Hold today's information fixed without assumed intervening games or known
+can correct them. Results name both teams and the hypothetical target date. Hold today's information fixed without assumed intervening games or known
 future injuries. Hypotheticals are never saved as actual forecasts. Invalidate a
 comparison on input changes, every refresh, date rollover, unavailable model/history
 or recent-results errors.
@@ -224,14 +211,13 @@ freshness and readable report articles. Default to today's teams and eight match
 reports. Show the expansion control only above eight, labeled with the actual
 matching count. Keep the League news jump link near the title.
 
-Reports separate player/team, quoted source-status badge, calendar-day age,
-publication time and attribution. Missing reports mean unknown, never healthy or
-confirmed to play. Quote original reported status only; missing legacy originals
-require refresh. Preserve same-player conflicting reports with times/comments,
-including evidence beyond the compact preview; do not merge distinct teammates.
-Label source player-news comments as potentially unrelated to availability, using
-normal-weight muted qualifier text. Link only to provider-supplied ESPN player news
-when available, never an invented original report.
+Reports separate player/team, supplied source status and useful injury or news
+detail. Show publication time only when supplied, and one known retrieval time per
+feed. Missing reports or statuses mean unknown, never healthy or confirmed to play.
+Preserve conflicting same-player reports and useful comments; do not merge distinct
+teammates. Link only to provider-supplied ESPN player news when available. Do not
+invent report dates or a starting lineup. Replacement minutes stay inside a native
+disclosure with the scenario assumptions and its separation from predictions.
 
 News defaults to six attributed headlines. The first headline uses larger serif
 type; supporting headlines are compact. Show-all appears only above six and names
@@ -241,26 +227,17 @@ and news are context, not historical model inputs.
 
 ### Guide, saved records and frozen evidence
 
-Guide opens with artifact-derived historical holdout accuracy and a clearly
-labeled home-win baseline (“always favored the home team”), using aligned paired
-figures, the report's held-out season/sample and a historical-only caution. Follow
-with the live record: Finished forecasts, Awaiting results and Not scored, with
-plain explanations before technical detail. Do not imply artifact/review scores
-measure future accuracy.
-
-Keep the full study, selection, metrics, calibration and ledger accounting in
-native disclosures. Distinguish validation from holdout and historical result-based
-replays from archived pregame forecasts. Preserve window dates, sample sizes,
-uncertainty, selected-model calibration chart/table and visible missing-report states.
-Replay uses strictly earlier game dates, excluding same-day results; unknown
-historical finish times cannot establish literal midnight availability. Validation
-uses three expanding fits; final holdout coefficients are fixed before evaluation.
-Metrics come from data/benchmark.json independently of the production model artifact;
-never tune or reselect from final-test results or review grades.
+Guide is for fans: a probability example, approximate-score meaning, the main
+basketball signals and player-report limitations. Keep research versions, selection
+history, sample thresholds, calibration/ledger tables and cohort bookkeeping in
+project documentation and internal reporting. Their server renderers remain for
+existing verification; they are not mounted in the visitor interface. No public
+model-accuracy claim is introduced by this copy change.
 
 Every refresh verifies R/artifacts.R's manifest before loading the production model.
-Failure clears the model, withholds forecasts and benchmark display, and shows the
-integrity error while schedule/news browsing remains available. UI files are outside
+Failure clears the model, withholds forecasts, and shows a concise unavailable
+notice while schedule/news browsing remains available. Detailed integrity errors
+remain internal. UI files are outside
 the frozen evidence manifest. Preserve data/model_selection.json and the frozen
 experiment. A correction changing historical predictions needs separately labeled
 evidence.
