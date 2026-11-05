@@ -145,3 +145,37 @@ input-through date and hypothetical target date. Guide explains repeated saves
 with a plain example before a separate technical-audit disclosure. Players has a
 league-news jump link and calendar-day report-age labels. Today exposes retrieval
 time without hiding the result cutoff; full source timestamps remain available.
+
+## Scoreboard visual extension
+
+The cream/navy/rust palette now carries an editorial sports scoreboard: system
+serif masthead/section headings, system sans controls and team labels, large tabular
+probabilities, precise navy rules, flat warm surfaces and a two-column desktop slate.
+Mobile uses one column and the same compact two-team scorecard. The filter sits
+beside the heading on desktop and fills the mobile width. Full freshness evidence
+follows the slate; fetched time, result cutoff and excluded inputs remain visible.
+
+Each team has its own aligned row, explicit Home/Away label and full accessible
+name. The favored row and its proportional bar segment use the stronger navy
+regardless of home/away role. A substantial 12px split bar always accompanies actual
+probability text. No visual values are generated when an estimate is unavailable.
+Source abbreviations and six-hex colors only decorate small text badges. Missing or
+malformed metadata falls back to H/A and a neutral stripe; it cannot block inference.
+No team logos, paid assets or external fonts are introduced.
+
+Per-game season counts and factor definitions live in the input disclosure. Context
+factors are aligned label/value/unit rows with named-team interpretation, never
+misleading common-scale bars. Compare shares this scorecard and puts its date-range
+helper beneath an aligned control row. Players separates name, quoted status badge,
+report age and attribution. General player-news comments are labeled as potentially
+unrelated to availability. Guide uses the same editorial rules and reading scale,
+with every existing metric, source, diagnostic and raw ledger disclosure preserved.
+
+The stylesheet is consolidated into one set of base, component and responsive
+rules. Forty-four-pixel targets, keyboard focus, unknown/error states, narrow-screen
+resilience and reduced-motion support remain required. Offline server checks pass;
+the coordinating chat owns the bounded desktop/mobile browser review.
+
+Collapsed input details and Player reports share the scorecard footer row; opening
+details expands them to full width. Essential role/status metadata is at least
+12px at the default font size.

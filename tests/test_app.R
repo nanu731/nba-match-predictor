@@ -202,3 +202,22 @@ shiny::testServer(app_environment$server, {
     sum(!is.na(prospective()$forecasts$ledger_row)) == 1L)
 })
 cat("PASS: team filtering, favorite/venue labels, dated comparison, original reports/conflicts, counted news, historical summary, first-eligible ledger\n")
+
+# Cosmetic feed fields are optional and untrusted; they never change a forecast.
+source_badge <- app_environment$team_badge(data.frame(home_abbreviation = "ATL", home_color = "123456"), "home")
+stopifnot(grepl("ATL", as.character(source_badge)), identical(source_badge$attribs$style, "--team-color:#123456"))
+bad_badge <- app_environment$team_badge(data.frame(home_abbreviation = "<script>", home_color = "red;display:none"), "home")
+stopifnot(is.null(bad_badge$attribs$style), identical(bad_badge$children[[1]], "H"),
+  identical(app_environment$team_badge(NULL, "away")$children[[1]], "A"))
+# The away favorite gets the same emphasis as a home favorite; roles stay explicit.
+away_favorite <- app_environment$team_score_rows("Home fixture", "Away fixture", .2)
+stopifnot(!grepl("is-favored", away_favorite$children[[1]]$attribs$class),
+  grepl("is-favored", away_favorite$children[[2]]$attribs$class),
+  grepl("80.0%", as.character(away_favorite$children[[2]])),
+  grepl("Home:", as.character(away_favorite)), grepl("Away:", as.character(away_favorite)))
+cat("PASS: optional team identity is escaped/validated, H/A fallbacks work, away favorites receive equal emphasis\n")
+
+home_favorite <- as.character(app_environment$team_score_rows("Home fixture", "Away fixture", .6))
+stopifnot(grepl("60.0%", home_favorite, fixed = TRUE), grepl("40.0%", home_favorite, fixed = TRUE),
+  !grepl("0.6%", home_favorite, fixed = TRUE), !grepl("0.4%", home_favorite, fixed = TRUE))
+cat("PASS: public probability text converts both 0–1 values to percentages\n")
