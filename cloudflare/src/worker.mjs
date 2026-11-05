@@ -1,8 +1,7 @@
 import bundle from '../model.json' with {type:'json'};
 import {nyDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
-import {predictMatchup} from './model.mjs';
-import {readState,inferGame,refreshJob,validateComparison} from './service.mjs';
+import {readState,inferGame,refreshJob,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
 const JOBS={'*/15 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -40,9 +39,12 @@ export default {
       if(url.pathname==='/api/compare') {
         const home=url.searchParams.get('home'),away=url.searchParams.get('away'),date=url.searchParams.get('date');
         validateComparison(home,away,date,today);
+        if(['home_rest','away_rest'].some(key=>url.searchParams.getAll(key).length>1)||['home_b2b','away_b2b'].some(key=>url.searchParams.has(key)))
+          throw new Error('Choose one days-since-last-game value per team; back-to-back status follows automatically.');
+        const overrides={home:parseRestOverride(url.searchParams.get('home_rest')),away:parseRestOverride(url.searchParams.get('away_rest'))};
         const state=await readState(env.DB,bundle,today,now);
         if(!state.ready) return response({error:state.reason},503);
-        return response({date,home_id:home,away_id:away,prediction:predictMatchup(bundle,date===today?state.cached.data.today:state.cached.data.future,home,away,date,false)});
+        return response({date,home_id:home,away_id:away,...compareWithRest(bundle,date===today?state.cached.data.today:state.cached.data.future,home,away,date,overrides)});
       }
       return response({error:'Not found.'},404);
     } catch(error) {

@@ -127,3 +127,28 @@ export function validateComparison(home,away,date,today) {
   if (!/^(?:[1-9]|[12][0-9]|30)$/.test(home??'')||!/^(?:[1-9]|[12][0-9]|30)$/.test(away??'')||home===away) throw new Error('Choose two different teams.');
   if (!validDate(date)||date<today||date>addDays(today,7)) throw new Error('Choose a date from today through the next seven days.');
 }
+export function parseRestOverride(raw) {
+  if(raw===null||raw===undefined) return null;
+  if(typeof raw!=='string'||!/^[1-7]$/.test(raw)) throw new Error('Choose days since last game from 1 through 7+.');
+  return Number(raw);
+}
+export function compareWithRest(bundle,state,homeId,awayId,date,overrides={}) {
+  if(!validDate(date)||homeId===awayId||!Object.hasOwn(state.teams,homeId)||!Object.hasOwn(state.teams,awayId))
+    throw new Error('Choose two different teams and a valid date.');
+  for(const side of ['home','away']) if(overrides[side]!=null&&(!Number.isInteger(overrides[side])||overrides[side]<1||overrides[side]>7))
+    throw new Error('Choose days since last game from 1 through 7+.');
+  const day=Date.parse(`${date}T00:00:00Z`)/86400000,rest={};
+  const baseline=predictMatchup(bundle,state,homeId,awayId,date,false);
+  const custom_rest=overrides.home!=null||overrides.away!=null;
+  // In fixed inference, last_day is read only for calendar rest and its linked B2B flag.
+  // A disposable copy leaves ratings, results, and the saved history untouched.
+  const scenario=custom_rest?structuredClone(state):state;
+  for(const [side,id] of [['home',homeId],['away',awayId]]) {
+    const known=state.teams[id].last_day!==null;
+    const recorded_days=known?Math.min(7,day-state.teams[id].last_day):7;
+    const overridden=overrides[side]!=null,days=overridden?overrides[side]:recorded_days;
+    rest[side]={recorded_days,known,days,back_to_back:days===1,overridden};
+    if(overridden) scenario.teams[id].last_day=day-days;
+  }
+  return {prediction:custom_rest?predictMatchup(bundle,scenario,homeId,awayId,date,false):baseline,baseline,custom_rest,rest};
+}
