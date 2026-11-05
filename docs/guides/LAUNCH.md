@@ -49,6 +49,23 @@ ongoing CPU/query budgets and later full-catalogue refreshes remain operating ch
 not guarantees established by this initial launch. Sleeper's next full-catalogue
 fetch is not forced before its 24-hour interval.
 
+## Rest comparison release — November 5, 2026
+
+Version `8d6ddf35-8404-4af1-8d9b-6eba453ad1db` adds optional per-team
+calendar rest assumptions to the hosted Compare tab. The independent council
+recommended a bounded sensitivity comparison with derived back-to-back status,
+a game-history reference, and no claim of causal effects or improved accuracy.
+
+All 54 Node checks pass, including the independent R inference fixtures and ten
+rest/API checks. Syntax checks and Wrangler dry-run pass. Desktop (1280 px) and
+phone (375 px) inspection found no horizontal overflow; custom calculation, history
+reset and clearing assumptions on a team change were verified in the browser.
+The live API returned the unchanged baseline alongside a custom scenario, retained
+the score total, rejected invalid/duplicate rest values with HTTP 400, and returned
+the original comparison afterward. The published browser displayed the scenario
+and its differences. Frozen model parameters, R code and statistical selection were
+not changed; no new historical accuracy experiment was run.
+
 ## Cost and remaining limits
 
 Workers and D1 stay on their Free plans. Free allowances are finite; limits may
