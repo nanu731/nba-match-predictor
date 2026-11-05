@@ -1,6 +1,6 @@
 # Separate score-model evaluation plan
 
-**DRAFT v0.1 — November 4, 2026, America/New_York. Not frozen.**
+**DRAFT v0.2 — November 4, 2026, America/New_York. Not frozen.**
 
 This is a proposal, not a fitted model or a result. Numerical targets below are
 proposed design choices, not measured performance or adequate-sample claims.
@@ -18,7 +18,9 @@ the most likely exact score; rounded averages can tie even though a completed ga
 Preserve the current classifier, selection lock, historical report and manifest.
 The 3,690 historical games and examined 2025–26 test are exploratory material for
 this new question, not fresh confirmation. Injuries, lineups, news, player impact
-and possession-based pace are excluded from v1. Live prediction is separate work.
+and possession-based pace are excluded from v1. Live in-game probabilities are
+shelved at the user's request; no live model or recorder is part of this plan.
+Additional injury-feed readiness is recorded in [PRODUCT.md](PRODUCT.md).
 
 ## Proposed small experiment
 
@@ -30,7 +32,8 @@ and withholds 238, with same-day games excluded from the counts. These are data
 availability checks, not accuracy results, independent source reconciliation or
 proof of historical as-of timing. No model was fitted for these checks.
 
-Use existing R packages and ordinary linear models. No tuning grid or neural network.
+Use existing R packages and ordinary least-squares linear regression. This is a
+proposed algorithm, not a fitted score model. No tuning grid or neural network.
 
 | Method | Construction |
 | --- | --- |
@@ -42,6 +45,13 @@ Propose one symmetric predictor plus intercept for total: the average of both
 teams' recent combined game totals. Propose existing rating, recent-margin, rest
 and back-to-back differences plus signed venue advantage for margin. Swapping
 perspectives must preserve total and negate margin; neutral sites have no home boost.
+
+Ordinary least squares learns weights that minimize squared differences between
+predicted and actual totals/margins on training games. It predicts numerical
+points; the deployed logistic regression instead learns from win/loss outcomes.
+The score weights must be learned separately, not copied from the classifier.
+Training weighting and exact formulas are still design-freeze decisions. See
+[MODEL_GUIDE.md](MODEL_GUIDE.md) for the plain-language algorithm explanation.
 
 Propose a previous-10-game current-season window and a minimum five earlier
 current-season games per team. Report the resulting early-season withholding.

@@ -1,0 +1,196 @@
+# How the predictor works
+
+Verified against `R/model.R`, `data/model.rds` and the frozen benchmark on
+November 4, 2026. The current win model exists and runs. The score model below
+is a proposal with no fitted weights, measured performance or approved release.
+
+| Question | Algorithm | Status |
+| --- | --- | --- |
+| Which team is more likely to win? | Ridge logistic regression with five inputs, including an Elo-style team-rating difference | Running pregame model |
+| What final points should we expect? | Proposed ordinary least-squares regressions for combined total and home-minus-away margin | Draft evaluation plan |
+| How wide is the range of plausible scores? | A separately validated error distribution; paired residual resampling is one candidate | Not implemented or validated |
+| How do chances change during a game? | No algorithm selected or implemented | Shelved at the user's request |
+
+## The current win predictor: ridge logistic regression
+
+Logistic regression learns a weighted combination of inputs and converts it to
+a number between zero and one. Here its target is whether the home team won:
+1 for a home win and 0 for an away win. A 60% estimate means the model assigns
+that side a 0.60 chance; it does not identify a certain winner or a six-point margin.
+Whether forecasts near 60% actually win that often is a calibration question
+that must be measured across many forecasts.
+
+The model has five inputs:
+
+| Input | What it means in this implementation |
+| --- | --- |
+| Home court | 1 for the normal home venue; 0 for a known neutral venue |
+| Rating difference | Home minus away Elo-style rating, reflecting earlier wins/losses and opponent strength |
+| Recent-margin difference | Difference between teams' mean points scored minus points conceded over their previous ten completed games this season; fewer available games use the available history |
+| Rest difference | Difference in calendar days since each team's last completed game, capped at seven; initial unknown rest is set to seven |
+| Back-to-back difference | Whether the home team played the previous day, minus whether the away team did |
+
+These use completed regular-season games on strictly earlier New York game dates.
+All games on a date receive inputs before any result from that date updates the
+ratings. A prior-date historical replay is not proof of literal midnight data
+availability: original arrival/completion timestamps are unavailable.
+
+The deployed code first divides rating differences by 400, margins by 15 and
+rest by seven, then scales each input by a training-derived root-mean-square
+value. This puts differently sized inputs on comparable scales for the penalty.
+Expressed back in the original display units, its saved fitted equation is
+approximately:
+
+```text
+z = 0.231602 × home court
+  + 0.005025918 × rating difference
+  + 0.029631332 × recent-margin difference
+  + 0.021262923 × rest-day difference
+  − 0.204866352 × back-to-back difference
+
+home win probability = 1 / (1 + exp(−z))
+away win probability = 1 − home win probability
+```
+
+The weights above are fitted values, not proposed settings or claims of causation.
+There is no extra intercept. The probability conversion is an S-shaped curve:
+positive combined evidence favors home, negative evidence favors away, and zero
+gives 50%. A coefficient changes the combined evidence, not a fixed number of
+percentage points; the probability change depends on the starting probability.
+Rest and back-to-back inputs overlap, so inspect their combined contribution.
+Raw coefficient size alone is not a ranking of feature importance.
+
+During fitting, **log loss** penalizes incorrect probability forecasts, especially
+confident mistakes. **Ridge regularization** adds a penalty for large coefficients,
+helping resist fitting noise. The fixed penalty is 0.005 on the four team-difference
+inputs; the home-court coefficient is unpenalized. This does not eliminate overfitting.
+Base R's BFGS numerical optimizer finds the coefficients; BFGS is the fitting
+procedure, not another prediction model.
+
+Each game also appears from the reversed perspective during training, with input
+signs and outcome reversed. This enforces consistent treatment of the two sides;
+it does not create independent extra games. Prediction also reconciles the two
+perspectives and bounds probabilities away from exactly zero and one.
+
+More recent seasons receive more fitting weight: each earlier season has half
+the weight of the next. The deployed coefficients were fitted through April 12,
+2026 and remain fixed between evaluated releases. New earlier-date results update
+the inputs, not the learned coefficients.
+
+## The Elo-style rating is one input
+
+Teams start at 1,500. After a completed game, each team's rating changes according
+to the difference between the observed win/loss and its rating-based expected
+result. The update factor is 20: an unexpected win moves the rating more than an
+expected win. The rating update includes a fixed 65-rating-unit home advantage,
+suppressed at neutral venues. Between seasons, half of each team's deviation
+from 1,500 is retained. Recent scoring margins reset each season.
+
+Those settings build the rating history. The final displayed forecast comes from
+the logistic equation above, which combines rating with the other four inputs.
+The 65-unit rating-update rule is not the fitted logistic home-court coefficient.
+
+Bradley–Terry, random forest, boosted trees, a small neural network and a fixed
+logistic/boosted-tree blend were candidates in the original comparison. They are
+not voting together in the running predictor. The selected model is logistic.
+
+## Why it was selected, and what the evidence means
+
+The frozen comparison used 3,690 games across three regular seasons. Training
+started with 2023–24; three expanding 2024–25 validation windows compared the
+same seven candidate methods. Selection preferred the simplest candidate within
+one paired date-bootstrap standard error of the best validation log loss.
+Logistic regression met that rule. This supports a restrained choice under that
+experiment, not universal superiority over other algorithms.
+
+The original final 2025–26 test contained 1,230 games:
+
+| Measure | Selected logistic | Constant home-win baseline |
+| --- | ---: | ---: |
+| Log loss; lower is better | 0.598 | 0.687 |
+| Brier probability error; lower is better | 0.206 | 0.247 |
+| Favored-team accuracy | 68.3% | 55.4% |
+
+These are retrospective results. After evaluation, only the selected specification
+was refitted on all three seasons for deployment. Its current fitted coefficients
+are not the coefficients that originally generated the held-out test predictions.
+The historical test has now been examined and cannot become an untouched test
+for the new score experiment. Date resampling preserves same-date dependence
+but does not fully address dependence across dates or repeated teams.
+
+Injuries, starters, minutes restrictions, individual player impact, trades, news,
+travel and possession-based pace are not current predictive inputs. They can
+matter in basketball; this model has not measured their extra predictive value.
+An explanatory signal shows what moved this model's estimate, not proof of why
+the real game will be won.
+
+## The proposed score model: two linear regressions
+
+Ordinary least-squares linear regression predicts a numerical value by adding
+weighted inputs. Training chooses weights that minimize squared errors. It is
+small, inspectable and available in the existing R stack. The proposal first asks
+whether that simple approach beats ordinary scoring averages.
+
+The two proposed targets are:
+
+1. **Total T:** home final points plus away final points. Start with an intercept
+   and one predictor: the average of the teams' recent combined game totals.
+   This measures recent scoring environment; it is not possession-based pace.
+2. **Margin M:** home final points minus away final points. Start with rating,
+   recent margin, rest and back-to-back differences plus signed venue advantage.
+   The exact formula must preserve perspective symmetry: reversing sides keeps
+   total unchanged and negates margin. A neutral venue has no home boost.
+
+The exact specification, training weighting, edge cases and selection policy
+remain unresolved before the design freeze. Score coefficients must be learned
+from score targets; the win classifier's weights cannot simply be reused.
+
+Convert the two predictions back to team points:
+
+```text
+expected home points = (T + M) / 2
+expected away points = (T − M) / 2
+```
+
+For arithmetic illustration only, T = 224 and M = 6 would give home 115 and
+away 109. This is not a forecast or a measured project result. Expected points
+are averages over possible outcomes, not the most likely exact score. Rounded
+expected points can tie. Recorded final scores include overtime because the
+current history cannot separate regulation scoring from overtime.
+
+The proposed window is ten prior current-season games, with at least five for
+each team. This differs from the deployed classifier's five-earlier-games check,
+which counts earlier completed history across seasons. There is no guarantee
+that a valid pregame win forecast will also qualify for a future score forecast.
+
+Compare the score model against training-period league averages and an equal
+combination of a team's recent points scored and its opponent's recent points
+allowed. Primary evaluation is mean absolute error per team: how many points
+off each estimate is on average. Squared-error training and absolute-error
+evaluation serve different purposes; both choices must be fixed before evaluation.
+Also measure total/margin error, bias, coverage and uncertainty quality.
+
+## What simulations would add
+
+Linear regressions produce expected values without simulating thousands of games.
+A simulation would add a distribution of plausible outcomes around those means.
+One candidate is to resample paired total/margin errors from chronological
+out-of-sample predictions, preserving their observed relationship. That approach
+still needs validation of conditional variation, joint dependence, integer and
+nonnegative score support, and treatment of ties/overtime.
+
+Forty thousand independent draws would give a worst-case 95% Monte Carlo
+sampling margin near 0.5 percentage points for a simulated win fraction. That
+only measures numerical precision within the assumed distribution. It does not
+make that distribution accurate, supply 40,000 real training games or resolve
+injury uncertainty. Expected points and range endpoints need separate numerical
+stability checks. A narrow confidence interval around an average is not the
+predictive range for the actual game's score.
+
+The separate [score plan](SCORE_MODEL_PLAN.md) requires a design freeze, exploratory
+chronological development, then a fixed future evaluation cohort. Its planning
+range of 500–1,000 real games is not an established sample-size calculation.
+No score model, simulated score distribution or score accuracy result exists yet.
+The [injury-feed readiness contract](PRODUCT.md#shelved-work-and-injury-feed-readiness)
+keeps possible new reports separate from both models until historical timing and
+predictive benefit can be evaluated.

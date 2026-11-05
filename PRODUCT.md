@@ -47,6 +47,57 @@ and the simplest model the development evidence supports. No invented results.
 9. Refreshes need a running computer and internet. Offline use retains cached data.
 10. The interface works with keyboard navigation, reduced motion, and narrow screens.
 
+## Shelved work and injury-feed readiness
+
+**November 4, 2026:** live in-game win probabilities are shelved at the user's
+request. Do not build a live model, event recorder or live-probability interface
+while this is shelved. Ordinary schedule/status refreshes and the pregame predictor
+continue. A future restart requires a separate data and evaluation decision.
+
+Real and/or Sleeper reports are prospective additional availability sources.
+This is an integration contract, not a connected feed or a database migration.
+Keep the first implementation display-only; the existing models do not use injuries.
+
+| Provider | Verified route and remaining limit |
+| --- | --- |
+| Sleeper | Its public read-only API is free for non-commercial use and needs no token. The documented full player catalogue is intended for at most daily retrieval; do not apply the app's 15-minute refresh to it. A previous single NBA catalogue probe found injury-status fields, but did not establish their timeliness or completeness. A supported notification route remains unverified. |
+| Real | Its published terms restrict automated access and systematic collection without permission. Use a provider-approved API/export or permission before automation; an ordinary consumer account does not establish that route. |
+
+Keep a small provider adapter separate from status display and any future injury
+model. Use the existing R/SQLite stack if it suffices. Before implementation,
+resolve `TODO_PROVIDER_ROUTE`, `TODO_STATUS_MAPPING` and `TODO_FRESHNESS_POLICY`
+from the actual permitted feed; do not invent a notification API or freshness promise.
+
+The adapter's planned record contains provider, provider event/player ID, verified
+canonical player/team/game mapping where available, original status and note,
+normalized status, source link, provider report time when supplied, first-observed
+time and retrieval time in UTC. Preserve an explicit unknown when a timestamp or
+mapping is absent. Retrieval time does not prove when the report was published.
+Retain changes rather than replacing earlier observations, and deduplicate repeated
+events within each provider. Any eventual schema change is separate work.
+
+Treat a report as evidence of what that provider reported, never a 100% guarantee
+of participation or an assertion that all injuries have been captured. Missing
+means unknown. Preserve conflicting source reports and their times; two apps may
+repeat the same upstream report, so agreement is not two independent confirmations.
+An unambiguously newer report may supersede an earlier report under a declared
+policy, without erasing history. Do not silently choose a status when timing is unclear.
+
+Before enabling a feed, verify identity mapping, status meanings, source permissions,
+missing timestamps, duplicate/corrected/conflicting reports, stale/offline behavior
+and actual observed delay against timestamped official reports. Preserve successful
+caches on failure. No source login, paid plan or new dependency is needed for this
+planning step. No notification collector is currently implemented.
+
+Using availability to change probabilities is a later experiment: it requires
+historical reports as known before each forecast, a defensible player-impact
+measure, and chronological comparison against the unchanged baseline. Do not
+backfill today's injury statuses into old games or hand-assign arbitrary penalties.
+
+Sources checked November 4, 2026: [Sleeper API documentation](https://docs.sleeper.com/),
+[Real terms](https://docs.realapp.link/policies/terms-of-use), and
+[NBA official injury-report policy](https://official.nba.com/nba-injury-report-2026-27-season/).
+
 ## Agreed verification boundaries
 
 - Data retrieval/cache: validated records, stable IDs, honest empty/error states,

@@ -202,6 +202,13 @@ chance only; no score model or simulated final-score distribution is validated.
 [SCORE_MODEL_PLAN.md](SCORE_MODEL_PLAN.md) records the separate draft evaluation
 proposal, its two freeze points and unresolved release/sample-size decisions.
 It is not a frozen protocol or evidence of score-model performance.
+
+[MODEL_GUIDE.md](MODEL_GUIDE.md) explains the actual saved ridge-logistic predictor,
+its Elo-style input, and the proposed total/margin linear regressions for scores.
+Live in-game probabilities are shelved. [PRODUCT.md](PRODUCT.md#shelved-work-and-injury-feed-readiness)
+records the readiness contract for possible Sleeper/Real availability feeds;
+neither provider is connected, and injuries remain display-only context.
+
 These public endpoints are undocumented and can change. Public accessibility
 does not establish a redistribution license. This project is a personal local
 prototype; it links to original articles and does not copy full stories.
