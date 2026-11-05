@@ -54,6 +54,9 @@ artifacts/
 # Preserved local duplicate files; never part of the published datasets.
 /data/local-backups/
 
+# Local agent instructions stay on this computer.
+AGENTS.md
+
 # Cloudflare tooling, local state, and secrets.
 /cloudflare/node_modules/
 .wrangler/
