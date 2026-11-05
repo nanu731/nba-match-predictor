@@ -6,8 +6,10 @@ source("R/store.R", local = TRUE)
 source("R/sleeper.R", local = TRUE)
 source("R/score_model.R", local = TRUE)
 source("R/rotation.R", local = TRUE)
+if (file.exists("R/rotation_allocation.R")) source("R/rotation_allocation.R", local = TRUE)
 source("R/artifacts.R", local = TRUE)
 source("R/diagnostics.R", local = TRUE)
+if (file.exists("R/prospective.R")) source("R/prospective.R", local = TRUE)
 if (file.exists("R/basketball_data.R")) source("R/basketball_data.R", local = TRUE)
 if (file.exists("R/basketball_features.R")) source("R/basketball_features.R", local = TRUE)
 if (file.exists("R/historical_availability.R")) source("R/historical_availability.R", local = TRUE)
@@ -122,7 +124,7 @@ apply_basketball_v2_result <- function(original, prediction, artifact, horizon =
     (identical(prediction[[paste0(target, "_tier")]], "core") ||
       (identical(prediction[[paste0(target, "_tier")]], "injury") && isTRUE(injury_allowed)))
   identity <- function(target) paste(version, target, prediction[[paste0(target, "_model")]],
-    prediction[[paste0(target, "_tier")]], horizon, hash, sep = ":")
+    prediction[[paste0(target, "_tier")]], hash, sep = ":")
   win <- allowed("win") && length(prediction$probability) == 1L && is.finite(prediction$probability) &&
     prediction$probability > 0 && prediction$probability < 1
   score <- allowed("score") && length(prediction$home_points) == 1L && length(prediction$away_points) == 1L &&
@@ -132,14 +134,8 @@ apply_basketball_v2_result <- function(original, prediction, artifact, horizon =
     abs(prediction$total - prediction$home_points - prediction$away_points) < 1e-7 &&
     abs(prediction$margin - prediction$home_points + prediction$away_points) < 1e-7
   if (verified) {
-    # Keep both the deployed V2/horizon cohort and the actual earlier artifact identity.
     result$source_model_id <- original$model_id
-    if (!win && !is.null(original$model_id)) result$model_id <- paste(version, "win", original$win_method,
-      "frozen_reference", horizon, hash, original$model_id, sep = ":")
-    if (!score && !is.null(result$score$model_id)) {
-      result$score$source_model_id <- result$score$model_id
-      result$score$model_id <- paste(version, "score", "frozen_reference", horizon, hash, result$score$model_id, sep = ":")
-    }
+    if (!is.null(result$score$model_id)) result$score$source_model_id <- result$score$model_id
   }
   if (win) {
     result$available <- TRUE; result$probability <- prediction$probability
@@ -240,7 +236,7 @@ calculate_rotation_context <- function(game, history, feed, uncertain = FALSE) {
       status = rows$reported_status, reported_at = rows$reported_at,
       retrieved_at = rep(feed$retrieved_at, nrow(rows)))
     mapped <- map_rotation_statuses(roster$roster, injuries)
-    result <- project_rotation(baseline$rotation, mapped, model,
+    result <- project_rotation_joint(baseline$rotation, mapped, model,
       uncertain_scenario = uncertain, conditional_snapshot = TRUE)
     result$mapping <- mapped
     result$baseline_through <- baseline$through
@@ -358,6 +354,26 @@ matchup_metadata <- function(schedule, home, away, identity = NULL) {
   metadata
 }
 
+prospective_deployment <- function() list(
+  protocol_id = "basketball-v2-1-observed-first1000-v1",
+  model_artifacts = list(basketball_v2 = "data/basketball_v2_model.rds", win_reference = "data/model.rds", score_reference = "data/score_model.rds"),
+  provenance = list(version = "basketball-v2-1", policy = "One shared first-1000 observed fixture cohort; independent win/score and early/final120 opportunities",
+    runtime_sha256 = as.list(vapply(c("app.R", "R/prospective.R", "R/basketball_live.R"),
+      function(file) digest::digest(file = file, algo = "sha256"), character(1)))))
+prospective_source_context <- function(feed, history) {
+  coverage_time <- attr(history, "coverage_checked_at")
+  if (is.null(coverage_time)) coverage_time <- attr(history, "recent_retrieved_at")
+  stamps <- c(if (length(feed$retrieved_at) == 1L) feed$retrieved_at else NA_character_,
+    if (length(coverage_time) == 1L) coverage_time else NA_character_)
+  times <- suppressWarnings(as.POSIXct(stamps, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC"))
+  list(coverage_verified = isTRUE(attr(history, "coverage_verified")) && is.null(attr(history, "recent_feed_error")) &&
+      !isTRUE(feed$stale) && is.null(feed$error),
+    retrieved_at = if (!anyNA(times)) format(min(times), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC") else NA_character_,
+    schedule_retrieved_at = feed$retrieved_at, coverage_checked_at = coverage_time,
+    schedule_stale = isTRUE(feed$stale), schedule_error = feed$error, results_error = attr(history, "recent_feed_error"),
+    result_snapshot_times = attr(history, "result_snapshot_times"))
+}
+
 ui <- page_fluid(
   title = "NBA Match Predictor",
   theme = bs_theme(version = 5, bg = "#F7F5F0", fg = "#15283F", primary = "#15283F",
@@ -389,7 +405,7 @@ ui <- page_fluid(
           tags$section(class = "availability-section", tags$h3("Player availability"),
             selectInput("availability_team", "Filter player reports", choices = c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")),
             uiOutput("availability_status"),
-            tags$details(class = "rotation-study", tags$summary("Explore replacement minutes · experimental"),
+            tags$details(class = "rotation-study", tags$summary("Explore replacement minutes · joint capacity scenario"),
               tags$p("Choose Player reports beside an upcoming game on Today. This scenario assumes the cached reported absences hold and unlisted players can take their inferred minutes. It does not confirm a lineup or change the win chance or expected score."),
               checkboxInput("rotation_uncertain", "Assume all uncertain-status players play (probable, questionable, doubtful, DTD)", FALSE),
               actionButton("rotation_run", "Explore reported absences"), uiOutput("rotation_result")),
@@ -409,7 +425,8 @@ ui <- page_fluid(
           tags$p("Today’s information is held fixed, with no assumed intervening games or known future results or injuries. Home and away roles matter. These comparisons are hypothetical and are not saved as forecasts."))),
       nav_panel("Guide", value = "method",
         tags$h2("How it works"),
-        uiOutput("method_integrity_status"), uiOutput("basketball_method"), uiOutput("prospective"),
+        uiOutput("method_integrity_status"), uiOutput("basketball_method"), uiOutput("fixed_cohort"),
+        tags$details(tags$summary("Earlier saved records · outside the fixed cohort"), uiOutput("prospective")),
         tags$details(tags$summary("Earlier frozen pilot · historical baseline"), uiOutput("historical_summary")),
         uiOutput("score_method"),
         tags$p("A 60% win chance means an estimate of about 60 wins in 100 comparable games. One game can go either way. Confirmed lineups are unknown; only the labeled late V2 tier can use verified timestamped availability proxies."),
@@ -447,6 +464,9 @@ server <- function(input, output, session) {
   basketball_model <- reactiveVal(NULL)
   basketball_report <- reactiveVal(NULL)
   basketball_error <- reactiveVal("V2 research artifact not loaded.")
+  cohort_lock <- reactiveVal(NULL)
+  cohort_error <- reactiveVal("The prospective lock has not loaded.")
+  cohort_revision <- reactiveVal(0L)
   score_model <- reactiveVal(NULL)
   score_error <- reactiveVal("Score draft has not loaded.")
   integrity_error <- reactiveVal("Frozen experiment integrity has not been checked yet. Forecasts are withheld.")
@@ -471,6 +491,12 @@ server <- function(input, output, session) {
       if (!isTRUE(report$ready)) stop(report$reason)
       selected <- if (is.null(report$model)) load_basketball_model() else report$model
       basketball_model(selected); basketball_report(report$report); NULL
+    }, error = function(e) conditionMessage(e)))
+    cohort_error(tryCatch({
+      existing <- prospective_resume("basketball-v2-1-observed-first1000-v1")
+      if (is.data.frame(existing) && nrow(existing) == 1L) cohort_lock(existing)
+      else if (is.null(cohort_lock()) && !is.null(basketball_model())) cohort_lock(prospective_lock(prospective_deployment()))
+      if (is.null(cohort_lock())) "No prospective lock is recorded; earlier rows are not enrolled." else NULL
     }, error = function(e) conditionMessage(e)))
     score_error(tryCatch({ score_model(load_score_model()); NULL }, error = function(e) {
       message("Score draft verification failed: ", conditionMessage(e))
@@ -619,7 +645,7 @@ server <- function(input, output, session) {
           if (is.data.frame(team$allocations) && nrow(team$allocations))
             tags$p("Vacated minutes go to teammates sharing a guard, forward or center role, weighted by recent minutes and capped at 48. These are inferred replacements, not confirmed coaching decisions."))
       }),
-      tags$p(class = "estimate-note", "Both rotations conserve 240 minutes. Effects come from a small, strongly shrunk game-level pilot, not causal player value. Neither the win chance nor expected score is changed."))
+      tags$p(class = "estimate-note", "Both rotations conserve 240 minutes. Effects come from a small, strongly shrunk game-level pilot, not causal player value. Joint role-compatible capacity allocation is a conditional scenario, not a new fitted impact or injury forecast. Neither the win chance nor expected score is changed."))
   })
   observeEvent(availability_feed(), {
     rows <- availability_feed()$data
@@ -839,28 +865,49 @@ server <- function(input, output, session) {
           "results · retrieved", time_label(times[i]))))))
   })
   output$save_status <- renderUI(if (save_failed()) tags$p(role = "status", "A local forecast record could not be saved. Displayed estimates remain available."))
-  observeEvent(list(schedule_feed(), history(), model()), {
+  observeEvent(list(schedule_feed(), history(), model(), cohort_lock()), {
     feed <- schedule_feed(); games <- feed$data
     if (is.null(games) || !nrow(games)) return()
     failed <- FALSE
+    lock <- cohort_lock()
+    source <- prospective_source_context(feed, history())
+    observed <- FALSE
+    if (!is.null(lock)) observed <- tryCatch({ prospective_observe(lock, games, source); TRUE }, error = function(e) {
+      cohort_error(conditionMessage(e)); failed <<- TRUE; FALSE
+    })
     issued <- stats::setNames(rep(FALSE, nrow(games)), as.character(games$game_id))
     reasons <- stats::setNames(rep("forecast_unavailable", nrow(games)), as.character(games$game_id))
     model_id <- if (is.null(model())) "unavailable" else paste(model()$selected_model,
       unname(tools::md5sum("data/model.rds")), sep = ":")
-    if (!is.null(basketball_model())) model_id <- paste(basketball_model()$version, "win",
-      basketball_model()$selected$win, "unavailable", basketball_model()$model_sha256, sep = ":")
     model_ids <- stats::setNames(rep(model_id, nrow(games)), as.character(games$game_id))
     for (i in seq_len(nrow(games))) {
       game <- games[i, , drop = FALSE]
+      tip <- as.POSIXct(game$tipoff_utc, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+      horizon <- if (!is.na(tip) && as.numeric(difftime(tip, Sys.time(), units = "mins")) <= 120) "final120" else "early"
+      model_ids[game$game_id] <- if (!is.null(lock)) paste(lock$lock_id, "win", horizon, sep = ":") else paste("legacy-coverage", model_id, "win", horizon, sep = ":")
       block <- game_block_reason(game)
-      if (!is.null(block)) { reasons[game$game_id] <- block; next }
-      if (isTRUE(feed$stale) || !is.null(feed$error)) {
-        reasons[game$game_id] <- "schedule_stale_or_unavailable"
-        next
+      if (is.null(block) && (isTRUE(feed$stale) || !is.null(feed$error))) block <- "schedule_stale_or_unavailable"
+      result <- if (is.null(block)) infer(game$home_id, game$away_id, game$game_date, game = game) else
+        list(available = FALSE, reason = block, score = list(available = FALSE, reason = block))
+      if (observed) {
+        lineage <- c(source, list(research = result$research, inputs_through = result$coverage$inputs_through,
+          actual_win_model_id = result$model_id, score_metadata = result$score))
+        for (target in c("win", "score")) {
+          forecast <- if (target == "win") list(available = isTRUE(result$available), probability = result$probability,
+            model_id = result$model_id, tier = if (is.null(result$win_tier)) "frozen_reference" else result$win_tier,
+            reason = if (isTRUE(result$available)) result$research$win_reason else result$reason) else {
+              value <- result$score
+              if (is.null(value)) value <- list(available = FALSE, reason = "Score output unavailable")
+              if (is.null(value$tier)) value$tier <- "frozen_reference"
+              value
+            }
+          attempt <- tryCatch(prospective_issue(lock, game, target, forecast, lineage), error = function(e) {
+            cohort_error(conditionMessage(e)); list(saved = FALSE, reason = "local_write_error")
+          })
+          if (isTRUE(forecast$available) && !isTRUE(attempt$saved) && !identical(attempt$reason, "first_issuance_already_preserved")) failed <- TRUE
+        }
       }
-      result <- infer(game$home_id, game$away_id, game$game_date, game = game)
       if (!isTRUE(result$available)) { reasons[game$game_id] <- result$reason; next }
-      model_ids[game$game_id] <- result$model_id
       ok <- tryCatch(save_prediction(game, result$probability, result$model_id,
         inputs = list(factors = result$factors, neutral_site = game$neutral_site,
           model_cutoff = if (isTRUE(result$research$win_active)) basketball_model()$cutoff_date else model()$cutoff_date,
@@ -870,15 +917,16 @@ server <- function(input, output, session) {
           history_cutoff = result$coverage$inputs_through, season_game_counts = result$coverage,
           recent_retrieved_at = attr(history(), "recent_retrieved_at"),
           recent_feed_error = attr(history(), "recent_feed_error"),
-          research_v2 = result$research, actual_win_model_id = if (is.null(result$source_model_id)) result$model_id else result$source_model_id, research_deployment_id = result$model_id, experimental_score = result$score)), error = function(e) FALSE)
+          research_v2 = result$research, actual_win_model_id = if (is.null(result$source_model_id)) result$model_id else result$source_model_id, research_deployment_id = if (is.null(lock)) NULL else lock$lock_id, experimental_score = result$score)), error = function(e) FALSE)
       if (!isTRUE(ok)) failed <- TRUE
       issued[game$game_id] <- isTRUE(ok)
       reasons[game$game_id] <- if (isTRUE(ok)) "issued" else "ledger_write_failed"
     }
     for (i in seq_len(nrow(games))) tryCatch(record_schedule_coverage(games[i, , drop = FALSE],
       unname(model_ids[games$game_id[i]]), issued[games$game_id[i]], reasons[games$game_id[i]]), error = function(error) { failed <<- TRUE })
+    if (observed) cohort_revision(cohort_revision() + 1L)
     save_failed(failed)
-  })
+  }, priority = 100)
   output$schedule <- renderUI({
     clock(); feed <- schedule_feed(); games <- feed$data
     if (is.null(games)) return(empty_message("Schedule unavailable", "Refresh feeds to try again. No games or estimates have been invented."))
@@ -1258,6 +1306,63 @@ server <- function(input, output, session) {
         })), tags$p(reference$uncertainty),
       tags$details(tags$summary("Reference rule and diagnostic limits"), tags$p(reference$formula), tags$ul(lapply(d$limitations, tags$li))))
   })
+  fixed_evaluation <- reactive({
+    clock(); cohort_revision()
+    lock <- cohort_lock()
+    if (is.null(lock)) return(list(error = cohort_error()))
+    tryCatch({
+      snapshot <- prospective_read(lock)
+      results <- history()
+      if (is.null(results)) results <- data.frame()
+      results <- evaluation_results(results, schedule_feed(), game_ids = snapshot$cohort$game_id)
+      list(snapshot = snapshot, evaluated = prospective_evaluate(snapshot, results))
+    }, error = function(e) list(error = conditionMessage(e)))
+  })
+  output$fixed_cohort <- renderUI({
+    value <- fixed_evaluation()
+    if (!is.null(value$error) || is.null(value$evaluated)) return(empty_message("Fixed prospective cohort not started",
+      paste("No earlier rows are enrolled retrospectively.", value$error)))
+    evaluated <- value$evaluated; snapshot <- value$snapshot
+    primary <- Filter(function(entry) identical(entry$scope, "primary"), evaluated$summaries)
+    label <- function(entry) paste(if (entry$target == "win") "Win chance" else "Expected points",
+      if (entry$horizon == "early") "· more than 120 minutes before tipoff" else "· final 120 minutes")
+    metric <- function(entry, name, percent = FALSE) {
+      number <- entry$metrics[[name]]
+      if (length(number) != 1L || !is.finite(number)) return("Unavailable")
+      if (percent) sprintf("%.1f%%", 100*number) else sprintf("%.4f", number)
+    }
+    wins <- Filter(function(entry) entry$target == "win" && entry$resolved > 0, primary)
+    scores <- Filter(function(entry) entry$target == "score" && entry$resolved > 0, primary)
+    attempts <- tail(snapshot$observations, 20L)
+    attempts <- if (nrow(attempts)) lapply(seq_len(nrow(attempts)), function(i) {
+      audit <- tryCatch(jsonlite::fromJSON(attempts$source[i], simplifyVector = FALSE), error = function(e) NULL)
+      if (is.null(audit$attempt)) return(NULL)
+      tags$tr(tags$td(attempts$target[i]), tags$td(attempts$horizon[i]), tags$td(time_label(attempts$observed_at[i])),
+        tags$td(gsub("_", " ", audit$attempt$reason)), tags$td(audit$attempt$forecast_reason))
+    }) else list()
+    tagList(tags$h3("New fixed prospective cohort"),
+      tags$p(paste(evaluated$primary_members, "of 1,000 observed fixtures enrolled ·",
+        if (isTRUE(evaluated$enrollment_complete)) "Enrollment complete; outcomes remain descriptive." else "Collecting — interim results only.")),
+      tags$p(class = "feed-status", paste("Actual lock:", time_label(evaluated$lock$locked_at),
+        "· One shared fixture cohort; win and points are evaluated independently at each observed horizon.")),
+      report_table("First 1,000 fixtures · coverage stays visible when forecasts withhold", c("Target / timing", "Enrolled", "Seen at horizon", "Issued", "Withheld", "Awaiting result", "Not scored", "Finished", "Horizon not observed"),
+        lapply(primary, function(entry) tags$tr(tags$th(scope = "row", label(entry)), tags$td(entry$members), tags$td(entry$observed),
+          tags$td(entry$issued), tags$td(entry$withheld), tags$td(entry$pending), tags$td(entry$excluded), tags$td(entry$resolved), tags$td(entry$never_observed_horizon)))),
+      if (!length(wins) && !length(scores)) tags$p("No matched final outcomes yet. No prospective win or score performance is reported."),
+      if (length(wins)) report_table("Interim win performance · resolved forecasts only", c("Timing", "Finished", "Log loss", "Brier", "Favored-team accuracy"),
+        lapply(wins, function(entry) tags$tr(tags$td(label(entry)), tags$td(entry$resolved), tags$td(metric(entry, "log_loss")),
+          tags$td(metric(entry, "brier")), tags$td(metric(entry, "accuracy", TRUE))))),
+      if (length(scores)) report_table("Interim expected-score errors · points, not percentage accuracy", c("Timing", "Finished", "Average team error", "Team RMSE", "Total error", "Margin error", "Home bias", "Away bias"),
+        lapply(scores, function(entry) tags$tr(tags$td(label(entry)), tags$td(entry$resolved), tags$td(metric(entry, "team_mae")),
+          tags$td(metric(entry, "team_rmse")), tags$td(metric(entry, "total_mae")), tags$td(metric(entry, "margin_mae")),
+          tags$td(metric(entry, "home_bias")), tags$td(metric(entry, "away_bias"))))),
+      tags$details(tags$summary("Fixed cohort policy and latest recording attempts"),
+        tags$p("Membership starts at the actual lock, follows observed fixture order and stops the primary cohort at rank 1,000. Withheld, postponed and unmatched cases are retained; later fixtures cannot replace them. A missed early or late observation is shown separately. Later refreshes cannot replace a target’s first eligible issuance."),
+        tags$p(paste(evaluated$outside_members, "later fixtures retained outside the primary cohort. Metrics are descriptive and do not establish future accuracy. The app cannot record schedules while the computer is off.")),
+        tags$p("Earlier model/tier-based coverage groups are preserved as earlier evidence, not backfilled into this cohort. Their grouping does not establish a fixed pipeline denominator; this does not invalidate the saved probabilities or imply their issued flags were wrong."),
+        if (length(Filter(Negate(is.null), attempts))) report_table("Latest target recording attempts", c("Target", "Horizon", "Recorded", "Outcome", "Reason"), attempts),
+        tags$p(paste("Lock ID:", evaluated$lock$lock_id))))
+  })
   prospective <- reactive({
     clock()
     tryCatch({
@@ -1275,7 +1380,7 @@ server <- function(input, output, session) {
     coverage <- tryCatch(schedule_coverage(), error = function(error) NULL)
     reasons <- if (nrow(scored$forecasts)) as.data.frame(table(scored$forecasts$status, scored$forecasts$reason), stringsAsFactors = FALSE) else NULL
     if (!is.null(reasons)) reasons <- reasons[reasons$Freq > 0, , drop = FALSE]
-    tagList(tags$h3("Live forecast record"),
+    tagList(tags$h3("Earlier saved-record view"),
       tags$p(paste("Finished forecasts:", counts$resolved, "· Awaiting results:", counts$pending, "· Not scored:", counts$excluded)),
       tags$p(class = "feed-status", "Not scored means a forecast failed an eligibility or matching rule, such as a changed tipoff or missing verified inputs. It is excluded regardless of whether its pick won."),
       if (!is.null(recent_history_error(history()))) tags$p(role = "status", "Recent results coverage is unavailable. Matches below use cached history; pending counts may include games whose final results have not loaded."),
@@ -1296,6 +1401,7 @@ server <- function(input, output, session) {
         sum(coverage$had_forecast == 0L), "without one.")),
       tags$p(paste("Coverage:", counts$ledger_rows, "saved issuances across", counts$game_model_pairs,
         "game/model pairs. Later eligible issuances retained:", counts$later_issuances, ". Unverified-coverage issuances:", counts$coverage_unverified_issuances, ".")),
+        tags$p("Earlier coverage used model/tier-dependent groups and is not the fixed first-1,000 cohort. Those original records are retained without inventing missing observations. Saved probabilities remain available for their own audit."),
         tags$p("The scheduled-game denominator is recorded before tipoff from available valid schedule snapshots, including cached schedules and known games with forecasts withheld. It cannot count games on days when this computer never observed a schedule. Older forecasts predate this denominator and remain distinguishable in the ledger."),
         if (is.data.frame(coverage) && any(coverage$had_forecast == 0L)) tags$ul(lapply(unique(coverage$reason[coverage$had_forecast == 0L]), tags$li)),
         tags$p("The first eligible issuance before recorded tipoff counts once for each game and model. Verified coverage at issuance is required. Older rows without that flag remain saved and are excluded regardless of their outcome. Later issuances remain in the ledger but are not extra scored forecasts."),

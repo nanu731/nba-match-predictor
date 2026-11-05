@@ -1,6 +1,9 @@
 # Test the actual server at feed boundaries; never call the remote service here.
 app_environment <- new.env(parent = globalenv())
 sys.source("app.R", envir = app_environment)
+app_environment$prospective_resume <- function(...) NULL
+app_environment$prospective_lock <- function(...) stop("Fixed cohort disabled at offline test boundary")
+app_environment$prospective_observe <- app_environment$prospective_issue <- app_environment$prospective_read <- function(...) stop("No production cohort access in tests")
 app_environment$load_basketball_live_report <- function(...) list(ready = FALSE, reason = "V2 disabled by offline test boundary")
 app_environment$prepare_basketball_live <- function(...) list(ready = FALSE, reason = "Offline fixture")
 # Keep every server test away from the real forecast database.

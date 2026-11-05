@@ -1,6 +1,9 @@
 # Pure application-boundary fixtures; no network, fitting, or database writes.
 v2_app <- new.env(parent = globalenv())
 sys.source("app.R", envir = v2_app)
+v2_app$prospective_resume <- function(...) NULL
+v2_app$prospective_lock <- function(...) stop("Fixed cohort disabled at offline test boundary")
+v2_app$prospective_observe <- v2_app$prospective_issue <- v2_app$prospective_read <- function(...) stop("No production cohort access in tests")
 original <- list(available = TRUE, probability = .6, model_id = "logistic:frozen-fixture", win_method = "logistic",
   score = list(available = TRUE, home_points = 110.25, away_points = 108.75, total = 219, margin = 1.5,
     model_id = "score:ols:frozen-fixture"))
@@ -13,13 +16,13 @@ prediction <- list(win_available = TRUE, score_available = TRUE, probability = .
   win_bundle = "style", score_bundle = "style", win_reason = "Core fixture", score_reason = "Core score fixture", contributions = list())
 merged <- v2_app$apply_basketball_v2_result(original, prediction, artifact, "early")
 stopifnot(merged$probability == .7, merged$score$home_points == prediction$home_points,
-  grepl("basketball-v2-fixture:win:ridge_style:core:early:", merged$model_id, fixed = TRUE),
-  grepl("basketball-v2-fixture:score:xgboost_style:core:early:", merged$score$model_id, fixed = TRUE),
+  grepl("basketball-v2-fixture:win:ridge_style:core:", merged$model_id, fixed = TRUE),
+  grepl("basketball-v2-fixture:score:xgboost_style:core:", merged$score$model_id, fixed = TRUE),
   merged$model_id != original$model_id, merged$research$win_active, merged$research$score_active)
 fallback <- prediction; fallback$win_available <- FALSE; fallback$win_model <- "frozen_reference"
 fallback$win_reason <- "Frozen reference retained"
 partial <- v2_app$apply_basketball_v2_result(original, fallback, artifact)
-stopifnot(identical(partial$probability, original$probability), identical(partial$source_model_id, original$model_id), grepl(":frozen_reference:", partial$model_id, fixed = TRUE),
+stopifnot(identical(partial$probability, original$probability), identical(partial$source_model_id, original$model_id), identical(partial$model_id, original$model_id),
   !partial$research$win_active, partial$research$score_active)
 invalid <- v2_app$apply_basketball_v2_result(original, prediction, list(version = artifact$version, model_sha256 = "invalid"))
 stopifnot(identical(invalid$probability, original$probability), identical(invalid$score, original$score))
@@ -95,7 +98,7 @@ v2_app$game_block_reason <- function(game, now = Sys.time()) if (force_start) "G
 shiny::testServer(v2_app$server, {
   session$flushReact()
   stopifnot(prepared == 1L, length(saved_v2) == 1L, calls == 1L,
-    grepl("basketball-v2-fixture:win:ridge_style:core:early:", saved_v2[[1]]$model_id, fixed = TRUE),
+    grepl("basketball-v2-fixture:win:ridge_style:core:", saved_v2[[1]]$model_id, fixed = TRUE),
     identical(saved_v2[[1]]$inputs$experimental_score$home_points, prediction$home_points),
     is.null(received_injury[[1]]$row))
   guide <- output$basketball_method$html
@@ -111,7 +114,7 @@ shiny::testServer(v2_app$server, {
   session$setInputs(refresh = 1L)
   fallback_result <- isolate(infer("1", "2", fixture_day, game = fixture_game))
   stopifnot(!fallback_result$research$win_active, !fallback_result$research$score_active,
-    fallback_result$probability == .6, grepl(":frozen_reference:", fallback_result$model_id, fixed = TRUE),
+    fallback_result$probability == .6, !grepl("basketball-v2-fixture", fallback_result$model_id, fixed = TRUE),
     grepl("logistic:", fallback_result$source_model_id, fixed = TRUE),
     grepl("Paired box source failed", fallback_result$research$win_reason), prepared == 2L)
   source_failed <<- FALSE
@@ -176,6 +179,9 @@ cat("PASS: frozen_reference never substitutes an accidental reconstructed/in-sam
 # Read and verify the sealed real artifact; this test never fits or fetches data.
 actual_app <- new.env(parent = globalenv())
 sys.source("app.R", envir = actual_app)
+actual_app$prospective_resume <- function(...) NULL
+actual_app$prospective_lock <- function(...) stop("Fixed cohort disabled at actual-artifact test boundary")
+actual_app$prospective_observe <- actual_app$prospective_issue <- actual_app$prospective_read <- function(...) stop("No production cohort access in tests")
 actual_report <- actual_app$load_basketball_live_report()
 stopifnot(isTRUE(actual_report$ready), identical(actual_report$model$selected$win, "frozen_reference"),
   identical(actual_report$model$selected$score, "frozen_reference"), !length(actual_report$model$injury_fits))
@@ -207,3 +213,73 @@ shiny::testServer(actual_app$server, {
     grepl("original win and score specifications remain active", output$basketball_scope$html))
 })
 cat("PASS: sealed actual artifact retains both originals, skips no-fit context, and Guide reports 497/500 plus 221 eligible/163 issued without claiming active additions\n")
+
+# Unique app boundaries beyond the separate collector integration test: horizon
+# transition and a fresh session during an artifact outage. Every write is temporary.
+check_app_horizon_and_outage <- function() {
+  db <- tempfile("app-horizon-outage-", fileext = ".sqlite")
+  on.exit(unlink(c(db, paste0(db, c("-wal", "-shm", "-journal")))))
+  app <- new.env(parent = globalenv()); sys.source("app.R", app)
+  now <- as.POSIXct(format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  app$Sys.time <- app$prospective_now <- function() now
+  for (name in c("prospective_lock", "prospective_resume", "prospective_observe", "prospective_issue", "prospective_read")) {
+    app[[name]] <- local({ implementation <- app[[name]]; function(...) implementation(..., path = db) })
+  }
+  game <- fixture_game
+  game$game_id <- "horizon-outage-app-fixture"
+  game$tipoff_utc <- format(now + 180*60, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  game$game_date <- format(now + 180*60, "%Y-%m-%d", tz = "America/New_York")
+  app$today_ny <- function() as.Date(game$game_date)
+  stamp <- function(offset = 0) format(now + offset, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  app$load_basketball_live_report <- function(...) actual_report
+  app$prepare_basketball_live <- function(...) list(ready = FALSE, reason = "Original specifications retained")
+  app$live_history <- function(...) {
+    h <- app$historical_games(); attr(h, "coverage_verified") <- TRUE
+    attr(h, "coverage_checked_at") <- attr(h, "recent_retrieved_at") <- stamp(-20); h
+  }
+  app$load_schedule <- function(...) list(data = game, retrieved_at = stamp(-10), stale = FALSE, error = NULL)
+  app$load_news <- app$load_availability <- app$load_team_identity <- function(...)
+    list(data = data.frame(), retrieved_at = stamp(), stale = FALSE, error = NULL)
+  app$predict_matchup <- function(...) list(available = TRUE, probability = .6, factors = data.frame(), reason = "Fixture win")
+  app$predict_score_matchup <- function(...) list(available = TRUE, home_points = 109.123456789,
+    away_points = 112.234567891, total = 221.35802468, margin = -3.111111102)
+  app$save_prediction <- function(...) TRUE
+  app$record_schedule_coverage <- function(...) invisible(TRUE)
+  app$prediction_log <- app$schedule_coverage <- function(...) data.frame()
+  app$evaluation_results <- function(...) data.frame()
+  locked <- NULL
+  shiny::testServer(app$server, {
+    session$flushReact(); locked <<- cohort_lock()
+    early <- app$prospective_read(locked)
+    stopifnot(nrow(early$issuances) == 2L, all(early$issuances$horizon == "early"))
+    tip <- as.POSIXct(game$tipoff_utc, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+    now <<- tip - 60*60
+    session$setInputs(refresh = 1L)
+    late <- app$prospective_read(cohort_lock())
+    preserved <- late$issuances[late$issuances$horizon == "early", , drop = FALSE]
+    rownames(preserved) <- NULL
+    stopifnot(identical(early$cohort, late$cohort), nrow(late$issuances) == 4L,
+      setequal(late$issuances$horizon, c("early", "final120")),
+      identical(early$issuances, preserved),
+      length(unique(late$issuances$model_id)) == 2L)
+    guide <- output$fixed_cohort$html
+    stopifnot(grepl("final 120 minutes", guide), grepl("Collecting", guide))
+  })
+  game$game_id <- "artifact-outage-withheld-fixture"
+  app$load_basketball_live_report <- function(...) list(ready = FALSE, reason = "Artifact outage fixture")
+  app$verify_artifacts <- function(...) stop("Artifact outage fixture")
+  shiny::testServer(app$server, {
+    session$flushReact()
+    snapshot <- app$prospective_read(cohort_lock())
+    stopifnot(identical(cohort_lock()$lock_id, locked$lock_id), nrow(snapshot$cohort) == 2L,
+      nrow(snapshot$issuances) == 4L, snapshot$cohort$rank[2] == 2L)
+    evaluated <- fixed_evaluation()$evaluated
+    stopifnot(evaluated$summaries$`win:final120:primary`$withheld == 1L,
+      evaluated$summaries$`score:final120:primary`$withheld == 1L)
+    audits <- lapply(snapshot$observations$source, jsonlite::fromJSON, simplifyVector = FALSE)
+    stopifnot(any(vapply(audits, function(x) !is.null(x$attempt$forecast_reason) &&
+      grepl("Artifact outage fixture", x$attempt$forecast_reason), logical(1))))
+  })
+}
+check_app_horizon_and_outage()
+cat("PASS: real app early/final120 opportunities share one cohort without replacing early issuances; cold artifact outage resumes the lock and records independent withholding\n")

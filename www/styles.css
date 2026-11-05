@@ -237,3 +237,5 @@ input { caret-color: var(--accent); }
 .v2-contributions dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; }
 .v2-contributions dt, .v2-contributions dd { margin: 0; }
 .v2-contributions dd { font-variant-numeric: tabular-nums; }
+
+#fixed_cohort thead th { word-break: normal; overflow-wrap: normal; }
