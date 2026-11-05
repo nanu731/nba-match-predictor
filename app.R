@@ -84,7 +84,7 @@ empty_message <- function(title, text) tags$div(class = "empty-state", tags$h3(t
 
 basketball_method_label <- function(method) {
   if (is.null(method) || !length(method) || is.na(method[1])) return("Method unavailable")
-  if (identical(method[1], "frozen_reference")) "Earlier frozen model" else if (grepl("xgboost", method[1])) "Boosted-tree model" else if (grepl("random_forest", method[1])) "Random forest" else
+  if (identical(method[1], "logistic")) "Logistic regression" else if (identical(method[1], "home_baseline")) "Historical home-win rate" else if (identical(method[1], "frozen_reference")) "Earlier frozen model" else if (grepl("xgboost", method[1])) "Boosted-tree model" else if (grepl("random_forest", method[1])) "Random forest" else
     if (grepl("ridge", method[1])) "Regularized linear model" else if (grepl("ols", method[1])) "Ordinary least-squares model" else as.character(method[1])
 }
 apply_basketball_v2_result <- function(original, prediction, artifact, horizon = "core", injury_allowed = FALSE, source_context = list()) {
@@ -152,6 +152,8 @@ apply_basketball_v2_result <- function(original, prediction, artifact, horizon =
     model_id = identity("score"), source_model_id = identity("score"), research_version = version, reason = reason("score"),
     contributions = prediction$contributions[c("total", "margin")], context = prediction$context[c("total", "margin")])
   result$research <- list(version = version, win_active = win, score_active = score,
+    win_retained = verified && identical(artifact$selected$win, "frozen_reference") && is.null(artifact$injury_fits$win),
+    score_retained = verified && identical(artifact$selected$score, "frozen_reference") && is.null(artifact$injury_fits$score),
     win_tier = if (win) prediction$win_tier else "frozen_reference",
     score_tier = if (score) prediction$score_tier else "frozen_reference",
     win_reason = reason("win"), score_reason = reason("score"),
@@ -375,7 +377,7 @@ ui <- page_fluid(
         tags$div(class = "slate-toolbar", tags$div(class = "section-heading", tags$h2("Today’s games"), uiOutput("date_label")),
           selectInput("schedule_team", "Find a team’s games", choices = c("All teams" = "__all__"))),
         uiOutput("integrity_status"), uiOutput("today_freshness"),
-        tags$p(class = "model-scope-note", "Sleeper reports remain context. Only a labeled late V2 tier can use verified timestamped availability inputs."),
+        uiOutput("basketball_scope"),
         uiOutput("save_status"), uiOutput("schedule"),
         tags$details(class = "freshness-details", tags$summary("Data freshness & sources"),
           uiOutput("schedule_status"), uiOutput("history_status"), uiOutput("team_identity_status"))),
@@ -763,9 +765,13 @@ server <- function(input, output, session) {
         tags$span(class = paste("probability-side", if (p > .5) "is-favored"), style = paste0("width:", 100*p, "%")),
         tags$span(class = paste("probability-side", if (p < .5) "is-favored"), style = paste0("width:", 100*(1-p), "%"))),
       if (p == .5) tags$p(class = "favorite-label", "Even matchup · 50.0% win chance each"),
-      if (!is.null(result$research)) tags$p(class = "v2-model-status", "Working research V2 · Win: ",
-        if (isTRUE(result$research$win_active)) paste(basketball_method_label(if (is.null(result$win_family)) result$win_method else result$win_family), result$research$win_tier) else "earlier-model fallback",
-        " · Score: ", if (isTRUE(result$research$score_active)) paste(basketball_method_label(if (is.null(result$score$family)) result$score$method else result$score$family), result$research$score_tier) else "earlier-model fallback"),
+      if (!is.null(result$research)) {
+        if (isTRUE(result$research$win_retained) && isTRUE(result$research$score_retained))
+          tags$p(class = "v2-model-status", "V2 research: original win and score models retained") else
+          tags$p(class = "v2-model-status", "Working research V2 · Win: ",
+            if (isTRUE(result$research$win_active)) paste(basketball_method_label(if (is.null(result$win_family)) result$win_method else result$win_family), result$research$win_tier) else if (isTRUE(result$research$win_retained)) "original specification retained" else "earlier-model fallback",
+            " · Score: ", if (isTRUE(result$research$score_active)) paste(basketball_method_label(if (is.null(result$score$family)) result$score$method else result$score$family), result$research$score_tier) else if (isTRUE(result$research$score_retained)) "original specification retained" else "earlier-model fallback")
+      },
       score_preview_ui(result$score, home, away, p),
       tags$details(class = "estimate-details", tags$summary("Why this estimate"),
         explanation,
@@ -1043,6 +1049,14 @@ server <- function(input, output, session) {
       tags$table(class = "table", tags$caption(caption),
         tags$thead(tags$tr(lapply(headings, tags$th, scope = "col"))), tags$tbody(rows)))
   }
+  output$basketball_scope <- renderUI({
+    selected <- basketball_model()
+    retained <- !is.null(selected) && identical(selected$selected$win, "frozen_reference") &&
+      identical(selected$selected$score, "frozen_reference") && !length(selected$injury_fits)
+    tags$p(class = "model-scope-note", if (retained)
+      "Basketball additions were evaluated; original win and score specifications remain active. Sleeper reports and replacement scenarios remain context." else
+      "Sleeper reports remain context. Active or retained models are identified on each card; no confirmed lineup is assumed.")
+  })
   output$basketball_method <- renderUI({
     report <- basketball_report()
     if (is.null(report) || is.null(basketball_model())) return(empty_message("Working research V2 unavailable",
@@ -1064,13 +1078,23 @@ server <- function(input, output, session) {
     selected_summary <- entries[[cal_key]]
     calibration <- selected_summary$own$calibration
     if (!is.null(calibration) && !is.data.frame(calibration)) calibration <- dplyr::bind_rows(calibration)
-    tagList(tags$h3("Basketball V2 · working research"),
+    retained <- identical(report$selected$win, "frozen_reference") && identical(report$selected$score, "frozen_reference") &&
+      !isTRUE(report$injury$win$promoted) && !isTRUE(report$injury$score$promoted)
+    tagList(tags$h3(if (retained) "Basketball V2 · original models retained" else "Basketball V2 · working research"),
+      if (retained) tags$p("The original win and expected-score specifications were retained. Added fundamentals, player, style and availability inputs were evaluated for research; they are not active forecast inputs."),
+      if (!is.null(report$selection$win$common_n)) tags$p(paste("Matched development games — win:", report$selection$win$common_n,
+        "· score:", report$selection$score$common_n, "· fixed minimum:", report$configuration$minimum_common_development_games,
+        ". The threshold was not changed.")),
+      if (!is.null(report$injury$win$matched_n)) tags$p(paste("Availability comparison — win:", report$injury$win$matched_n,
+        "eligible /", report$injury$win$addon_metrics$n, "issued; score:", report$injury$score$matched_n,
+        "eligible /", report$injury$score$addon_metrics$n, "issued. Minimum matched development requirement:",
+        report$configuration$injury_tier$minimum_development_games, ". Neither an unknown report nor a missing player is treated as healthy.")),
       tags$p(paste("Win model:", basketball_method_label(report$selected$win), "· Score model:", basketball_method_label(report$selected$score))),
       if (isTRUE(report$injury$win$promoted) || isTRUE(report$injury$score$promoted)) tags$p("Late verified-report method — win: ",
         if (isTRUE(report$injury$win$promoted)) basketball_method_label(report$injury$win$family) else "not promoted", " · score: ",
         if (isTRUE(report$injury$score$promoted)) basketball_method_label(report$injury$score$family) else "not promoted"),
       tags$p("All historical seasons were previously examined. The 2025–26 post-selection assessment is retrospective, not a fresh untouched test or evidence of future accuracy. Win and score targets were selected separately on development games."),
-      tags$p(paste("Version:", report$version, "· Refitted through", report$cutoff_date, "· Report generated", time_label(report$generated_at))),
+      tags$p(paste("Version:", report$version, if (retained) "· Retained artifact / historical checkpoint cutoff" else "· Research fit cutoff", report$cutoff_date, "· Report generated", time_label(report$generated_at))),
       tags$p(paste("Timestamped availability tier promoted — win:", if (isTRUE(report$injury$win$promoted)) "yes" else "no", "· score:", if (isTRUE(report$injury$score$promoted)) "yes" else "no",
         ". Live use requires verified reports in the final 120 minutes before tipoff; otherwise core or earlier models apply. Daily Sleeper publication times are never substituted.")),
       tags$details(tags$summary("V2 comparisons, coverage & calibration"),

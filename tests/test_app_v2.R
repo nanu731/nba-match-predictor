@@ -172,3 +172,38 @@ stopifnot(!reference_result$research$win_active, !reference_result$research$scor
   identical(reference_result$score$home_points, original$score$home_points))
 cat("PASS: frozen_reference never substitutes an accidental reconstructed/in-sample output for the original forecast
 ")
+
+# Read and verify the sealed real artifact; this test never fits or fetches data.
+actual_app <- new.env(parent = globalenv())
+sys.source("app.R", envir = actual_app)
+actual_report <- actual_app$load_basketball_live_report()
+stopifnot(isTRUE(actual_report$ready), identical(actual_report$model$selected$win, "frozen_reference"),
+  identical(actual_report$model$selected$score, "frozen_reference"), !length(actual_report$model$injury_fits))
+real_history <- actual_app$historical_games(); attr(real_history, "coverage_verified") <- TRUE
+no_fit_context <- actual_app$prepare_basketball_live(real_history, fetch = FALSE)
+stopifnot(!isTRUE(no_fit_context$ready), grepl("retained", no_fit_context$reason))
+actual_signal <- actual_app$predict_basketball_v2(actual_report$model, fixture_game)
+stopifnot(!actual_signal$win_available, !actual_signal$score_available)
+retained <- actual_app$apply_basketball_v2_result(original, actual_signal, actual_report$model, "early")
+stopifnot(retained$research$win_retained, retained$research$score_retained,
+  identical(retained$probability, original$probability), identical(retained$score$home_points, original$score$home_points))
+actual_app$load_basketball_live_report <- function(...) actual_report
+actual_app$prepare_basketball_live <- function(...) no_fit_context
+actual_app$live_history <- function(...) real_history
+actual_app$load_schedule <- function(...) list(data = actual_app$empty_schedule(), stale = FALSE, error = NULL, retrieved_at = NA_character_)
+actual_app$load_news <- actual_app$load_availability <- actual_app$load_team_identity <- function(...)
+  list(data = data.frame(), stale = FALSE, error = NULL, retrieved_at = NA_character_)
+actual_app$prediction_log <- actual_app$schedule_coverage <- function(...) data.frame()
+actual_app$record_schedule_coverage <- function(...) invisible(TRUE)
+shiny::testServer(actual_app$server, {
+  session$flushReact()
+  guide <- output$basketball_method$html
+  card <- as.character(estimate_ui(retained, "Home fixture", "Away fixture"))
+  stopifnot(grepl("original win and score models retained", card), !grepl("Working research V2 · Win", card, fixed = TRUE))
+  stopifnot(grepl("Retained artifact / historical checkpoint cutoff", guide), !grepl("Refitted through", guide))
+  stopifnot(grepl("original models retained", guide), grepl("not active forecast inputs", guide),
+    grepl("fixed minimum: 500", guide), grepl("221 eligible / 163 issued", guide),
+    grepl("497", guide), grepl("not a fresh untouched test", guide),
+    grepl("original win and score specifications remain active", output$basketball_scope$html))
+})
+cat("PASS: sealed actual artifact retains both originals, skips no-fit context, and Guide reports 497/500 plus 221 eligible/163 issued without claiming active additions\n")
