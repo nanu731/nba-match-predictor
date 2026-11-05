@@ -4,7 +4,41 @@ A personal NBA pregame predictor built in R, with free ESPN/Sleeper data and a l
 Shiny dashboard. The database and models run on your computer. No paid service,
 public hosting, account cookies, or prediction API is required.
 
-## Current evidence
+## Basketball V2 comparison — November 5, 2026
+
+The new comparison **retained the original ridge logistic win model and OLS
+total/margin score model**. It did not qualify a more complex replacement.
+All seven challengers shared only 497 development games, below the fixed
+500-game minimum; the injury comparison also failed its coverage gate. Those
+rules were recorded before fitting and were not relaxed after seeing results.
+
+The added pipeline audits team/player boxes, builds strictly earlier efficiency,
+pace, Four Factors, schedule workload, player continuity and three style
+interactions, and evaluates timestamped injury/replacement proxies separately.
+It covers 3,689 valid team-box games and 3,520 valid player-box games from 3,690
+attempted games. Missing boxes and uncertain report identities remain unavailable.
+These new basketball features **do not currently change displayed forecasts**.
+
+| Retained specification, retrospective 2025–26 assessment | Result | Coverage |
+| --- | ---: | ---: |
+| Win log loss | 0.59798 | 1,230 / 1,230 games |
+| Win Brier score | 0.20594 | 1,230 / 1,230 games |
+| Favored-team accuracy | 68.3% | 1,230 / 1,230 games |
+| Expected-score mean absolute error per team | 9.573 points | 1,151 / 1,230 games |
+
+The win figures reuse archived original predictions. The score assessment
+reconstructs the original selected specification using training through April 13,
+2025; it is not archived live issuance. All three seasons had already been
+examined. Neither this replay nor reviewer grades establish future performance.
+The app retains actual original model identities and skips unused V2 feature
+downloads/calculations when no enriched tier is active.
+
+See [full results](BASKETBALL_V2_RESULTS.md), [locked plan](BASKETBALL_V2_PLAN.md),
+[availability audit](BASKETBALL_V2_AVAILABILITY.md), and the per-game evidence in
+`data/basketball_v2_predictions.csv`. The benchmark refuses to overwrite sealed
+evidence. Further model changes require a new prospective evaluation plan.
+
+## Original frozen pilot
 
 The frozen pilot contains **3,690 regular-season games**, with 1,230 games in
 each of 2023–24, 2024–25, and 2025–26. Every season passes event-ID, score,

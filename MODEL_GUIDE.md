@@ -1,9 +1,19 @@
 # How the predictor works
 
-Verified against `R/model.R`, `data/model.rds` and the frozen benchmark on
-November 4, 2026. The current win model exists and runs. A separate fitted score
-draft now supplies experimental expected points; it has development evidence,
-but no independent confirmation or approved validated-score release.
+Verified against the original artifacts and separate basketball V2 comparison on
+November 5, 2026. The active win and score algorithms remain those below. V2
+implemented and compared efficiency/pace, Four Factors, workload, player history,
+style interactions and timestamped injury/replacement proxies, but no challenger
+qualified: the shared development sample was 497 games against a predeclared
+500-game minimum, and injury coverage also failed its separate gate. We kept
+the rules and original forecasts. [The full results](BASKETBALL_V2_RESULTS.md)
+distinguish matched comparisons, missing data and retrospective limitations.
+
+The score specification now also has a separately labelled reconstructed
+2025–26 assessment: 9.573 points mean absolute error per team over 1,151 eligible
+games, with 79 games withheld. It remains an experimental average, without an
+independent confirmation or validated score range. Historical availability
+coverage is not evidence that injury adjustments improve forecasts; none is active.
 
 | Question | Algorithm | Status |
 | --- | --- | --- |

@@ -42,6 +42,9 @@ prepare_basketball_live <- function(history, force = FALSE, fetch = TRUE, max_ne
   verified <- load_basketball_live_report()
   if (!isTRUE(verified$ready)) return(unavailable(verified$reason))
   model <- verified$model
+  if (identical(unname(unlist(model$selected[c("win", "score")])), rep("frozen_reference", 2L)) &&
+      !length(model$injury_fits))
+    return(unavailable("The basketball comparison retained the original win and score models; no enriched tier qualified."))
   today <- as.Date(format(Sys.time(), "%Y-%m-%d", tz = "America/New_York"))
   prior_rows <- history[history$completed & as.Date(history$game_date) < today, , drop = FALSE]
   signature <- paste(model$model_sha256, basketball_live_hash_history(prior_rows), sep = ":")

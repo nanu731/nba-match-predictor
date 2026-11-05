@@ -4,10 +4,17 @@ Checked November 4, 2026. Research only; no model, matchup implementation, depen
 
 ## Recommended order
 
-Implementation follow-up: the early research checkpoints below preceded the
-separate fitted [rotation experiment](ROTATION_EXPERIMENT.md) and
-[score experiment](SCORE_EXPERIMENT.md). Those reports record their actual datasets,
-conditional outputs and limitations. Matchup inputs remain research only.
+November 5 implementation follow-up: the complete recommended sequence was
+implemented as a separate fixed comparison in [Basketball V2](BASKETBALL_V2_RESULTS.md).
+It audited boxes, evaluated efficiency/pace and workload, established timestamped
+availability, tested conservative replacement proxies, and bounded the final
+matchup step to three style interactions. No candidate qualified for deployment;
+the 497-game common development cohort missed the fixed 500-game gate. This is
+an evidence-based retention of the simpler originals, not a claim that every new
+input is useless. Own RAPM, tracking data and actual geographic travel remain
+deferred for missing reliable free inputs. The dated research priorities below
+record the reasoning before implementation. Earlier separate
+[rotation](ROTATION_EXPERIMENT.md) and [score](SCORE_EXPERIMENT.md) reports are preserved.
 
 1. **Audit and cache historical player/team box scores first.** ESPN's existing game IDs can retrieve player minutes and ordinary team statistics without another package or paid feed. Three successful samples establish feasibility, not season-wide coverage.
 2. **Evaluate a small team-efficiency/pace extension separately.** Build strictly lagged offensive/defensive efficiency, possession estimates and four-factor summaries; compare against the unchanged team model in chronological development. This is a lower data burden than reconstructing lineups or a proprietary impact metric.

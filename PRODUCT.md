@@ -34,6 +34,15 @@ and the simplest model the development evidence supports. No invented results.
 
 ## Required behavior
 
+November 5, 2026 outcome: [Basketball V2](BASKETBALL_V2_RESULTS.md) implemented the
+recommended basketball feature sequence and separate injury comparison under
+locked rules. Neither target qualified a replacement; the original win/score
+models remain active with their original identities. The new timestamped archive
+does not by itself authorize a predictive injury effect. Research features and
+conditional player scenarios remain distinct from displayed forecasts. A future
+promoted version must start its own fixed prospective cohort; there is no active
+V2 model for which to claim newly collected prospective results.
+
 1. Today's schedule shows local game time, game status, and both teams clearly.
 2. Scheduled matchups have a probability when required history is available;
    in-progress/completed games are not presented as fresh pregame forecasts.

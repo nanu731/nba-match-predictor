@@ -1,0 +1,86 @@
+{
+  "version": "basketball-v2-1",
+  "never_used_for_reselection": true,
+  "block_definitions": {
+    "efficiency_pace": ["ortg", "drtg", "adjusted_ortg", "adjusted_drtg", "pace48"],
+    "four_factors": ["efg", "tov_rate", "oreb_rate", "fta_rate", "allow_efg", "force_tov_rate", "allow_oreb_rate", "allow_fta_rate", "three_rate", "allow_three_accuracy"],
+    "schedule_venue_proxy": ["rest_diff", "b2b_diff", "rest_days", "games_4d", "road_games_7d", "venue_changed", "venue_transitions_7d"],
+    "priors_opponent_adjustment": ["ortg", "drtg", "pace48", "efg", "tov_rate", "oreb_rate", "fta_rate", "allow_efg", "force_tov_rate", "allow_oreb_rate", "allow_fta_rate", "three_rate", "allow_three_accuracy", "adjusted_ortg", "adjusted_drtg", "style_three", "style_rebound", "style_turnover"],
+    "player_history": ["continuity", "usage_hhi", "assist_hhi", "assists_per100"],
+    "style": ["style_three", "style_rebound", "style_turnover"]
+  },
+  "results": {
+    "win:efficiency_pace": {
+      "target": "win",
+      "block": "efficiency_pace",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "win:four_factors": {
+      "target": "win",
+      "block": "four_factors",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "win:schedule_venue_proxy": {
+      "target": "win",
+      "block": "schedule_venue_proxy",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "win:priors_opponent_adjustment": {
+      "target": "win",
+      "block": "priors_opponent_adjustment",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "win:player_history": {
+      "target": "win",
+      "block": "player_history",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "win:style": {
+      "target": "win",
+      "block": "style",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "score:efficiency_pace": {
+      "target": "score",
+      "block": "efficiency_pace",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "score:four_factors": {
+      "target": "score",
+      "block": "four_factors",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "score:schedule_venue_proxy": {
+      "target": "score",
+      "block": "schedule_venue_proxy",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "score:priors_opponent_adjustment": {
+      "target": "score",
+      "block": "priors_opponent_adjustment",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "score:player_history": {
+      "target": "score",
+      "block": "player_history",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    },
+    "score:style": {
+      "target": "score",
+      "block": "style",
+      "feasible": false,
+      "reason": "No selected enriched core specification; frozen reference retained. No diagnostic reselection."
+    }
+  }
+}

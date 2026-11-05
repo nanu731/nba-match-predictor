@@ -18,6 +18,12 @@ scope$load_basketball_live_report <- function() list(ready = TRUE, model = list(
 scope$basketball_game_index <- function(x) { x$game_date <- as.Date(x$game_date); x }
 scope$basketball_live_tables <- function() list(teams = data.frame(), players = data.frame())
 calls <- 0L
+original_loader <- scope$load_basketball_live_report
+scope$load_basketball_live_report <- function() list(ready = TRUE, model = list(
+  selected = list(win = "frozen_reference", score = "frozen_reference"), injury_fits = list()))
+retained <- scope$prepare_basketball_live(history, fetch = FALSE)
+stopifnot(!retained$ready, grepl("retained", retained$reason), calls == 0L)
+scope$load_basketball_live_report <- original_loader
 scope$fetch_basketball_game <- function(game, fetch, repair_players = FALSE) {
   calls <<- calls + 1L
   teams <- game[rep(1L, 2L), ]; teams$game_date <- as.character(teams$game_date)
