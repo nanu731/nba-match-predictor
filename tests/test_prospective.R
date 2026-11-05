@@ -1,4 +1,5 @@
-source("R/prospective.R")
+local({
+source("R/prospective.R", local = TRUE)
 path <- tempfile(fileext = ".sqlite")
 artifact <- tempfile(); writeLines("fixture model", artifact)
 clock <- as.POSIXct("2030-01-01T12:00:00Z", format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
@@ -71,3 +72,4 @@ prospective_observe(lock, games, source_info, path)
 stopifnot(nrow(prospective_read(lock, path)$cohort) == 1001L)
 unlink(c(path, artifact))
 cat("PASS: immutable runtime lock/shared first1000 cohort, independent score issuance, horizons/withholding, source/model/tipoff guards and pure outcome metrics\n")
+})
