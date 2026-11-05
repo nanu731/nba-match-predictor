@@ -198,6 +198,10 @@ its actual scaled inputs and fitted coefficients, and displayed only if their
 sum reconstructs the shown probability. They are model signals, not causal claims.
 Raw inputs and definitions remain under **See all inputs**. The app predicts win
 chance only; no score model or simulated final-score distribution is validated.
+
+[SCORE_MODEL_PLAN.md](SCORE_MODEL_PLAN.md) records the separate draft evaluation
+proposal, its two freeze points and unresolved release/sample-size decisions.
+It is not a frozen protocol or evidence of score-model performance.
 These public endpoints are undocumented and can change. Public accessibility
 does not establish a redistribution license. This project is a personal local
 prototype; it links to original articles and does not copy full stories.
