@@ -164,7 +164,7 @@ shiny::testServer(app_environment$server, {
   session$setInputs(schedule_team = "1")
   filtered <- html_text(output$schedule)
   stopifnot(grepl("Atlanta Hawks", filtered), !grepl("New Orleans Pelicans", filtered),
-    grepl("Favored", filtered), grepl("Home:", filtered), grepl("Away:", filtered),
+    grepl("Favored", filtered), grepl("Home", filtered), grepl("Away", filtered),
     grepl("Home win chance", filtered), grepl("Away win chance", filtered),
     grepl("Factor definitions", filtered), grepl("home − away", filtered))
   session$setInputs(schedule_team = "__all__")
@@ -173,6 +173,12 @@ shiny::testServer(app_environment$server, {
   comparison_text <- html_text(output$custom_result)
   stopifnot(grepl("Boston Celtics at Atlanta Hawks", comparison_text), grepl("Hypothetical game date:", comparison_text))
   stopifnot(grepl("Using results through", comparison_text), grepl("for this hypothetical", comparison_text))
+  render_count <- 0L
+  observe({ output$custom_result; render_count <<- render_count + 1L })
+  session$flushReact()
+  previous_count <- render_count
+  session$elapse(60000)
+  stopifnot(render_count == previous_count)
   rejected_date <- as.character(fixture_day + 20)
   session$setInputs(matchup_date = rejected_date, compare = 2L)
   stopifnot(identical(input$matchup_date, rejected_date),
@@ -216,7 +222,7 @@ away_favorite <- app_environment$team_score_rows("Home fixture", "Away fixture",
 stopifnot(!grepl("is-favored", away_favorite$children[[1]]$attribs$class),
   grepl("is-favored", away_favorite$children[[2]]$attribs$class),
   grepl("80.0%", as.character(away_favorite$children[[2]])),
-  grepl("Home:", as.character(away_favorite)), grepl("Away:", as.character(away_favorite)))
+  grepl("Home", as.character(away_favorite)), grepl("Away", as.character(away_favorite)))
 cat("PASS: optional team identity is escaped/validated, H/A fallbacks work, away favorites receive equal emphasis\n")
 
 home_favorite <- as.character(app_environment$team_score_rows("Home fixture", "Away fixture", .6))
@@ -251,7 +257,8 @@ shiny::testServer(app_environment$server, {
     position("Upcoming pregame estimates") < position("Other games · no pregame estimate"),
     position("Chicago Bulls at New Orleans Pelicans") < position("Dallas Mavericks at Cleveland Cavaliers"),
     position("Dallas Mavericks at Cleveland Cavaliers") < position("Boston Celtics at Atlanta Hawks"),
-    grepl("No pregame estimate", text), grepl("Player reports", text))
+    grepl("No pregame estimate", text), grepl("Player reports", text),
+    lengths(regmatches(text, gregexpr('class="time-slot"', text, fixed = TRUE))) == 2L)
   session$setInputs(availability_team = "__all__")
   stopifnot(!grepl('id="availability_all"', html_text(output$availability), fixed = TRUE))
 })

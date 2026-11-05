@@ -105,7 +105,7 @@ team_score_rows <- function(home, away, probability = NULL, game = NULL, fallbac
   row <- function(side, name, chance) {
     badge <- team_badge(game, side, fallback = fallback_badges)
     tags$div(class = paste("team-score-row", if (!is.null(chance) && chance > .5) "is-favored", if (is.null(badge)) "has-no-badge"),
-    badge, tags$div(class = "team-identity", tags$span(class = "team-role", if (side == "home") "Home:" else "Away:",
+    badge, tags$div(class = "team-identity", tags$span(class = "team-role", if (side == "home") "Home" else "Away",
       if (!is.null(chance) && chance > .5) " · Favored"),
       tags$span(class = "team-name", name)),
     if (!is.null(chance)) tags$strong(class = "team-chance", sprintf("%.1f%%", 100 * chance)))
@@ -153,11 +153,11 @@ ui <- page_fluid(
         tags$details(class = "freshness-details", tags$summary("Data freshness & sources"),
           uiOutput("schedule_status"), uiOutput("history_status"))),
       nav_panel("Players", value = "context",
-        tags$h2("Player reports & league news"),
-        tags$p(class = "players-intro", "Reports do not change forecasts. Missing or conflicting availability is unknown. ",
-          tags$a(href = "#league-news", class = "news-jump", "Jump to league news")),
+        tags$div(class = "players-toolbar", tags$h2("Player reports"),
+          tags$a(href = "#league-news", class = "news-jump", "League news")),
+        tags$p(class = "players-intro", "Reports do not change forecasts. Missing or conflicting availability is unknown."),
         tags$div(class = "context-layout",
-          tags$section(tags$h3("Player availability"),
+          tags$section(class = "availability-section", tags$h3("Player availability"),
             selectInput("availability_team", "Filter player reports", choices = c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")),
             uiOutput("availability_status"), uiOutput("availability")),
           tags$section(id = "league-news", tags$h3("Around the league"),
@@ -165,12 +165,14 @@ ui <- page_fluid(
             uiOutput("news_status"), uiOutput("news_controls"), uiOutput("news")))),
       nav_panel("Compare", value = "custom",
         tags$h2("Compare hypothetical matchups"),
-        tags$p("A hypothetical comparison for today or the next seven days. It holds today’s information fixed, assumes no intervening games, and cannot know future results or injuries. Home and away roles matter. These comparisons are not saved as forecasts."),
+        tags$p(class = "compare-intro", "Explore today or the next seven days with today’s information held fixed. Hypothetical only: future results and injuries are unknown. Not saved as forecasts."),
         tags$div(class = "matchup-controls", selectInput("home", "Home team", choices = character()),
           selectInput("away", "Away team", choices = character()),
           tags$div(class = "date-control", dateInput("matchup_date", "Hypothetical game date", value = today_ny()), uiOutput("date_help")),
           actionButton("compare", "Compare matchup", class = "compare-button")),
-        uiOutput("custom_result")),
+        uiOutput("custom_result"),
+        tags$details(class = "comparison-assumptions", tags$summary("Comparison assumptions"),
+          tags$p("Today’s information is held fixed, with no assumed intervening games or known future results or injuries. Home and away roles matter. These comparisons are hypothetical and are not saved as forecasts."))),
       nav_panel("Guide", value = "method",
         tags$h2("How it works"),
         uiOutput("method_integrity_status"), uiOutput("historical_summary"), uiOutput("prospective"),
@@ -208,7 +210,8 @@ server <- function(input, output, session) {
   integrity_error <- reactiveVal("Frozen experiment integrity has not been checked yet. Forecasts are withheld.")
   schedule_feed <- reactiveVal(NULL); news_feed <- reactiveVal(NULL); availability_feed <- reactiveVal(NULL)
   clock <- reactiveTimer(60000, session)
-  current_day <- reactive({ clock(); today_ny() })
+  current_day <- reactiveVal(today_ny())
+  observe({ clock(); current_day(today_ny()) })
   loaded_day <- reactiveVal(as.Date(NA))
   fetch_feed <- function(fun, ...) tryCatch(fun(...), error = function(e)
     list(data = NULL, retrieved_at = NULL, stale = TRUE, error = conditionMessage(e)))
@@ -469,8 +472,15 @@ server <- function(input, output, session) {
         if (isTRUE(game$neutral_site)) tags$p(class = "venue-note", "Neutral venue · home-court advantage suppressed"),
         estimate_ui(result, game$home_team, game$away_team, compact = TRUE, explain_chance = i == which(available)[1], game = game), report_button(game))
     }
-    tagList(if (any(available)) tags$section(class = "slate-section", tags$h3("Upcoming pregame estimates"),
-      tags$div(class = "game-list", lapply(which(available), render_game))),
+    slots <- unique(games$tipoff_utc[available])
+    tagList(if (any(available)) tags$section(class = "slate-section", tags$h3(class = "visually-hidden", "Upcoming pregame estimates"),
+      lapply(slots, function(slot) {
+        indices <- which(available & games$tipoff_utc == slot)
+        tags$section(class = "time-slot", tags$h4(class = "time-slot-heading",
+          tags$span("Pregame · ", sub("^.* · ", "", time_label(slot))),
+          tags$span(class = "slot-count", length(indices), if (length(indices) == 1L) " game" else " games")),
+          tags$div(class = "game-list", lapply(indices, render_game)))
+      })),
       if (any(!available)) tags$section(class = "slate-section secondary-slate", tags$h3("Other games · no pregame estimate"),
         tags$div(class = "game-list game-list-secondary", lapply(which(!available), render_game))))
   })
@@ -557,7 +567,6 @@ server <- function(input, output, session) {
       revision = data_revision(), calculated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
   })
   output$custom_result <- renderUI({
-    clock()
     if (!is.null(integrity_error())) return(empty_message("Comparison withheld", integrity_error()))
     if (is.null(model()) || is.null(history())) return(empty_message("Comparison unavailable", "A verified model and recent historical results are required."))
     freshness_error <- recent_history_error(history())
