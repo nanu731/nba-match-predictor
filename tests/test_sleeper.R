@@ -16,6 +16,11 @@ stopifnot(identical(rows$reported_status, c("Out", "DTD", NA_character_, "Future
 bad <- payload; bad[["1"]]$player_id <- "2"
 stopifnot(inherits(try(normalize_sleeper_players(bad), silent = TRUE), "try-error"),
   inherits(try(normalize_sleeper_players(list()), silent = TRUE), "try-error"))
+contradiction <- payload
+contradiction[["1"]]$injury_notes <- "Available tonight"
+contradiction <- normalize_sleeper_players(contradiction)
+stopifnot(contradiction$comment_conflict[1], contradiction$reported_status[1] == "Out",
+  contradiction$normalized_status[1] == "unknown")
 
 local({
   path <- tempfile(fileext = ".sqlite")
@@ -35,5 +40,17 @@ local({
   stopifnot(nrow(archive) == 1L,
     identical(jsonlite::fromJSON(archive$payload)$reported_status, first$data$reported_status))
   DBI::dbDisconnect(connection)
+})
+local({
+  path <- tempfile(fileext = ".sqlite"); on.exit(unlink(path))
+  calls <- 0L
+  fetch <- function() {
+    calls <<- calls + 1L
+    concurrent <- load_sleeper_players(path = path, fetch = function() { calls <<- calls + 1L; rows })
+    stopifnot(concurrent$stale, is.null(concurrent$data))
+    rows
+  }
+  result <- load_sleeper_players(path = path, fetch = fetch)
+  stopifnot(calls == 1L, !result$stale, nrow(result$data) == 4L)
 })
 cat("PASS: Sleeper preserves statuses, unknowns and timestamp meanings; manual refresh/failures respect daily limit and snapshots survive\n")

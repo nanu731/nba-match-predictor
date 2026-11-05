@@ -5,6 +5,12 @@ sleeper_team_ids <- c(ATL = "1", BOS = "2", NOP = "3", CHI = "4", CLE = "5",
   NYK = "18", ORL = "19", PHI = "20", PHX = "21", POR = "22", SAC = "23",
   SAS = "24", OKC = "25", UTA = "26", WAS = "27", TOR = "28", MEM = "29", CHA = "30")
 
+sleeper_status_conflict <- function(rows) {
+  tolower(rows$reported_status) %in% c("out", "ir") &
+    grepl("\\b(available|will play|probable|questionable)\\b", rows$detail, ignore.case = TRUE) &
+    !grepl("unavailable|not available|will not play|won't play", rows$detail, ignore.case = TRUE)
+}
+
 normalize_sleeper_players <- function(payload) {
   if (!is.list(payload) || !length(payload) || is.null(names(payload)) ||
       anyDuplicated(names(payload)) ||
@@ -47,7 +53,12 @@ normalize_sleeper_players <- function(payload) {
       reported_status_available = !is.na(status), identity_conflict = FALSE,
       comment_conflict = FALSE, conflict = FALSE, player_news_url = NA_character_)
   })
-  do.call(rbind, rows)
+  result <- do.call(rbind, rows)
+  result$comment_conflict <- sleeper_status_conflict(result)
+  result$conflict <- result$comment_conflict
+  result$normalized_status[result$conflict] <- "unknown"
+  result$status[result$conflict] <- "Unknown (source status and note differ)"
+  result
 }
 
 fetch_sleeper_players <- function() {
@@ -60,11 +71,15 @@ load_sleeper_players <- function(force = FALSE, path = "data/predictor.sqlite",
                                 fetch = fetch_sleeper_players, now = Sys.time()) {
   connection <- store_connect(path)
   on.exit(DBI::dbDisconnect(connection))
-  previous <- DBI::dbGetQuery(connection, "SELECT * FROM feeds WHERE key = 'sleeper_players'")
-  attempted_age <- if (nrow(previous)) as.numeric(difftime(now,
-    as.POSIXct(previous$attempted_at, format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), units = "secs")) else Inf
-  # Manual refresh and failed requests also respect the source's daily limit.
-  if (is.finite(attempted_age) && attempted_age >= 0 && attempted_age < 86400) {
+  # Atomically reserve before network access, including across app processes.
+  reserved <- DBI::dbExecute(connection,
+    "INSERT INTO feeds(key,attempted_at,last_error) VALUES('sleeper_players',?,'Retrieval in progress')
+     ON CONFLICT(key) DO UPDATE SET attempted_at=excluded.attempted_at,last_error=excluded.last_error
+     WHERE feeds.attempted_at <= ?",
+    params = list(format(now, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+      format(now - 86400, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")))
+  if (reserved == 0L) {
+    previous <- DBI::dbGetQuery(connection, "SELECT * FROM feeds WHERE key = 'sleeper_players'")
     data <- if (!is.na(previous$payload)) jsonlite::fromJSON(previous$payload) else NULL
     result <- list(data = data, retrieved_at = previous$retrieved_at,
       stale = !is.na(previous$last_error),
@@ -86,6 +101,10 @@ load_sleeper_players <- function(force = FALSE, path = "data/predictor.sqlite",
     flags <- c("reported_status_available", "identity_conflict", "comment_conflict", "conflict")
     for (name in setdiff(names(result$data), flags)) result$data[[name]] <- as.character(result$data[[name]])
     for (name in intersect(names(result$data), flags)) result$data[[name]] <- as.logical(result$data[[name]])
+    # Apply the conflict rule to older successful snapshots as well.
+    result$data$comment_conflict <- sleeper_status_conflict(result$data)
+    result$data$conflict <- result$data$comment_conflict
+    result$data$normalized_status[result$data$conflict] <- "unknown"
   }
   result$provider <- "Sleeper"
   result
