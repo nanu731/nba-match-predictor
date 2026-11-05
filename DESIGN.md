@@ -45,18 +45,22 @@ sans-serif`. No fonts are downloaded.
 
 - The masthead is tightly tracked, weight 750, with a responsive size
   (`clamp(1.7rem, 4vw, 3rem)`) and compact line height (1.05).
+  The court sits beside the capital letters on desktop, with a .66rem gap; only
+  its painted key uses rust, while the surrounding strokes stay navy.
 - Section headings use the same serif (2rem, line height 1.15). Supporting headings
   use system sans (1.2rem, weight 700). Guide's historical/live subsection headings
   use serif (1.3rem) below its main title.
 - Body uses the browser's normal base size (`html` at 100%) and line height 1.5.
   Paragraphs generally stop at 74 characters; Compare's introduction stops at 68.
-- Team names use full readable labels. Role/status metadata is at least .75rem
-  (12px at a 16px base). Badges use bold, compact source abbreviations.
+- Team names use full readable labels. Supporting metadata uses `--type-meta`
+  (.8125rem / 13px at a 16px base); supporting detail uses `--type-detail`
+  (.875rem / 14px). Source report prose uses 1rem with 1.55 line height. Decorative
+  badges use bold, compact source abbreviations with separate fit rules.
 - Scorecard percentages use tabular figures, tight tracking and responsive size
   (`clamp(1.8rem, 3.5vw, 2.7rem)`). The favored team's number is weight 800.
   Compare enlarges probabilities to 3rem; Guide's comparative figures are 2.4rem.
-- Times, factor values and tables also use tabular figures. Supporting metadata
-  mostly uses .75–.85rem; it remains visible and readable rather than hover-only.
+- Times, factor values and tables also use tabular figures. Supporting information
+  remains visible and readable rather than hover-only.
 
 ## Layout
 
@@ -119,6 +123,9 @@ NBA/team logo or downloaded artwork.
 Today, Players, Compare and Guide retain stable internal panel values. Tabs use
 muted text, navy active text and a 3px rust active underline; hover adds a light
 warm fill. Refresh is a navy outlined action. Compare is rust with white text.
+Its hover and focus backgrounds use dark rust; preserve the separate visible
+focus outline. Status text replaces provider underscores with spaces without
+changing the source state used for eligibility.
 Fields have warm surfaces and the stronger control border. Disabled buttons reduce
 opacity and show an unavailable cursor; active buttons briefly reduce opacity.
 

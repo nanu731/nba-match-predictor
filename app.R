@@ -147,7 +147,7 @@ ui <- page_fluid(
     tags$script(HTML("document.addEventListener('DOMContentLoaded', function () { $(document).on('shown.bs.tab', function () { window.requestAnimationFrame(function () { window.scrollTo(0, 0); }); }); });"))),
   tags$a(class = "skip-link", href = "#main-content", "Skip to content"),
   tags$header(class = "app-header", tags$div(class = "masthead-wordmark",
-    tags$span(class = "brand-mark", `aria-hidden` = "true", HTML('<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h34v40H7zM17 4v15h14V4"/><path class="court-detail" d="M17 19a7 7 0 0 0 14 0M17 44a7 7 0 0 1 14 0"/><path d="M7 10h3v5a14 14 0 0 0 28 0v-5h3" stroke="#bd530e"/><path class="court-detail" d="M20 8h8" stroke="#bd530e"/><circle class="court-detail" cx="24" cy="11" r="2.5" stroke="#bd530e"/></svg>')),
+    tags$span(class = "brand-mark", `aria-hidden` = "true", HTML('<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h34v40H7z"/><path d="M17 4v15h14V4z" fill="#bd530e" stroke="#bd530e"/><path class="court-detail" d="M17 19a7 7 0 0 0 14 0M17 44a7 7 0 0 1 14 0"/><path d="M7 10h3v5a14 14 0 0 0 28 0v-5h3"/><path class="court-detail" d="M20 8h8"/><circle class="court-detail" cx="24" cy="11" r="2.5"/></svg>')),
     tags$div(tags$h1("NBA Match Predictor"), tags$p("Pregame estimates & player context"))),
     actionButton("refresh", "Refresh", class = "refresh-button", `aria-label` = "Refresh feeds")),
   tags$main(id = "main-content",
@@ -174,8 +174,8 @@ ui <- page_fluid(
             tags$p("ESPN headlines · opens the original article"),
             uiOutput("news_status"), uiOutput("news_controls"), uiOutput("news")))),
       nav_panel("Compare", value = "custom",
-        tags$h2("Compare hypothetical matchups"),
-        tags$p(class = "compare-intro", "Explore today or the next seven days with today’s information held fixed. Hypothetical only: future results and injuries are unknown. Not saved as forecasts."),
+        tags$h2("Compare matchups"),
+        tags$p(class = "compare-intro", "Hypothetical only. Holds today’s information fixed for up to seven days ahead. Future results and injuries are unknown. Comparisons are not saved."),
         tags$div(class = "matchup-controls", selectInput("home", "Home team", choices = character()),
           selectInput("away", "Away team", choices = character()),
           tags$div(class = "date-control", dateInput("matchup_date", "Hypothetical game date", value = today_ny()), uiOutput("date_help")),
@@ -359,7 +359,9 @@ server <- function(input, output, session) {
       factor <- result$factors$factor[i]; value <- result$factors$value[i]
       unit <- switch(factor, "Prior rating difference" = "rating units", "Recent scoring margin difference" = "points",
         "Rest difference" = "days", "Back-to-back difference" = "indicator", "units")
-      tags$div(class = "factor-row", tags$div(class = "factor-heading", tags$strong(factor),
+      label <- switch(factor, "Prior rating difference" = "Result-based rating", "Recent scoring margin difference" = "Recent scoring margin",
+        "Rest difference" = "Rest", "Back-to-back difference" = "Back-to-back status", factor)
+      tags$div(class = "factor-row", tags$div(class = "factor-heading", tags$strong(label),
         tags$span(class = "factor-value", if (factor %in% c("Rest difference", "Back-to-back difference")) sprintf("%+.0f", value) else sprintf("%+.1f", value), " ", unit)),
         tags$p(factor_sentence(factor, value, home, away)))
     }) else NULL
@@ -478,7 +480,7 @@ server <- function(input, output, session) {
       matchup_label <- paste(game$away_team, if (isTRUE(game$neutral_site)) "vs" else "at", game$home_team)
       full_tipoff <- time_label(game$tipoff_utc)
       heading <- tags$div(class = "game-heading", tags$p(tags$time(datetime = game$tipoff_utc, title = full_tipoff,
-        sub("^.* · ", "", full_tipoff))), tags$span(class = "game-status", sub("^STATUS_", "", game$status)))
+        sub("^.* · ", "", full_tipoff))), tags$span(class = "game-status", gsub("_", " ", sub("^STATUS_", "", game$status), fixed = TRUE)))
       if (!available[i]) return(tags$article(class = "game-row is-secondary", `aria-label` = matchup_label,
         tags$h4(class = "secondary-matchup", matchup_label), heading,
         if (is.null(shared_reason)) tags$p(class = "withheld-note", "No pregame estimate: ", withheld_reason(i)), report_button(game)))
