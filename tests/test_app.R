@@ -9,6 +9,8 @@ app_environment$record_schedule_coverage <- function(games, model_id, issued, re
   invisible(nrow(games))
 }
 app_environment$schedule_coverage <- function(...) data.frame()
+stopifnot(app_environment$date_range_label(as.Date("2026-11-04")) == "Nov 04 – Nov 11, 2026",
+  app_environment$date_range_label(as.Date("2026-12-28")) == "Dec 28, 2026 – Jan 04, 2027")
 stopifnot(grepl("05:08 PM EST", app_environment$time_label("2026-11-03T22:08Z")),
   grepl("date only", app_environment$time_label("2026-11-03")),
   app_environment$time_label(NA_character_) == "Unknown time")
@@ -213,7 +215,9 @@ cat("PASS: team filtering, favorite/venue labels, dated comparison, original rep
 
 # Cosmetic feed fields are optional and untrusted; they never change a forecast.
 source_badge <- app_environment$team_badge(data.frame(home_abbreviation = "ATL", home_color = "123456"), "home")
-stopifnot(grepl("ATL", as.character(source_badge)), identical(source_badge$attribs$style, "--team-color:#123456"))
+stopifnot(grepl("ATL", as.character(source_badge)), identical(source_badge$attribs$style, "--team-color:#123456;--team-ink:#ffffff"),
+  identical(app_environment$team_badge(data.frame(home_abbreviation = "ATL", home_color = "ffffff"), "home")$attribs$style,
+    "--team-color:#ffffff;--team-ink:#000000"))
 bad_badge <- app_environment$team_badge(data.frame(home_abbreviation = "<script>", home_color = "red;display:none"), "home")
 stopifnot(is.null(bad_badge$attribs$style), identical(bad_badge$children[[1]], "H"),
   identical(app_environment$team_badge(NULL, "away")$children[[1]], "A"))
@@ -257,8 +261,7 @@ shiny::testServer(app_environment$server, {
     position("Upcoming pregame estimates") < position("Other games · no pregame estimate"),
     position("Chicago Bulls at New Orleans Pelicans") < position("Dallas Mavericks at Cleveland Cavaliers"),
     position("Dallas Mavericks at Cleveland Cavaliers") < position("Boston Celtics at Atlanta Hawks"),
-    grepl("No pregame estimate", text), grepl("Player reports", text),
-    lengths(regmatches(text, gregexpr('class="time-slot"', text, fixed = TRUE))) == 2L)
+    grepl("No pregame estimate", text), grepl("Player reports", text))
   session$setInputs(availability_team = "__all__")
   stopifnot(!grepl('id="availability_all"', html_text(output$availability), fixed = TRUE))
 })

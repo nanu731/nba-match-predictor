@@ -1,0 +1,204 @@
+{
+  "artifact_commit": "1fd2dab",
+  "panel": "Same five AI appearance critics with unchanged original rubrics",
+  "target_score_disclosed": false,
+  "average": 89.2,
+  "reviewers": [
+    {
+      "reviewer": "visual_design_1",
+      "score": 89,
+      "rubric": {
+        "sports_identity": [
+          17,
+          20
+        ],
+        "hierarchy": [
+          19,
+          20
+        ],
+        "typography": [
+          14,
+          15
+        ],
+        "density_composition": [
+          12,
+          15
+        ],
+        "graphics_encoding": [
+          13,
+          15
+        ],
+        "responsive_finish": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Tipoff groups create excessive empty desktop space",
+        "Quieter repeated report qualification",
+        "More distinctive identity beyond masthead",
+        "Economical metadata"
+      ]
+    },
+    {
+      "reviewer": "visual_design_2",
+      "score": 91,
+      "rubric": {
+        "appearance": [
+          18,
+          20
+        ],
+        "sports_editorial_identity": [
+          14,
+          15
+        ],
+        "composition_hierarchy": [
+          17,
+          20
+        ],
+        "typography_color": [
+          14,
+          15
+        ],
+        "data_presentation": [
+          19,
+          20
+        ],
+        "responsive_detail": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Tipoff grouping regresses desktop balance",
+        "Quieter report qualification",
+        "Deliberate mobile factor wrapping"
+      ]
+    },
+    {
+      "reviewer": "visual_design_3",
+      "score": 90,
+      "rubric": {
+        "analytical_identity": [
+          17,
+          20
+        ],
+        "numerical_hierarchy": [
+          19,
+          20
+        ],
+        "density_rhythm": [
+          16,
+          20
+        ],
+        "type_color_surface": [
+          14,
+          15
+        ],
+        "mobile_composition": [
+          14,
+          15
+        ],
+        "cross_view_finish": [
+          10,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Tipoff groups regress slate density",
+        "Avoid repeated grouped timestamps",
+        "Stronger factor value emphasis",
+        "Quieter source qualifier"
+      ]
+    },
+    {
+      "reviewer": "visual_design_4",
+      "score": 90,
+      "rubric": {
+        "identity_appeal": [
+          13,
+          15
+        ],
+        "hierarchy_composition": [
+          16,
+          20
+        ],
+        "typography_detail": [
+          14,
+          15
+        ],
+        "scoreboard": [
+          19,
+          20
+        ],
+        "news_reports": [
+          14,
+          15
+        ],
+        "mobile_editorial": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Avoid singleton half-empty groups",
+        "Keep group counts near heading",
+        "Shorter date-range caption",
+        "Moderate source qualification emphasis"
+      ]
+    },
+    {
+      "reviewer": "visual_design_5",
+      "score": 86,
+      "rubric": {
+        "identity": [
+          16,
+          20
+        ],
+        "type_hierarchy": [
+          14,
+          15
+        ],
+        "composition_density": [
+          17,
+          20
+        ],
+        "probability_visualization": [
+          14,
+          15
+        ],
+        "basketball_appeal": [
+          7,
+          10
+        ],
+        "secondary_polish": [
+          9,
+          10
+        ],
+        "responsive": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Restore continuous grid or compact singleton rows",
+        "Reduce repeated unavailable reason",
+        "Narrow desktop factor value region",
+        "More individual mark or restrained court motif"
+      ]
+    }
+  ],
+  "scope": "Actual appearance-r5 screenshots: complete slate, desktop/mobile Today and Players, desktop/mobile Compare, mobile Guide and expanded mobile/desktop context. Screenshot-only re-review. All five reviewers independently identified excessive desktop blank space introduced by restarting a grid for each tipoff group.",
+  "strengths": [
+    "Mobile Guide figures align",
+    "Compact mobile Compare and earlier result",
+    "First player report starts around400px",
+    "Consistent paired probabilities and explicit home-away orientation",
+    "Expanded numerical context is orderly"
+  ],
+  "limits": [
+    "Subjective AI appearance judgment, not a human study or universal appeal guarantee",
+    "No fresh interactive testing by graders in this round",
+    "Predictive methodology is outside these appearance scores"
+  ]
+}

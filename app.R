@@ -7,8 +7,11 @@ source("R/artifacts.R", local = TRUE)
 source("R/diagnostics.R", local = TRUE)
 
 today_ny <- function() as.Date(format(Sys.time(), tz = "America/New_York", format = "%Y-%m-%d"))
-date_range_label <- function(today = today_ny()) paste(format(today, "%b %d, %Y"),
-  "through", format(today + 7, "%b %d, %Y"))
+date_range_label <- function(today = today_ny()) {
+  end <- today + 7
+  start_format <- if (format(today, "%Y") == format(end, "%Y")) "%b %d" else "%b %d, %Y"
+  paste(format(today, start_format), "–", format(end, "%b %d, %Y"))
+}
 report_age_label <- function(x, today = today_ny()) {
   if (!length(x) || is.na(x[1])) return("age unknown")
   time <- as.POSIXct(x[1], format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
@@ -98,7 +101,13 @@ team_badge <- function(game, side, fallback = TRUE) {
     label <- if (side == "home") "H" else "A"
   }
   color <- if (!is.null(game)) game[[paste0(side, "_color")]] else NULL
-  style <- if (length(color) == 1L && !is.na(color) && grepl("^[0-9A-Fa-f]{6}$", color)) paste0("--team-color:#", color) else NULL
+  style <- NULL
+  if (length(color) == 1L && !is.na(color) && grepl("^[0-9A-Fa-f]{6}$", color)) {
+    channels <- strtoi(substring(color, c(1, 3, 5), c(2, 4, 6)), base = 16L) / 255
+    linear <- ifelse(channels <= .04045, channels / 12.92, ((channels + .055) / 1.055)^2.4)
+    luminance <- sum(linear * c(.2126, .7152, .0722))
+    style <- paste0("--team-color:#", color, ";--team-ink:", if (luminance > .179) "#000000" else "#ffffff")
+  }
   tags$span(class = "team-badge", style = style, `aria-hidden` = "true", label)
 }
 team_score_rows <- function(home, away, probability = NULL, game = NULL, fallback_badges = TRUE) {
@@ -137,7 +146,7 @@ ui <- page_fluid(
     tags$script(HTML("document.addEventListener('DOMContentLoaded', function () { $(document).on('shown.bs.tab', function () { window.requestAnimationFrame(function () { window.scrollTo(0, 0); }); }); });"))),
   tags$a(class = "skip-link", href = "#main-content", "Skip to content"),
   tags$header(class = "app-header", tags$div(class = "masthead-wordmark",
-    tags$span(class = "brand-mark", `aria-hidden` = "true", HTML('<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4v40"/><path d="M10 10c18 6 18 22 0 28M38 10c-18 6-18 22 0 28" stroke="#bd530e"/></svg>')),
+    tags$span(class = "brand-mark", `aria-hidden` = "true", HTML('<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h34v40H7zM17 4v15h14V4M17 19a7 7 0 0 0 14 0M17 44a7 7 0 0 1 14 0"/><path d="M7 10h3v5a14 14 0 0 0 28 0v-5h3M20 8h8" stroke="#bd530e"/><circle cx="24" cy="11" r="2.5" stroke="#bd530e"/></svg>')),
     tags$div(tags$h1("NBA Match Predictor"), tags$p("Pregame estimates & player context"))),
     actionButton("refresh", "Refresh", class = "refresh-button", `aria-label` = "Refresh feeds")),
   tags$main(id = "main-content",
@@ -472,15 +481,8 @@ server <- function(input, output, session) {
         if (isTRUE(game$neutral_site)) tags$p(class = "venue-note", "Neutral venue · home-court advantage suppressed"),
         estimate_ui(result, game$home_team, game$away_team, compact = TRUE, explain_chance = i == which(available)[1], game = game), report_button(game))
     }
-    slots <- unique(games$tipoff_utc[available])
-    tagList(if (any(available)) tags$section(class = "slate-section", tags$h3(class = "visually-hidden", "Upcoming pregame estimates"),
-      lapply(slots, function(slot) {
-        indices <- which(available & games$tipoff_utc == slot)
-        tags$section(class = "time-slot", tags$h4(class = "time-slot-heading",
-          tags$span("Pregame · ", sub("^.* · ", "", time_label(slot))),
-          tags$span(class = "slot-count", length(indices), if (length(indices) == 1L) " game" else " games")),
-          tags$div(class = "game-list", lapply(indices, render_game)))
-      })),
+    tagList(if (any(available)) tags$section(class = "slate-section", tags$h3("Upcoming pregame estimates"),
+      tags$div(class = "game-list", lapply(which(available), render_game))),
       if (any(!available)) tags$section(class = "slate-section secondary-slate", tags$h3("Other games · no pregame estimate"),
         tags$div(class = "game-list game-list-secondary", lapply(which(!available), render_game))))
   })
