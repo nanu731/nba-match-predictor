@@ -2,8 +2,9 @@
 
 ## Scope
 
-A personal, local R web application for pregame NBA win probabilities, schedules,
-attributed news links, and honestly labelled player-availability information.
+An NBA pregame predictor with a local R reference and, as authorized November 5,
+2026, a public Cloudflare web app for win probabilities, projected scores, schedules,
+attributed news links and honestly labelled player-availability information.
 No additional spending, paid data, hosting, API billing, or account cookies.
 Existing computer, internet, and the user's existing assistant allowance are assumed.
 
@@ -54,8 +55,8 @@ V2 model for which to claim newly collected prospective results.
    Missing availability means unknown; it never means healthy or confirmed to play.
 6. Failed refreshes preserve the last valid cache. Database writes are transactional.
 7. News is attributed links, without full-article republication or unsafe URLs/HTML.
-8. The app runs on loopback only. It does not require a public server or paid service.
-9. Refreshes need a running computer and internet. Offline use retains cached data.
+8. Local previews run on loopback only. The public app uses Cloudflare Free; no paid service.
+9. The local app needs a running computer for refreshes. Public Cloudflare refreshes run independently; failed updates preserve cached data.
 10. The interface works with keyboard navigation, reduced motion, and narrow screens.
 
 ## Shelved work and injury-feed readiness

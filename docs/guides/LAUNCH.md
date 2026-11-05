@@ -1,43 +1,61 @@
-# Launch status
+# Public launch
 
-The visitor-copy cleanup is complete locally. Public deployment and an address
-are **not created**. Preferred address label: `nbapredictions`; availability is
-not checked or reserved. Keep the project at $0 and preserve the private repository.
+**Published November 5, 2026:**
+[Open NBA Match Predictor](https://nbapredictions.happybuddha1008.workers.dev).
+Anyone can open the HTTPS address without signing in or installing an app.
+No domain was purchased. Cloudflare supplied the existing account's `workers.dev`
+address. The project repository remains private.
 
-## What the current app needs
+## What is deployed
 
-- An R/Shiny process, HTTP/WebSocket connections, and the existing R dependencies.
-- Outbound access to the existing ESPN and Sleeper feeds.
-- Writable storage for caches, plus **durable storage** for the SQLite forecast
-  ledger and prospective collection. A disposable filesystem cannot preserve those records.
-- The recorded model artifacts and history; deployment must not retrain or
-  reselect the prediction models.
+Cloudflare Workers serves Today, Players, Compare and Guide. D1 stores public
+feed snapshots, results, verified model state and a new independent forecast
+collection. The original R/Shiny project and its local databases remain intact.
+The hosted app runs without the laptop; ordinary public requests only read data.
 
-## Hosting choice still needed
+The deployment uses the existing selected logistic win model and OLS score model.
+There was no retraining, reselection, new injury adjustment or simulation. Parameter
+and chronology parity is checked against the unchanged R implementation. The local
+experimental replacement-minute tool remains in the R app.
 
-| Route | Fit and remaining work |
-| --- | --- |
-| Free R hosting | Keeps the current app, but provider limits and durable database storage must be resolved. Posit Connect Cloud supports R/Shiny; its Free plan specifies public GitHub repositories. Runtime-written files reset, so it is not a drop-in home for this private app and its SQLite records. |
-| Cloudflare Free | Provides a provider address, but Pages/Workers do not directly run the current R/Shiny server. Adapt the serving layer and storage, preserve the fixed models, and verify parity against the R predictions before launching. |
+See the [Cloudflare implementation](../../cloudflare/README.md) for its file map,
+refresh intervals, first-per-target record policy and operating instructions.
 
-Cloudflare Containers require a paid Workers plan. A temporary laptop tunnel is
-not the proposed production launch. A provider subdomain can avoid purchasing a
-domain; a new standalone registered domain is outside the $0 budget. No new
-accounts, dependencies, purchases, public-source changes or deployment placeholders
-have been created for this launch.
+## Verification
 
-## Before publishing the chosen route
+- 42 Node checks pass: independent R parity, feed parsing, date/venue/freshness
+  gates, real SQLite cache preservation and immutable records, overnight finals,
+  source identity and restart persistence.
+- All 22 original R verification files pass; frozen artifact identities are intact.
+- At launch, both current scheduled matchups match R win/score outputs with zero
+  observed numerical difference. This is implementation parity, not evidence of
+  future prediction accuracy.
+- Public HTTPS, actual logos, current games, 30 team choices, player reports,
+  headlines and a generated comparison were checked. An invalid same-team request
+  returns a helpful error. API responses are not cached as fresh indefinitely.
+- The live Worker reads the new D1 database after deployment; the seed did not
+  import any local historical forecasts or credentials.
 
-Confirm account access and address availability, verify predictions against the
-R reference, exercise feeds and stale/error states on the hosted app, then test
-that a restart preserves saved records. Check mobile navigation and public HTTPS.
-Publish only the application assets and required data, excluding credentials,
-local caches and private working files. Record the verified public URL here.
+Cloudflare remote scheduled-handler tests refreshed the hosted state and saved
+four independent target forecasts across the two observed games. These were
+explicit launch tests through a private preview entry, not evidence that the new
+production cron scheduler had fired. No synthetic fixtures were imported.
 
-## Sources checked November 5, 2026
+Initial cron activation may take up to 15 minutes. Automatic job execution and
+ongoing CPU/query budgets are checked separately; a single successful handler test
+does not establish future free-tier capacity. Sleeper's next full-catalogue
+fetch is not forced before its 24-hour interval.
 
-- [Cloudflare Workers languages](https://developers.cloudflare.com/workers/languages/)
-- [Cloudflare Workers and Containers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
-- [Posit Connect Cloud plans](https://docs.posit.co/connect-cloud/user/account/plans.html)
-- [R/Shiny support](https://docs.posit.co/connect-cloud/user/content/shiny.html)
-- [Posit runtime data persistence](https://docs.posit.co/connect-cloud/user/platform/system.html#data-persistence)
+## Cost and remaining limits
+
+Workers and D1 stay on their Free plans. Free allowances are finite; limits may
+interrupt updates or access. No automatic paid upgrade or domain purchase is
+configured. A future standalone address, such as `nbapredictions.com`, would need
+separate domain ownership and is outside the zero-dollar launch.
+
+## Primary documentation
+
+- [Worker static assets](https://developers.cloudflare.com/workers/static-assets/)
+- [Workers Free limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [D1 pricing and free limits](https://developers.cloudflare.com/d1/platform/pricing/)
+- [Cron activation and testing](https://developers.cloudflare.com/workers/configuration/cron-triggers/)

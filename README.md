@@ -1,11 +1,12 @@
 # NBA Match Predictor
 
-A local NBA pregame dashboard built with **R, Shiny, and SQLite**. Browse the
-schedule, compare win probabilities and experimental expected scores, and inspect
-sourced player reports and basketball news.
+An NBA pregame predictor with a [public web app](https://nbapredictions.happybuddha1008.workers.dev)
+and a local **R, Shiny, and SQLite** reference. Browse schedules, compare win
+probabilities and projected scores, and inspect sourced player reports and news.
 
-The application uses free public feeds and runs on your computer. No paid API,
-public hosting, account cookies, or prediction service is required.
+The public version runs on Cloudflare Workers and D1 Free. The R app also runs
+locally. Both use free public feeds; no paid prediction API or account cookies.
+See [launch verification and limits](docs/guides/LAUNCH.md).
 
 ![NBA Match Predictor dashboard](docs/images/predictor-desktop.jpg)
 
@@ -15,6 +16,7 @@ public hosting, account cookies, or prediction service is required.
 
 | I want to… | Read or open |
 | --- | --- |
+| Open the public predictor | [NBA Match Predictor](https://nbapredictions.happybuddha1008.workers.dev) |
 | Run the dashboard | [Local setup](#run-locally) |
 | Prepare public hosting | [Launch status](docs/guides/LAUNCH.md), [Cloudflare app](cloudflare/README.md) |
 | Understand the active algorithms | [Model guide](docs/guides/MODEL_GUIDE.md) |

@@ -1,8 +1,8 @@
 # Cloudflare web app
 
 The public serving layer for the NBA predictor. The original local R/Shiny app
-and frozen statistical evidence remain unchanged. Cloudflare authorization, the new D1 database and validated seed are prepared;
-publication verification is in progress.
+and frozen statistical evidence remain unchanged. [Open the public predictor](https://nbapredictions.happybuddha1008.workers.dev).
+Published November 5, 2026; see [launch verification](../docs/guides/LAUNCH.md).
 
 ## Map
 
@@ -51,8 +51,9 @@ can still be browsed with a warning. The browser rechecks games every five minut
 while visible and closes pregame estimates at tipoff.
 
 D1's first-per-target records are immutable. Result updates only write changed finals.
-Queries and CPU still need measurement on actual scheduled production jobs: a local
-simulation is not proof of Cloudflare Free budget compliance. Keep Workers/D1 on Free;
+Remote Cloudflare scheduled-handler tests passed for the launch slate and wrote
+independent win/score records. Actual production cron activation and ongoing CPU/query
+budgets still need observation; one remote test is not proof of future capacity. Keep Workers/D1 on Free;
 limits can interrupt service rather than authorize an upgrade or spending.
 
 ## Release checks and operation
@@ -72,5 +73,5 @@ against its compatible schema. No destructive migration is provided.
 
 Do not commit `.wrangler/`, bootstrap SQL, provider credentials, logs or node_modules.
 The database binding in `wrangler.jsonc` points to the separately provisioned
-`nba-predictor` database; its resource ID is not an authentication credential. No purchased domain is required for
-the proposed free `workers.dev` address; availability remains unverified.
+`nba-predictor` database; its resource ID is not an authentication credential. The public address uses the account’s existing `workers.dev` subdomain.
+No standalone domain was purchased.
