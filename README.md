@@ -8,7 +8,7 @@ public hosting, account cookies, or prediction API is required.
 
 The new comparison **retained the original ridge logistic win model and OLS
 total/margin score model**. It did not qualify a more complex replacement.
-All seven challengers shared only 497 development games, below the fixed
+The seven core candidates shared only 497 development games, below the fixed
 500-game minimum; the injury comparison also failed its coverage gate. Those
 rules were recorded before fitting and were not relaxed after seeing results.
 

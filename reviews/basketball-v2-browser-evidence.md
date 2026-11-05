@@ -41,3 +41,31 @@ optional raw-cache warmup rejected malformed provider minutes/identity; it does
 not change the active original inputs. Two unexpected untracked `* 2.csv` files
 have unverified origin and were preserved untouched, excluded from fitting,
 manifests and commits.
+
+## Post-study runtime verification
+
+Application correction commit `613208b` adds the joint conditional allocation and
+the independent fixed prospective collector. The complete 22-file verifier passed
+with exit 0 after these runtime changes. The final app-level cold-outage and
+early/final120 tests passed separately after their assertions were consolidated.
+Root's real-backend Shiny integration test also passed in verifier-local scope:
+score-only issuance preceded win recovery without changing membership or first
+score, with the cohort asserted present inside the predictor before inference.
+All test databases were temporary. The restricted-process Sass cache warning
+remained non-blocking. The original and V2 artifact checks still pass; a Git diff
+against `a4d4b41` shows no changes in the sealed model/feature/rotation sources,
+weights, predictions or benchmark.
+
+The real browser created its actual durable lock at **2026-11-05T06:59:59Z**.
+At **07:00:00Z**, fixtures `401909936` and `401909937` acquired ranks 1 and 2.
+Each has separate early win and score issuance with original actual model IDs.
+The SQLite record and visible Guide agree: 2 of 1,000 enrolled, two pending early
+forecasts for each target, zero final120 observations yet, and no new-cohort
+performance claim. Earlier ledger rows are explicitly outside the new cohort.
+This is a collection start, not completed future validation.
+
+Corrected screenshots use distinct filenames so the initial review evidence is
+preserved: `artifacts/basketball-v2-final-desktop.png`,
+`artifacts/basketball-v2-final-cohort.png` and
+`artifacts/basketball-v2-final-mobile.png`. The mobile screenshot is generated
+during the final responsive check; desktop/cohort images were already captured.
