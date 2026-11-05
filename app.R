@@ -8,6 +8,12 @@ source("R/score_model.R", local = TRUE)
 source("R/rotation.R", local = TRUE)
 source("R/artifacts.R", local = TRUE)
 source("R/diagnostics.R", local = TRUE)
+if (file.exists("R/basketball_data.R")) source("R/basketball_data.R", local = TRUE)
+if (file.exists("R/basketball_features.R")) source("R/basketball_features.R", local = TRUE)
+if (file.exists("R/historical_availability.R")) source("R/historical_availability.R", local = TRUE)
+if (file.exists("R/basketball_injury_features.R")) source("R/basketball_injury_features.R", local = TRUE)
+if (file.exists("R/basketball_model.R")) source("R/basketball_model.R", local = TRUE)
+if (file.exists("R/basketball_live.R")) source("R/basketball_live.R", local = TRUE)
 
 today_ny <- function() as.Date(format(Sys.time(), tz = "America/New_York", format = "%Y-%m-%d"))
 date_range_label <- function(today = today_ny()) {
@@ -76,9 +82,108 @@ feed_status <- function(feed, label) {
 }
 empty_message <- function(title, text) tags$div(class = "empty-state", tags$h3(title), tags$p(text))
 
+basketball_method_label <- function(method) {
+  if (is.null(method) || !length(method) || is.na(method[1])) return("Method unavailable")
+  if (identical(method[1], "frozen_reference")) "Earlier frozen model" else if (grepl("xgboost", method[1])) "Boosted-tree model" else if (grepl("random_forest", method[1])) "Random forest" else
+    if (grepl("ridge", method[1])) "Regularized linear model" else if (grepl("ols", method[1])) "Ordinary least-squares model" else as.character(method[1])
+}
+apply_basketball_v2_result <- function(original, prediction, artifact, horizon = "core", injury_allowed = FALSE, source_context = list()) {
+  result <- original
+  hash <- artifact$model_sha256
+  verified <- is.character(hash) && length(hash) == 1L && !is.na(hash) && grepl("^[a-fA-F0-9]{64}$", hash)
+  version <- artifact$version
+  if (!is.character(version) || length(version) != 1L || is.na(version) || !nzchar(version)) verified <- FALSE
+  family_for <- function(target) {
+    active <- if (identical(prediction[[paste0(target, "_tier")]], "injury")) artifact$injury_fits[[target]] else artifact$fits[[target]]
+    if (!is.null(active$spec$family)) return(active$spec$family)
+    method <- prediction[[paste0(target, "_model")]]
+    if (is.null(method)) return(NULL)
+    if (grepl("xgboost", method)) "xgboost" else if (grepl("random_forest", method)) "random_forest" else
+      if (grepl("ridge", method)) "ridge" else if (grepl("ols", method)) "ols" else NULL
+  }
+  for (target in c("win", "score")) {
+    active <- if (identical(prediction[[paste0(target, "_tier")]], "injury")) artifact$injury_fits[[target]] else artifact$fits[[target]]
+    if (isTRUE(prediction[[paste0(target, "_available")]]) && !is.null(active$spec$candidate))
+      prediction[[paste0(target, "_model")]] <- active$spec$candidate
+  }
+  reason <- function(target) {
+    text <- prediction[[paste0(target, "_reason")]]
+    if (!verified) "V2 artifact identity unavailable; using the earlier model where available." else
+      if (identical(prediction[[paste0(target, "_tier")]], "injury") && !isTRUE(injury_allowed))
+        "Verified timestamped availability is not eligible at this horizon; using the earlier model where available." else
+      if (isTRUE(prediction[[paste0(target, "_available")]]) && !isTRUE(if (target == "win") win else score))
+        "V2 target output or identity is invalid; using the earlier verified target where available." else
+      if (is.null(text) || !length(text)) "V2 target unavailable; using the earlier model where available." else text
+  }
+  allowed <- function(target) verified && isTRUE(prediction[[paste0(target, "_available")]]) &&
+    is.character(prediction[[paste0(target, "_model")]]) && length(prediction[[paste0(target, "_model")]]) == 1L &&
+    !is.na(prediction[[paste0(target, "_model")]]) && nzchar(prediction[[paste0(target, "_model")]]) &&
+    !identical(prediction[[paste0(target, "_model")]], "frozen_reference") &&
+    (identical(prediction[[paste0(target, "_tier")]], "core") ||
+      (identical(prediction[[paste0(target, "_tier")]], "injury") && isTRUE(injury_allowed)))
+  identity <- function(target) paste(version, target, prediction[[paste0(target, "_model")]],
+    prediction[[paste0(target, "_tier")]], horizon, hash, sep = ":")
+  win <- allowed("win") && length(prediction$probability) == 1L && is.finite(prediction$probability) &&
+    prediction$probability > 0 && prediction$probability < 1
+  score <- allowed("score") && length(prediction$home_points) == 1L && length(prediction$away_points) == 1L &&
+    all(is.finite(c(prediction$home_points, prediction$away_points, prediction$total, prediction$margin))) &&
+    length(prediction$total) == 1L && length(prediction$margin) == 1L &&
+    min(prediction$home_points, prediction$away_points) >= 0 &&
+    abs(prediction$total - prediction$home_points - prediction$away_points) < 1e-7 &&
+    abs(prediction$margin - prediction$home_points + prediction$away_points) < 1e-7
+  if (verified) {
+    # Keep both the deployed V2/horizon cohort and the actual earlier artifact identity.
+    result$source_model_id <- original$model_id
+    if (!win && !is.null(original$model_id)) result$model_id <- paste(version, "win", original$win_method,
+      "frozen_reference", horizon, hash, original$model_id, sep = ":")
+    if (!score && !is.null(result$score$model_id)) {
+      result$score$source_model_id <- result$score$model_id
+      result$score$model_id <- paste(version, "score", "frozen_reference", horizon, hash, result$score$model_id, sep = ":")
+    }
+  }
+  if (win) {
+    result$available <- TRUE; result$probability <- prediction$probability
+    result$model_id <- identity("win"); result$source_model_id <- result$model_id; result$win_method <- prediction$win_model
+    result$win_tier <- prediction$win_tier; result$win_family <- family_for("win"); result$win_contributions <- prediction$contributions$win; result$win_context <- prediction$context$win
+  }
+  if (score) result$score <- list(available = TRUE, home_points = prediction$home_points,
+    away_points = prediction$away_points, total = prediction$total, margin = prediction$margin,
+    method = prediction$score_model, family = family_for("score"), cutoff_date = artifact$cutoff_date, tier = prediction$score_tier, bundle = prediction$score_bundle,
+    model_id = identity("score"), source_model_id = identity("score"), research_version = version, reason = reason("score"),
+    contributions = prediction$contributions[c("total", "margin")], context = prediction$context[c("total", "margin")])
+  result$research <- list(version = version, win_active = win, score_active = score,
+    win_tier = if (win) prediction$win_tier else "frozen_reference",
+    score_tier = if (score) prediction$score_tier else "frozen_reference",
+    win_reason = reason("win"), score_reason = reason("score"),
+    win_bundle = prediction$win_bundle, score_bundle = prediction$score_bundle,
+    horizon = horizon, win_family = if (win) family_for("win") else NULL, score_family = if (score) family_for("score") else NULL,
+    model_sha256 = if (verified) hash else NULL, sources = source_context)
+  result
+}
+basketball_context_ui <- function(context, title) {
+  if (!is.list(context) || !length(context) || is.null(names(context))) return(NULL)
+  tags$details(class = "v2-contributions", tags$summary(title),
+    tags$p("Actual inputs supplied to this model, not estimated feature importance or causal effects."),
+    tags$dl(lapply(seq_along(context), function(i) tagList(tags$dt(gsub("_", " ", names(context)[i])),
+      tags$dd(if (is.numeric(context[[i]]) && length(context[[i]]) == 1L && is.finite(context[[i]])) sprintf("%.4f", context[[i]]) else "Unknown")))))
+}
+basketball_contributions_ui <- function(contribution, expected, title) {
+  if (!is.list(contribution) || length(contribution$units) != 1L || !contribution$units %in% c("log_odds", "points") || !is.matrix(contribution$terms) || nrow(contribution$terms) != 1L ||
+      !is.numeric(contribution$terms) || !ncol(contribution$terms) || is.null(colnames(contribution$terms)) ||
+      any(!is.finite(contribution$terms)) || length(expected) != 1L || !is.finite(expected) ||
+      abs(sum(contribution$terms) - expected) > 1e-7 || length(contribution$sum) != 1L ||
+      !is.finite(contribution$sum) || abs(contribution$sum - expected) > 1e-7) return(NULL)
+  values <- contribution$terms[1, ]; ordered <- order(abs(values), decreasing = TRUE)
+  tags$details(class = "v2-contributions", tags$summary(title),
+    tags$p(if (identical(contribution$units, "log_odds")) "Actual fitted contributions on the model’s log-odds scale, not percentage points or causal effects." else
+      "Actual fitted contributions in points, not causal player or team effects."),
+    tags$dl(lapply(ordered, function(i) tagList(tags$dt(gsub("_", " ", names(values)[i])), tags$dd(sprintf("%+.4f", values[i]))))))
+}
+
 score_preview_ui <- function(score, home, away, probability) {
   if (is.null(score)) return(NULL)
   if (!isTRUE(score$available)) return(tags$p(class = "score-unavailable", "Score draft unavailable: ", score$reason))
+  method <- if (is.null(score$family)) score$method else score$family
   disagrees <- is.finite(probability) && (probability - .5) * score$margin < 0
   rounded <- floor(c(score$home_points, score$away_points) + .5)
   tags$div(class = "score-preview",
@@ -86,10 +191,19 @@ score_preview_ui <- function(score, home, away, probability) {
     tags$p(class = "expected-points", home, " ", tags$strong(rounded[1]),
       tags$span(" · ", `aria-hidden` = "true"), away, " ", tags$strong(rounded[2])),
     tags$details(tags$summary("Why these points?"),
-      tags$p("Recent scoring sets the combined scoring estimate. Prior team ratings, recent margins, venue and rest set the gap."),
+      if (is.null(score$research_version)) tags$p("Recent scoring sets the combined scoring estimate. Prior team ratings, recent margins, venue and rest set the gap.") else
+        tags$p(paste(basketball_method_label(method), "·", score$tier, "inputs ·", score$research_version)) ,
       tags$p(sprintf("Combined points: %.1f. Expected margin: %s by %.1f.", score$total,
         if (score$margin >= 0) home else away, abs(score$margin))),
-      tags$p("Two linear regressions estimate averages, including overtime. This is an experimental preview, not an exact-score prediction or a validated score range. Injuries do not change these points."),
+      tags$p(if (is.null(score$research_version)) "Two linear regressions estimate averages, including overtime. This is an experimental preview, not an exact-score prediction or a validated score range. Injuries do not change these points." else
+        paste(basketball_method_label(method), "estimates average final points including overtime. This is a working research V2 preview, not an exact-score prediction or a validated score range.",
+          if (identical(score$tier, "injury")) "Verified timestamped availability inputs are active; conditional proxies are not causal player value." else "Current injury reports do not change this core estimate.")),
+      if (!is.null(score$research_version)) tags$p(score$reason),
+      if (grepl("ridge|ols", if (is.null(method)) "" else method)) tagList(
+        basketball_contributions_ui(score$contributions$total, score$total, "Actual combined-points contributions"),
+        basketball_contributions_ui(score$contributions$margin, score$margin, "Actual margin contributions")),
+      if (!grepl("ridge|ols", if (is.null(method)) "" else method)) tagList(
+        basketball_context_ui(score$context$total, "Combined-points model inputs"), basketball_context_ui(score$context$margin, "Margin model inputs")),
       if (rounded[1] == rounded[2]) tags$p("Rounded averages are level; a completed NBA game cannot finish tied.")),
     if (disagrees) tags$p(class = "score-disagreement", "The score draft and win model favor different teams. They are separate estimates; the displayed win chance is unchanged."))
 }
@@ -154,6 +268,10 @@ factor_sentence <- function(factor, value, home, away) {
     paste(higher, "has", sprintf("%.1f", abs(value)), "more", measure, "than", lower)
 }
 saved_model_label <- function(id) {
+  if (grepl("^basketball-v2", id)) {
+    parts <- strsplit(id, ":", fixed = TRUE)[[1]]
+    return(paste("Research V2", if (length(parts) >= 3) basketball_method_label(parts[3]) else "model", if (length(parts) >= 4) parts[4] else ""))
+  }
   method <- strsplit(as.character(id), ":", fixed = TRUE)[[1]][1]
   labels <- c(home_baseline = "Home-win baseline", bradley_terry = "Bradley–Terry", logistic = "Logistic regression",
     random_forest = "Random forest", xgboost = "Boosted trees", neural_net = "Neural network", ensemble = "Fixed blend")
@@ -257,7 +375,7 @@ ui <- page_fluid(
         tags$div(class = "slate-toolbar", tags$div(class = "section-heading", tags$h2("Today’s games"), uiOutput("date_label")),
           selectInput("schedule_team", "Find a team’s games", choices = c("All teams" = "__all__"))),
         uiOutput("integrity_status"), uiOutput("today_freshness"),
-        tags$p(class = "model-scope-note", "Win chances and scores exclude injuries. Players has reports & experimental replacement scenarios."),
+        tags$p(class = "model-scope-note", "Sleeper reports remain context. Only a labeled late V2 tier can use verified timestamped availability inputs."),
         uiOutput("save_status"), uiOutput("schedule"),
         tags$details(class = "freshness-details", tags$summary("Data freshness & sources"),
           uiOutput("schedule_status"), uiOutput("history_status"), uiOutput("team_identity_status"))),
@@ -289,11 +407,12 @@ ui <- page_fluid(
           tags$p("Today’s information is held fixed, with no assumed intervening games or known future results or injuries. Home and away roles matter. These comparisons are hypothetical and are not saved as forecasts."))),
       nav_panel("Guide", value = "method",
         tags$h2("How it works"),
-        uiOutput("method_integrity_status"), uiOutput("historical_summary"), uiOutput("prospective"),
+        uiOutput("method_integrity_status"), uiOutput("basketball_method"), uiOutput("prospective"),
+        tags$details(tags$summary("Earlier frozen pilot · historical baseline"), uiOutput("historical_summary")),
         uiOutput("score_method"),
-        tags$p("A 60% win chance means an estimate of about 60 wins in 100 comparable games. One game can go either way. Injuries and lineups are not model inputs."),
+        tags$p("A 60% win chance means an estimate of about 60 wins in 100 comparable games. One game can go either way. Confirmed lineups are unknown; only the labeled late V2 tier can use verified timestamped availability proxies."),
         tags$details(tags$summary("Saved forecasts · one first eligible record per game and model"), uiOutput("ledger")),
-        tags$details(tags$summary("Full historical study, metrics & calibration"),
+        tags$details(tags$summary("Earlier frozen pilot · full metrics & calibration"),
         tags$h3("What the model can see"),
         tags$p("Completed regular-season results from strictly earlier game dates in America/New_York; same-day games are excluded. Historical finish timestamps are unavailable, so this replay cannot establish literal midnight as-of availability. Candidate inputs include prior ratings, recent scoring margins, rest and back-to-back differences. The constant home-win baseline uses historical home-win frequency only."),
         tags$p("Injuries, confirmed lineups, player minutes, trades and news are not model inputs. Displayed factors describe context, not causal explanations."),
@@ -323,6 +442,9 @@ server <- function(input, output, session) {
   selected_context_game <- reactiveVal(NULL)
   rotation_result <- reactiveVal(NULL)
   model <- reactiveVal(NULL)
+  basketball_model <- reactiveVal(NULL)
+  basketball_report <- reactiveVal(NULL)
+  basketball_error <- reactiveVal("V2 research artifact not loaded.")
   score_model <- reactiveVal(NULL)
   score_error <- reactiveVal("Score draft has not loaded.")
   integrity_error <- reactiveVal("Frozen experiment integrity has not been checked yet. Forecasts are withheld.")
@@ -341,6 +463,13 @@ server <- function(input, output, session) {
     inference_cache$values <- new.env(parent = emptyenv())
     model(NULL)
     score_model(NULL)
+    basketball_model(NULL); basketball_report(NULL)
+    basketball_error(tryCatch({
+      report <- load_basketball_live_report()
+      if (!isTRUE(report$ready)) stop(report$reason)
+      selected <- if (is.null(report$model)) load_basketball_model() else report$model
+      basketball_model(selected); basketball_report(report$report); NULL
+    }, error = function(e) conditionMessage(e)))
     score_error(tryCatch({ score_model(load_score_model()); NULL }, error = function(e) {
       message("Score draft verification failed: ", conditionMessage(e))
       "The score draft could not be verified. Refresh feeds after its model is updated."
@@ -352,6 +481,11 @@ server <- function(input, output, session) {
     }
     withProgress(message = "Refreshing local basketball data", value = 0, {
     history(tryCatch(live_history(force = force), error = function(e) NULL))
+    if (!is.null(basketball_model()) && !is.null(history())) {
+      preparation <- tryCatch(prepare_basketball_live(history(), force = force), error = function(e) e)
+      if (inherits(preparation, "error")) basketball_error(conditionMessage(preparation)) else
+        if (!isTRUE(preparation$ready)) basketball_error(preparation$reason)
+    }
     incProgress(.25)
     schedule_feed(fetch_feed(load_schedule, current_day(), force = force))
     news_feed(fetch_feed(load_news, force = force))
@@ -513,10 +647,42 @@ server <- function(input, output, session) {
       inference_cache$revision <- data_revision()
       inference_cache$values <- new.env(parent = emptyenv())
     }
+    fixture <- game
+    if (is.null(fixture)) {
+      fixture <- history()[1, , drop = FALSE]
+      fixture$game_id <- paste("hypothetical", home, away, as.character(date), sep = ":")
+      fixture$home_id <- home; fixture$away_id <- away; fixture$game_date <- as.character(date)
+      fixture$season <- as.integer(format(as.Date(date), "%Y")) - as.integer(as.integer(format(as.Date(date), "%m")) < 7)
+      fixture$completed <- FALSE; fixture$home_score <- fixture$away_score <- NA_real_
+      fixture$neutral_site <- FALSE; fixture$season_type <- 2L; fixture$cup_final <- FALSE
+      fixture$tipoff_utc <- NA_character_; fixture$status <- "STATUS_SCHEDULED"; fixture$hypothetical <- TRUE
+    } else fixture$hypothetical <- FALSE
+    horizon <- "hypothetical"
+    if (!is.null(game)) {
+      tip <- as.POSIXct(game$tipoff_utc, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+      horizon <- if (as.numeric(difftime(tip, Sys.time(), units = "mins")) <= 120) "final120" else "early"
+    }
+    live <- if (is.null(basketball_model()) || !is.null(basketball_error())) list(ready = FALSE, reason = basketball_error()) else
+      tryCatch(basketball_live_context(fixture, history()), error = function(e) list(ready = FALSE, reason = conditionMessage(e)))
+    report_time <- if (length(live$report_time) == 1L && !is.na(live$report_time))
+      as.POSIXct(live$report_time, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC") else as.POSIXct(NA, tz = "UTC")
+    timestamp_valid <- !is.null(game) && !is.na(report_time) && report_time <= tip - 120*60 &&
+      report_time <= Sys.time() && as.numeric(difftime(Sys.time(), report_time, units = "hours")) <= 24
+    injury_allowed <- !is.null(game) && identical(horizon, "final120") && isTRUE(live$injury_ready) && timestamp_valid
+    if (isTRUE(live$injury_ready) && !timestamp_valid) {
+      live$injury_ready <- FALSE
+      live$injury_reason <- "The availability timestamp is missing, future-dated, stale or after the fixed report cutoff; core/frozen inputs apply."
+    }
+    if (!is.null(game)) {
+      block <- game_block_reason(game)
+      if (!is.null(block)) return(list(available = FALSE, reason = block))
+    }
     parts <- c(if (is.null(game)) "hypothetical" else "scheduled",
       as.character(home), as.character(away), as.character(date),
       if (!is.null(game)) unlist(lapply(c("game_id", "neutral_site", "tipoff_utc", "completed", "status", "season_type", "cup_final"),
         function(field) as.character(game[[field]])), use.names = FALSE))
+    parts <- c(parts, horizon, basketball_model()$model_sha256, as.character(live$ready),
+      as.character(live$injury_ready), as.character(live$report_time), as.character(live$retrieved_at), live$reason)
     key <- paste0(nchar(parts), ":", parts, collapse = "|")
     if (exists(key, envir = inference_cache$values, inherits = FALSE))
       return(get(key, envir = inference_cache$values, inherits = FALSE))
@@ -531,11 +697,24 @@ server <- function(input, output, session) {
       }
       result <- predict_matchup(model(), context, home, away, date)
       result$coverage <- forecast_coverage(context, home, away, date)
+      result$model_id <- paste(model()$selected_model, unname(tools::md5sum("data/model.rds")), sep = ":")
+      result$win_method <- model()$selected_model; result$win_tier <- "frozen_reference"
       result$score <- if (is.null(score_model())) list(available = FALSE, reason = score_error()) else
         predict_score_matchup(score_model(), context, home, away, date,
           neutral_site = if (is.null(game)) FALSE else game$neutral_site)
       if (isTRUE(result$score$available)) result$score$model_id <- paste0("score:",
         score_model()$selected_model, ":", unname(tools::md5sum("data/score_model.rds")))
+      selected <- if (isTRUE(live$ready) && !is.null(basketball_model())) tryCatch(
+        predict_basketball_v2(basketball_model(), live$features, if (injury_allowed) live$injury_features else NULL),
+        error = function(e) list(win_available = FALSE, score_available = FALSE, win_reason = conditionMessage(e), score_reason = conditionMessage(e))) else
+        list(win_available = FALSE, score_available = FALSE, win_reason = live$reason, score_reason = live$reason)
+      result <- apply_basketball_v2_result(result, selected, basketball_model(), horizon, injury_allowed,
+        source_context = c(live[c("retrieved_at", "source_ids", "report_time", "injury_ready", "injury_reason", "horizon", "pending_games", "failures")],
+          list(features = live$features, injury_features = if (injury_allowed) live$injury_features else NULL)))
+      if (!is.null(game)) {
+        block <- game_block_reason(game)
+        if (!is.null(block)) return(list(available = FALSE, reason = block))
+      }
       if (isTRUE(result$available)) assign(key, result, envir = inference_cache$values)
       result
     }, error = function(e)
@@ -544,10 +723,17 @@ server <- function(input, output, session) {
   estimate_ui <- function(result, home, away, compact = FALSE, explain_chance = !compact,
                           reason_text = result$reason, game = NULL, fallback_badges = TRUE) {
     if (!isTRUE(result$available) || length(result$probability) != 1 || !is.finite(result$probability))
-      return(tagList(team_score_rows(home, away, game = game, fallback_badges = fallback_badges), empty_message("Estimate unavailable", result$reason)))
+      return(tagList(team_score_rows(home, away, game = game, fallback_badges = fallback_badges),
+        empty_message("Win chance unavailable", result$reason),
+        if (isTRUE(result$score$available)) score_preview_ui(result$score, home, away, NA_real_)))
     p <- min(1, max(0, result$probability))
-    drivers <- logistic_drivers(model(), result, game)
-    explanation <- if (!is.null(drivers)) {
+    drivers <- if (isTRUE(result$research$win_active)) NULL else logistic_drivers(model(), result, game)
+    explanation <- if (isTRUE(result$research$win_active)) {
+      tagList(tags$p(paste(basketball_method_label(if (is.null(result$win_family)) result$win_method else result$win_family), "·", result$research$win_tier, "inputs ·", result$research$version)),
+        if (grepl("ridge|ols", if (is.null(result$win_family)) result$win_method else result$win_family)) basketball_contributions_ui(result$win_contributions,
+          stats::qlogis(p), "Actual win-model contributions") else tagList(tags$p("This nonlinear model does not provide a certified per-feature attribution. Input context is not feature importance."),
+            basketball_context_ui(result$win_context, "Win model inputs")))
+    } else if (!is.null(drivers)) {
       order <- order(abs(drivers$contribution), decreasing = TRUE)
       toward <- function(home_side) {
         indices <- order[if (home_side) drivers$contribution[order] > 1e-10 else drivers$contribution[order] < -1e-10]
@@ -577,17 +763,30 @@ server <- function(input, output, session) {
         tags$span(class = paste("probability-side", if (p > .5) "is-favored"), style = paste0("width:", 100*p, "%")),
         tags$span(class = paste("probability-side", if (p < .5) "is-favored"), style = paste0("width:", 100*(1-p), "%"))),
       if (p == .5) tags$p(class = "favorite-label", "Even matchup · 50.0% win chance each"),
+      if (!is.null(result$research)) tags$p(class = "v2-model-status", "Working research V2 · Win: ",
+        if (isTRUE(result$research$win_active)) paste(basketball_method_label(if (is.null(result$win_family)) result$win_method else result$win_family), result$research$win_tier) else "earlier-model fallback",
+        " · Score: ", if (isTRUE(result$research$score_active)) paste(basketball_method_label(if (is.null(result$score$family)) result$score$method else result$score$family), result$research$score_tier) else "earlier-model fallback"),
       score_preview_ui(result$score, home, away, p),
       tags$details(class = "estimate-details", tags$summary("Why this estimate"),
         explanation,
         if (explain_chance) tags$p(class = "chance-meaning", paste0("About ", floor(100*max(p,1-p)+.5),
           " wins in 100 similar games ", if (p == .5) "for either team" else "for the favorite",
           ", if these percentages prove reliable. Any one game can go either way.")),
-        tags$p(class = "estimate-note", "Player reports, lineups and news do not change this estimate."),
+        tags$p(class = "estimate-note", if (identical(result$research$win_tier, "injury"))
+          "Verified, timestamped report proxies are active. They are conditional exposure estimates, not causal player value or confirmed lineups." else
+          "Current player reports and news do not change this core or earlier-model estimate."),
+        if (!is.null(result$research)) tagList(tags$p("Win tier: ", result$research$win_tier, " · ", result$research$win_reason),
+          tags$p("Score tier: ", result$research$score_tier, " · ", result$research$score_reason),
+          tags$p("Win inputs: ", if (isTRUE(result$research$win_active)) gsub("_", " ", result$research$win_bundle) else "earlier frozen inputs",
+            " · Score inputs: ", if (isTRUE(result$research$score_active)) gsub("_", " ", result$research$score_bundle) else "earlier frozen inputs"),
+          if (!is.null(result$research$sources$injury_reason)) tags$p("Availability tier: ", result$research$sources$injury_reason),
+          tags$p("Research version: ", result$research$version, " · Source retrieved: ", time_label(result$research$sources$retrieved_at)),
+          tags$p("Availability report published: ", time_label(result$research$sources$report_time))),
         if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Inputs through ", result$coverage$inputs_through),
         tags$details(class = "input-details", tags$summary("See all inputs"),
         if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Earlier games this season: ",
           home, " ", result$coverage$home_games, " · ", away, " ", result$coverage$away_games),
+        if (isTRUE(result$research$win_active)) tags$p("The earlier-result context below is not a certified attribution or a complete list of V2 model inputs."),
         if (length(factor_rows)) tagList(tags$p(class = "factor-direction", "Factor differences · home − away"), tags$div(class = "factor-list", factor_rows),
           tags$details(class = "factor-definitions", tags$summary("Factor definitions"), tags$dl(lapply(seq_len(nrow(result$factors)), function(i)
             tagList(tags$dt(result$factors$factor[i]), tags$dd(result$factors$description[i],
@@ -642,6 +841,9 @@ server <- function(input, output, session) {
     reasons <- stats::setNames(rep("forecast_unavailable", nrow(games)), as.character(games$game_id))
     model_id <- if (is.null(model())) "unavailable" else paste(model()$selected_model,
       unname(tools::md5sum("data/model.rds")), sep = ":")
+    if (!is.null(basketball_model())) model_id <- paste(basketball_model()$version, "win",
+      basketball_model()$selected$win, "unavailable", basketball_model()$model_sha256, sep = ":")
+    model_ids <- stats::setNames(rep(model_id, nrow(games)), as.character(games$game_id))
     for (i in seq_len(nrow(games))) {
       game <- games[i, , drop = FALSE]
       block <- game_block_reason(game)
@@ -652,20 +854,23 @@ server <- function(input, output, session) {
       }
       result <- infer(game$home_id, game$away_id, game$game_date, game = game)
       if (!isTRUE(result$available)) { reasons[game$game_id] <- result$reason; next }
-      ok <- tryCatch(save_prediction(game, result$probability, model_id,
-        inputs = list(factors = result$factors, neutral_site = game$neutral_site, model_cutoff = model()$cutoff_date,
+      model_ids[game$game_id] <- result$model_id
+      ok <- tryCatch(save_prediction(game, result$probability, result$model_id,
+        inputs = list(factors = result$factors, neutral_site = game$neutral_site,
+          model_cutoff = if (isTRUE(result$research$win_active)) basketball_model()$cutoff_date else model()$cutoff_date,
           coverage_verified = isTRUE(attr(history(), "coverage_verified")),
           coverage_checked_at = attr(history(), "coverage_checked_at"),
           results_snapshot_times = attr(history(), "result_snapshot_times"),
           history_cutoff = result$coverage$inputs_through, season_game_counts = result$coverage,
           recent_retrieved_at = attr(history(), "recent_retrieved_at"),
           recent_feed_error = attr(history(), "recent_feed_error"),
-          experimental_score = result$score)), error = function(e) FALSE)
+          research_v2 = result$research, actual_win_model_id = if (is.null(result$source_model_id)) result$model_id else result$source_model_id, research_deployment_id = result$model_id, experimental_score = result$score)), error = function(e) FALSE)
       if (!isTRUE(ok)) failed <- TRUE
       issued[game$game_id] <- isTRUE(ok)
       reasons[game$game_id] <- if (isTRUE(ok)) "issued" else "ledger_write_failed"
     }
-    tryCatch(record_schedule_coverage(games, model_id, issued, reasons), error = function(error) { failed <<- TRUE })
+    for (i in seq_len(nrow(games))) tryCatch(record_schedule_coverage(games[i, , drop = FALSE],
+      unname(model_ids[games$game_id[i]]), issued[games$game_id[i]], reasons[games$game_id[i]]), error = function(error) { failed <<- TRUE })
     save_failed(failed)
   })
   output$schedule <- renderUI({
@@ -681,7 +886,7 @@ server <- function(input, output, session) {
       game <- games[i, , drop = FALSE]
       if (is.null(blocks[[i]])) infer(game$home_id, game$away_id, game$game_date, game = game) else NULL
     })
-    available <- vapply(results, function(result) isTRUE(result$available), logical(1))
+    available <- vapply(results, function(result) isTRUE(result$available) || isTRUE(result$score$available), logical(1))
     withheld_reason <- function(i) if (!is.null(blocks[[i]])) blocks[[i]] else results[[i]]$reason
     distinct_reasons <- unique(vapply(which(!available), withheld_reason, character(1)))
     shared_reason <- if (length(distinct_reasons) == 1L) distinct_reasons else NULL
@@ -838,12 +1043,58 @@ server <- function(input, output, session) {
       tags$table(class = "table", tags$caption(caption),
         tags$thead(tags$tr(lapply(headings, tags$th, scope = "col"))), tags$tbody(rows)))
   }
+  output$basketball_method <- renderUI({
+    report <- basketball_report()
+    if (is.null(report) || is.null(basketball_model())) return(empty_message("Working research V2 unavailable",
+      paste("Earlier verified models remain the fallback.", basketball_error())))
+    number <- function(x, digits = 3) if (length(x) == 1L && is.finite(x)) formatC(x, digits = digits, format = "f") else "Unavailable"
+    primary <- function(summary, target) if (target == "win") summary$log_loss else summary$team_mae
+    entries <- report$summaries
+    rows <- lapply(entries, function(entry) {
+      target <- entry$target
+      tags$tr(tags$td(if (entry$split == "assessment") "2025–26 retrospective assessment" else "2024–25 development"),
+        tags$td(if (target == "win") "Win chance" else "Expected points"), tags$td(gsub("_", " ", entry$model)),
+        tags$td(entry$observed), tags$td(entry$issued), tags$td(entry$withheld),
+        tags$td(number(primary(entry$own, target))), tags$td(entry$common_reference_n),
+        tags$td(number(primary(entry$common_candidate, target))), tags$td(number(primary(entry$common_frozen, target))),
+        tags$td(entry$all_observed_fallback_pipeline$n), tags$td(number(primary(entry$all_observed_fallback_pipeline, target))),
+        tags$td(paste(number(entry$paired_common_reference$mean), "[", number(entry$paired_common_reference$lower), ",", number(entry$paired_common_reference$upper), "]")))
+    })
+    cal_key <- paste("assessment", "win", if (isTRUE(report$injury$win$promoted)) "injury_addon" else report$selected$win, sep = ":")
+    selected_summary <- entries[[cal_key]]
+    calibration <- selected_summary$own$calibration
+    if (!is.null(calibration) && !is.data.frame(calibration)) calibration <- dplyr::bind_rows(calibration)
+    tagList(tags$h3("Basketball V2 · working research"),
+      tags$p(paste("Win model:", basketball_method_label(report$selected$win), "· Score model:", basketball_method_label(report$selected$score))),
+      if (isTRUE(report$injury$win$promoted) || isTRUE(report$injury$score$promoted)) tags$p("Late verified-report method — win: ",
+        if (isTRUE(report$injury$win$promoted)) basketball_method_label(report$injury$win$family) else "not promoted", " · score: ",
+        if (isTRUE(report$injury$score$promoted)) basketball_method_label(report$injury$score$family) else "not promoted"),
+      tags$p("All historical seasons were previously examined. The 2025–26 post-selection assessment is retrospective, not a fresh untouched test or evidence of future accuracy. Win and score targets were selected separately on development games."),
+      tags$p(paste("Version:", report$version, "· Refitted through", report$cutoff_date, "· Report generated", time_label(report$generated_at))),
+      tags$p(paste("Timestamped availability tier promoted — win:", if (isTRUE(report$injury$win$promoted)) "yes" else "no", "· score:", if (isTRUE(report$injury$score$promoted)) "yes" else "no",
+        ". Live use requires verified reports in the final 120 minutes before tipoff; otherwise core or earlier models apply. Daily Sleeper publication times are never substituted.")),
+      tags$details(tags$summary("V2 comparisons, coverage & calibration"),
+        tags$p("Primary error is log loss for win chance and mean absolute point error per team for scores; lower is better. Own-coverage errors use different fixture sets and must not rank candidates. Matched columns compare the same fixtures. The fallback column includes the earlier model when a candidate was unavailable."),
+        report_table("V2 retrospective metrics and issued/withheld coverage", c("Period", "Target", "Candidate", "Observed", "Issued", "Withheld", "Own error", "Matched games", "Matched error", "Matched frozen error", "Fallback issued", "Fallback-pipeline error", "Matched change vs frozen [95% range]"), rows),
+        tags$p(paste("Source coverage:", report$sources$team_games, "team-box games and", report$sources$player_games, "player-box games out of", report$sources$requested, "indexed fixtures.")),
+        tags$h4("Selected win tier · assessment calibration"),
+        tags$p(paste("Available fixtures:", selected_summary$own$n, "· Calibration intercept:", number(selected_summary$own$calibration_intercept),
+          "· slope:", number(selected_summary$own$calibration_slope))),
+        if (is.data.frame(calibration)) report_table("Observed win rates on the selected tier’s available assessment fixtures", c("Probability bin", "Games", "Mean prediction", "Observed wins", "95% observed-rate interval"),
+          lapply(seq_len(nrow(calibration)), function(i) {
+            r <- calibration[i, ]
+            percentage <- function(x) if (length(x) == 1L && is.finite(x)) sprintf("%.1f%%", 100*x) else "Unknown"
+            tags$tr(tags$td(paste(percentage(r$lower), "to", percentage(r$upper))), tags$td(r$n), tags$td(percentage(r$mean_probability)),
+              tags$td(percentage(r$observed_rate)), tags$td(paste(percentage(r$wilson_lower), "to", percentage(r$wilson_upper))))
+          })),
+        tags$p("Sparse-bin Wilson intervals use an independence approximation and do not measure uncertainty in one game. Repeated teams and dates can violate independence. Paired model comparisons use fixed seven-day calendar blocks; no model was reselected using assessment errors.")))
+  })
   output$score_method <- renderUI({
     if (is.null(score_model())) return(empty_message("Score draft unavailable", score_error()))
     report <- read_local("data/score_benchmark.json", function(path) jsonlite::read_json(path, simplifyVector = TRUE))
     if (is.null(report)) return(NULL)
     metrics <- report$metrics
-    tags$details(class = "score-study", tags$summary("Expected scores · separate experimental study"),
+    tags$details(class = "score-study", tags$summary("Earlier score baseline · separate experimental study"),
       tags$p("Selected method: two ordinary least-squares linear regressions, one for combined points and one for home-minus-away margin. Team points are (total + margin)/2 and (total − margin)/2."),
       tags$p("All ten fixed candidates used the same 1,152 eligible 2024–25 development games; 78 early-season fixtures lacked enough history. OLS had the lowest average point error and was the simplest competitive fitted method."),
       report_table("Exploratory score comparison · lower point error is better", c("Method", "Average error per team, points"),

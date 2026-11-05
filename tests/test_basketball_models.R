@@ -80,6 +80,24 @@ frozen <- model; frozen$selected <- list(win = "frozen_reference", score = "froz
 stopifnot(!predict_basketball_v2(frozen, row)$available,
   grepl("explicit original-model fallback", predict_basketball_v2(frozen, row)$win_reason))
 cat("PASS: inference cutoff, scope, missingness and explicit frozen fallback\n")
+injured <- x; injured$injury_eligible <- TRUE
+for (k in seq_along(basketball_injury_margin_names)) {
+  injured[[basketball_injury_margin_names[k]]] <- sin(seq_len(n) / k) / 10
+  injured[[basketball_injury_total_names[k]]] <- cos(seq_len(n) / k) / 10
+}
+addon <- fit_basketball_v2(injured, "win", "ridge_legacy", basketball_v2_spec("ridge_legacy", injury = TRUE))
+injury_row <- injured[1, c("game_id", "injury_eligible", basketball_injury_margin_names, basketball_injury_total_names)]
+only_addon <- frozen; only_addon$injury_fits <- list(win = addon)
+p <- predict_basketball_v2(only_addon, row, injury_row)
+stopifnot(p$win_available, p$win_tier == "injury", p$win_model == "ridge_legacy_injury_addon", !p$score_available)
+missing_injury <- injury_row; missing_injury[[basketball_injury_margin_names[1]]] <- NA_real_
+stopifnot(!predict_basketball_v2(only_addon, row, missing_injury)$win_available)
+core_addon <- model; core_addon$injury_fits <- list(win = addon)
+stopifnot(predict_basketball_v2(core_addon, row, missing_injury)$win_tier == "core")
+wrong_event <- injury_row; wrong_event$game_id <- "another-event"
+stopifnot(!predict_basketball_v2(only_addon, row, wrong_event)$win_available)
+cat("PASS: injury event identity, actual active-model labels and explicit core/frozen fallbacks\n")
+
 
 # Selection uses identical observed games and cannot consume the assessment.
 ids <- paste0("selection-", seq_len(600L)); dates <- as.Date("2024-10-22") + rep(0:149, each = 4)

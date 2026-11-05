@@ -231,3 +231,9 @@ input { caret-color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
 @media (prefers-contrast: more) { :root { --muted: #263d55; --line: #526174; } }
+
+.v2-model-status { font-size: .8rem; color: var(--muted); margin: .35rem 0; }
+.v2-contributions { font-size: .85rem; }
+.v2-contributions dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; }
+.v2-contributions dt, .v2-contributions dd { margin: 0; }
+.v2-contributions dd { font-variant-numeric: tabular-nums; }
