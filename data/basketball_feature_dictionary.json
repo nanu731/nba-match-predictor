@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "feature_version": "basketball-features-v1-draft",
+  "status": "Feature rules fixed before fitting; Brain must record the experiment design before any model fit.",
+  "source_md5": "7b309169198091a166283055c2c20617",
+  "api": {
+    "build": "build_basketball_features(games, team_boxes, player_boxes, initial_state=NULL) -> fixture rows with all six legacy columns plus new features and eligibility flags. With initial_state, returns only supplied dates after its cutoff; accepts full-index or delta-only input.",
+    "matchup": "basketball_matchup_features(games, team_boxes, player_boxes, fixture) -> one row; fixture has indexed identity/date/season/venue metadata; completed and scores are discarded",
+    "legacy": "The builder sources unchanged R/model.R and R/score_model.R and merges unchanged build_score_features results by game_id. It does not reimplement legacy math. Unknown venue flags and invalid supported prior results withhold legacy eligibility rather than defaulting to home court.",
+    "vectors": "basketball_feature_bundles supplies incremental margin and total vectors; concatenate in declared order. basketball_margin_feature_names and basketball_total_feature_names are the full cumulative vectors.",
+    "optional_schedule": "basketball_optional_schedule_features: venue_transitions_7d_diff for margin, venue_transitions_7d_mean for totals; venue_history_eligible. Not appended to the four active vectors unless Brain explicitly freezes its inclusion before fitting.",
+    "performance": "Cache checkpoint and date profiles by feature-source and data revision. Batch scheduled fixtures. Resume only new completed dates, then reuse exact-date profiles for custom matchups; cache invalidation belongs to the caller.",
+    "checkpoint": "attr(features,\"state\"): kind=basketball_checkpoint_v1, cutoff_date, index, past_observations with pregame opponent adjustments. Resumption preserves earlier indexed seasons and processes dates strictly after cutoff. Pending/incomplete indexed dates do not advance the checkpoint. Reject changed earlier indexed results; caller MUST invalidate source/input corrections by cache hashes, including box/player/venue revisions.",
+    "date_state": "attr(features,\"basketball_state\"): kind=basketball_date_v1, as_of_date, earlier-only past_games, team profiles, player_profiles, empty_observations schema. basketball_matchup_from_state(state,fixture) uses the same assembly math without basketball-history replay and refuses a different date or unknown team. Legacy result-feature replay is retained unchanged.",
+    "measured_performance": {
+      "partial_pre_checkpoint_full_replay": "3690 fixtures with 914 boxed games: 246.695 elapsed seconds, 84.292 CPU seconds. Measured before checkpoint optimization; not complete-data coverage.",
+      "final_100_fixture_snapshot": "Cold 19.454 seconds; 20 same-date cached calls 4.447 seconds total, 0.22235 mean; incremental next-date call 1.397 seconds. Shared execution environment; no full-history warm timing claimed."
+    }
+  },
+  "required_schemas": {
+    "games": [
+      "game_id",
+      "game_date",
+      "season",
+      "home_id",
+      "away_id",
+      "home_score",
+      "away_score",
+      "completed",
+      "season_type",
+      "cup_final"
+    ],
+    "games_venue": "Known neutral_site required for supported target. Historical venue_id may be enriched only from two source team rows agreeing on arena ID and matching indexed game/date/season/opponents. Static metadata reconciliation is independent of target statistical counts. Conflicting supplied/source arena IDs become unknown. Future target venue comes from supplied schedule/fixture; no destination inference.",
+    "team_boxes": [
+      "game_id",
+      "game_date",
+      "season",
+      "team_id",
+      "opponent_id",
+      "period",
+      "points",
+      "opponent_points",
+      "fgm",
+      "fga",
+      "fg3m",
+      "fg3a",
+      "ftm",
+      "fta",
+      "oreb",
+      "dreb",
+      "turnovers"
+    ],
+    "player_boxes": [
+      "game_id",
+      "team_id",
+      "player_id",
+      "minutes_raw",
+      "did_not_play",
+      "fga",
+      "fta",
+      "turnovers",
+      "assists"
+    ]
+  },
+  "cutoff": {
+    "date": "completed regular-season, verified non-Cup-championship games on strictly earlier America/New_York game dates only",
+    "timing_limit": "Prior dates are retrospective result replays, not proof that a corrected box was published before midnight.",
+    "same_day": "All fixtures on a date read the same prior-date state; every result from that date is applied afterward.",
+    "target_exclusions": "Never read target-game counts, minutes, player appearances, starters, DNP status, injury status or final outcomes to construct its features."
+  },
+  "accounting": {
+    "possessions": "Estimated team possessions = 0.5 * [(own FGA + 0.44*own FTA - own OREB + own total TOV) + (opponent FGA + 0.44*opponent FTA - opponent OREB + opponent total TOV)]. Both team perspectives share the estimate.",
+    "limitation": "0.44 is a fixed box-score convention, not a fitted season constant or exact possession count; no play-by-play, team-rebound or garbage-time correction is claimed.",
+    "minutes": "elapsed game minutes = 48 + 5*(period-4); 4 through 12 completed periods supported; efficiency includes all recorded overtime points and possessions.",
+    "rates": {
+      "ortg": "100 * summed points / summed estimated possessions",
+      "drtg": "100 * summed opponent points / summed estimated possessions",
+      "pace48": "48 * summed estimated possessions / summed elapsed game minutes",
+      "efg": "(summed FGM + 0.5 * summed 3PM) / summed FGA",
+      "tov_rate": "summed total team turnovers / summed estimated possessions",
+      "oreb_rate": "summed own OREB / (summed own OREB + summed opponent DREB)",
+      "fta_rate": "summed FTA / summed FGA; attempts convention, not FTM/FGA",
+      "allow_efg": "(summed opponent FGM + 0.5 * summed opponent 3PM) / summed opponent FGA",
+      "force_tov_rate": "summed opponent total turnovers / summed estimated possessions",
+      "allow_oreb_rate": "summed opponent OREB / (summed opponent OREB + summed own DREB)",
+      "allow_fta_rate": "summed opponent FTA / summed opponent FGA",
+      "three_rate": "summed own 3PA / summed own FGA",
+      "allow_three_accuracy": "summed opponent 3PM / summed opponent 3PA; not a tracking-based contest measure"
+    },
+    "aggregation": "Sum counts and opportunities first, then divide. Raw recent rates are supplied as home_raw_* and away_raw_* for audit, not duplicated in model bundles."
+  },
+  "windows_and_priors": {
+    "current": "Previous up to 10 actual current-season games per team; at least 5 required for fixture eligibility. A missing/invalid paired box anywhere in that actual window withholds the team block; do not compress to 10 valid boxes.",
+    "reset": "Current-season windows and player continuity reset each season. home_current_n/away_current_n report all earlier current-season games, not only capped window length.",
+    "league": "League prior count means use only validated paired team boxes on earlier dates, across all earlier available seasons; no final-season future constants.",
+    "previous_season": "If all indexed previous-season team games have valid boxes and there are at least 5, prior mean counts = 0.5*previous-season team mean counts + 0.5*earlier league mean counts. Otherwise use earlier league only, with explicit *_prior_source reason.",
+    "shrinkage": "Smoothed counts = sum(current actual last-up-to-10 game counts) + 5*prior mean counts. Compute all rates after pooling counts/opportunities. The five pseudo-games are fixed project rules, not fitted parameters.",
+    "no_prior": "No earlier league prior means unavailable; do not insert a fabricated league rate or zero. Before five current games, priors may be shown but predictions using the block remain ineligible."
+  },
+  "opponent_adjustment": {
+    "opponent_prior": "Before each past game, reconstruct opponent raw offensive/defensive rates using the same earlier-only count pooling and previous-season/league priors. Unknown opponent state remains unavailable.",
+    "offense": "past adjusted points = actual past points + estimated possessions*(earlier league ORTG - opponent pregame DRTG)/100",
+    "defense": "past adjusted opponent points = actual past opponent points + estimated possessions*(earlier league ORTG - opponent pregame ORTG)/100",
+    "target": "Sum these already-frozen past adjusted numerators across the current window, add five prior mean raw points/opponent-points pseudo-games, and divide by pooled estimated possessions times 100. Prior numerators are an explicitly raw shrinkage reference, not missing actual adjustments replaced with zero.",
+    "missing": "Require all actual recent window games to have valid earlier-only opponent adjustments. Earliest first-season games lack a league reference and can delay the fundamentals tier beyond the five-game minimum.",
+    "interpretation": "Transparent opponent-strength centering, not fitted schedule-adjusted efficiency or a claim of causal opponent effects."
+  },
+  "schedule": {
+    "rest_days": "Days since last earlier completed regular-season game, capped at 7; no earlier game means NA, never invented seven-day rest.",
+    "games_4d": "Number of earlier games on dates target_date-4 through target_date-1, both endpoints included. This is the prior four dates; target date is excluded.",
+    "road_games_7d": "Number of earlier games on dates target_date-7 through target_date-1 where team is designated away and neutral_site=FALSE, both endpoints included. Known neutral games do not count as road; unknown past neutral flags make this feature NA.",
+    "venue_distance_miles": "Optional great-circle separation, Earth radius 3958.7613 miles, from last observed game venue to observed target venue when last game was at most 7 days earlier and both venue IDs/coordinates are supplied. A venue gap or unknown neutral destination remains NA.",
+    "limitation": "Road designation counts are not travel miles. Venue separation is not an itinerary, flight distance, off-day whereabouts, jet lag or verified actual travel. This optional feature is outside the four bundles.",
+    "venue_transitions_7d": "Count changes between consecutive observed venue_id values among prior games dated target_date-7 through target_date-1, both endpoints included. No target venue is needed. Any unknown venue in this window makes the measure NA rather than compressing history. With zero/one fully observed game there are zero observed transitions. This is venue movement, not actual travel.",
+    "venue_changed": "Optional indicator that the last observed game venue differs from supplied target venue_id, only when previous game is within seven days. Unknown target or previous venue stays NA. Neutral targets have no presumed destination.",
+    "active_travel_proxy": "road_games_7d is the active schedule/location-load proxy; it counts away-designated nonneutral games, not actual travel or miles. Optional observed venue transitions remain context outside the four active vectors; coordinate absence does not block fundamentals."
+  },
+  "player_history": {
+    "eligibility": "Full reconciled prior player rows required for EVERY actual recent current-season game; at least five current games via the team gate. At least 5 positive-minute players, minute sum within max(3,0.6*active_count) of 5*elapsed minutes, attempts reconcile to team FGA/FTA, summed player TOV cannot exceed team total. Participating-player attempt/turnover/assist counts must be finite, nonnegative integers; missing rows or columns are never filled with zeros.",
+    "minute_shares": "Within each prior game, positive observed raw minutes divided by its team raw-minute sum; this removes rounded-minute and overtime scale differences, not playing-time uncertainty.",
+    "continuity": "Mean over consecutive observed prior games of sum over union of players min(previous minute share,current minute share), equivalently 1-0.5*L1 distance. A player absent from a fully reconciled PRIOR appearance table has observed zero share; a missing game/table does not.",
+    "usage_hhi": "Aggregate prior per-player FGA+0.44*FTA+TOV first; compute sum of squared shares over that aggregate. This is a box-score opportunity/concentration proxy, not official on-court USG%.",
+    "assist_hhi": "Aggregate prior per-player assists first; sum squared player shares. Zero total assists means unknown concentration and withholds player block.",
+    "assists_per100": "100*summed participating-player assists / summed estimated team possessions over the same earlier window; a passing/creation proxy, not potential assists or causal creation value.",
+    "limitation": "No target roster, starters, minutes, DNP, availability, player impact ratings, or replacement forecast. Past roles and trades can change; observed minutes are empirical priors, never confirmed future lineups."
+  },
+  "interactions": {
+    "style_three": "home cross = home three_rate * away allow_three_accuracy; away cross = away three_rate * home allow_three_accuracy",
+    "style_rebound": "home cross = home oreb_rate * away allow_oreb_rate; away cross = away oreb_rate * home allow_oreb_rate",
+    "style_turnover": "home cross = away tov_rate * home force_tov_rate; away cross = home tov_rate * away force_tov_rate; orientation makes larger home cross mean more opponent turnovers forced",
+    "transform": "For each pair emit cross_home-cross_away as *_diff and (cross_home+cross_away)/2 as *_mean. These are three prespecified hypotheses, not learned player-versus-player matches or evidence of forecast gains."
+  },
+  "symmetry": {
+    "margin": "Each *_diff is home minus away and negates under a team-perspective swap; turnover style is oriented as home advantage before differencing.",
+    "total": "Each *_mean is a symmetric average and remains unchanged under team swap.",
+    "venue": "basketball_venue=1 for known ordinary home court, 0 for known neutral court, NA for unknown. A reversed venue PERSPECTIVE has negative sign; swapping which team hosts is a different physical fixture."
+  },
+  "bundles_incremental": {
+    "legacy": {
+      "margin": [
+        "home_advantage",
+        "rating_diff",
+        "margin_diff",
+        "rest_diff",
+        "b2b_diff"
+      ],
+      "total": "scoring_environment"
+    },
+    "fundamentals": {
+      "margin": [
+        "adjusted_ortg_diff",
+        "adjusted_drtg_diff",
+        "pace48_diff",
+        "efg_diff",
+        "tov_rate_diff",
+        "oreb_rate_diff",
+        "fta_rate_diff",
+        "allow_efg_diff",
+        "force_tov_rate_diff",
+        "allow_oreb_rate_diff",
+        "allow_fta_rate_diff",
+        "three_rate_diff",
+        "allow_three_accuracy_diff",
+        "games_4d_diff",
+        "road_games_7d_diff"
+      ],
+      "total": [
+        "adjusted_ortg_mean",
+        "adjusted_drtg_mean",
+        "pace48_mean",
+        "efg_mean",
+        "tov_rate_mean",
+        "oreb_rate_mean",
+        "fta_rate_mean",
+        "allow_efg_mean",
+        "force_tov_rate_mean",
+        "allow_oreb_rate_mean",
+        "allow_fta_rate_mean",
+        "three_rate_mean",
+        "allow_three_accuracy_mean",
+        "rest_days_mean",
+        "games_4d_mean",
+        "road_games_7d_mean"
+      ]
+    },
+    "player_history": {
+      "margin": [
+        "continuity_diff",
+        "usage_hhi_diff",
+        "assist_hhi_diff",
+        "assists_per100_diff"
+      ],
+      "total": [
+        "continuity_mean",
+        "usage_hhi_mean",
+        "assist_hhi_mean",
+        "assists_per100_mean"
+      ]
+    },
+    "style": {
+      "margin": [
+        "style_three_diff",
+        "style_rebound_diff",
+        "style_turnover_diff"
+      ],
+      "total": [
+        "style_three_mean",
+        "style_rebound_mean",
+        "style_turnover_mean"
+      ]
+    }
+  },
+  "full_cumulative_margin_vector": [
+    "home_advantage",
+    "rating_diff",
+    "margin_diff",
+    "rest_diff",
+    "b2b_diff",
+    "adjusted_ortg_diff",
+    "adjusted_drtg_diff",
+    "pace48_diff",
+    "efg_diff",
+    "tov_rate_diff",
+    "oreb_rate_diff",
+    "fta_rate_diff",
+    "allow_efg_diff",
+    "force_tov_rate_diff",
+    "allow_oreb_rate_diff",
+    "allow_fta_rate_diff",
+    "three_rate_diff",
+    "allow_three_accuracy_diff",
+    "games_4d_diff",
+    "road_games_7d_diff",
+    "continuity_diff",
+    "usage_hhi_diff",
+    "assist_hhi_diff",
+    "assists_per100_diff",
+    "style_three_diff",
+    "style_rebound_diff",
+    "style_turnover_diff"
+  ],
+  "full_cumulative_total_vector": [
+    "scoring_environment",
+    "adjusted_ortg_mean",
+    "adjusted_drtg_mean",
+    "pace48_mean",
+    "efg_mean",
+    "tov_rate_mean",
+    "oreb_rate_mean",
+    "fta_rate_mean",
+    "allow_efg_mean",
+    "force_tov_rate_mean",
+    "allow_oreb_rate_mean",
+    "allow_fta_rate_mean",
+    "three_rate_mean",
+    "allow_three_accuracy_mean",
+    "rest_days_mean",
+    "games_4d_mean",
+    "road_games_7d_mean",
+    "continuity_mean",
+    "usage_hhi_mean",
+    "assist_hhi_mean",
+    "assists_per100_mean",
+    "style_three_mean",
+    "style_rebound_mean",
+    "style_turnover_mean"
+  ],
+  "eligibility_columns": {
+    "legacy_win_eligible": "Known supported target + >=5 earlier games per team + valid supplied earlier result scores; no basketball-box/player requirement. Feature/history prerequisite only; caller still enforces model date cutoffs and live coverage.",
+    "legacy_total_eligible": "Known supported target + >=5 earlier CURRENT-season games per team + valid supplied earlier result scores. Legacy scoring inputs are generated by unchanged legacy engine.",
+    "team_eligible": ">=5 earlier current-season games, complete actual recent paired boxes, finite count-pooled raw rates and prior, known supported target venue/regular-season/non-Cup flags.",
+    "fundamentals_eligible": "team_eligible plus complete earlier-only opponent adjustments and finite fundamentals/schedule vector.",
+    "player_eligible": "team_eligible plus complete finite lagged player measures; does not independently require opponent-adjusted fundamentals.",
+    "player_history_eligible": "fundamentals_eligible AND player_eligible; basketball_eligible is an alias.",
+    "style_eligible": "player_history_eligible plus finite style terms; cumulative declared tier.",
+    "travel_eligible": "Known supported target and observed finite venue separation for both teams; independent optional block, never a requirement for the four declared bundles.",
+    "venue_history_eligible": "Known supported target plus finite prior-seven-date observed venue-transition counts for both teams; independent optional schedule block; missing IDs do not block fundamentals.",
+    "venue_change_eligible": "Known supported target plus previous/target observed venue IDs for both teams within seven days; separate from distance availability."
+  },
+  "comparison_policy": "Brain freezes design before fitting; common eligible intersection for candidate comparisons, plus each bundle own issued/withheld coverage and honest unchanged-legacy fallback coverage. Selected live model requires only its actual bundle. No generic NA-to-zero handling.",
+  "optional_injury_tier": {
+    "status": "Not implemented here; separately owned R/basketball_injury_features.R. Source/time/identity audit and separate frozen availability design required.",
+    "policy": "Separate coverage tier and core fallback only after Brain freezes the availability design. A verified historical report at/before a declared pretipoff cutoff may later support lagged missing-minute/usage/creation-load and replacement-role hypotheses; these are proxies, not causal player impact.",
+    "prohibited": "Current Sleeper data, target actual minutes/DNP, absent report rows treated as healthy, unverified time zones or invented player-ID crosswalks."
+  },
+  "sources": {
+    "nba_glossary": "https://www.nba.com/stats/help/glossary",
+    "four_factor_accounting": "https://arxiv.org/html/2305.13032v2",
+    "style_hypothesis_motivation": "https://dash.harvard.edu/entities/publication/0075cd04-4c76-4193-9b8f-5a3437bd1741",
+    "project_context": "BASKETBALL_RESEARCH.md; chosen windows, shrinkage weights, opponent centering, schedule/player proxies and three interactions are fixed project hypotheses, not coefficients or validated gains from these publications."
+  },
+  "limitations": [
+    "Estimated possessions and retrospective boxes are not exact play-by-play or archived as-of forecasts.",
+    "No injuries, tracking, shot quality, garbage-time adjustment, actual travel, confirmed lineups or causal player impact.",
+    "Priors and four-factor/style measures are correlated; do not add redundant net rating to offense plus defense or treat them as independent causal effects.",
+    "The previously inspected final season cannot become an untouched confirmatory test for this upgrade. No models were fitted in this workstream."
+  ],
+  "optional_schedule_vector": {
+    "margin": "venue_transitions_7d_diff",
+    "total": "venue_transitions_7d_mean",
+    "eligibility": "venue_history_eligible"
+  },
+  "checkpoint_limitations": [
+    "Checkpoint reuse is conditional on unchanged earlier game/box/player/source inputs, enforced by caller cache hashes; old indexed result corrections are additionally rejected inside the module.",
+    "Same-date profile state is predate: target results never enter it. A checkpoint is postdate for completed slates; these two objects are intentionally distinct.",
+    "Pending fixture rows have result scores discarded. Corrected old box/player statistics require invalidation, not incremental continuation."
+  ],
+  "verification": {
+    "test_file": "tests/test_basketball_features.R",
+    "test_groups": 15,
+    "fitted_models": 0,
+    "frozen_artifacts_changed": false
+  },
+  "engineering_cleanup": "Before fitting, remove rest_days_diff only from the active signed fundamentals vector: on eligible fixtures it equals 7*legacy rest_diff. Keep raw rest_days_diff context and total rest_days_mean. No other correlated features or numerical rules changed.",
+  "boundary_cleanup": "Before fitting, correct schedule boundaries to the recorded prior-four/prior-seven-day protocol: dates exactly four and seven days earlier are included, dates five/eight days earlier are outside the respective windows. Same-day games remain excluded."
+}
