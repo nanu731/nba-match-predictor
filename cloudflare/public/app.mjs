@@ -153,10 +153,30 @@ function setupTeams() {
     if(choices.some(row=>row.team_id===old)) $(id).value=old;else if(choices[defaultIndex]) $(id).value=choices[defaultIndex].team_id;
     $(id).disabled=!choices.length;
   }
-  $('compare-form').querySelector('button').disabled=!choices.length;
+  $('compare-form').querySelector('[type="submit"]').disabled=!choices.length;
 }
 function invalidateComparison() {comparisonVersion++;$('custom-result').innerHTML=empty('Choose a matchup','Select two teams and a date, then compare.');}
-for(const id of ['home','away','matchup-date']) $(id).addEventListener('change',invalidateComparison);
+function updateRestControls(rest=null) {
+  for(const side of ['home','away']) {
+    $(`${side}-rest-team`).textContent=team($(side).value)?.team??`${side==='home'?'Home':'Away'} team`;
+    const selected=$(`${side}-rest`).value,info=rest?.[side];
+    $(`${side}-rest-status`).textContent=selected?`Back-to-back: ${selected==='1'?'Yes (1)':'No (0)'}`:
+      info?`${info.known?`${info.recorded_days===7?'7+':info.recorded_days} ${info.recorded_days===1?'day':'days'} from game history`:'Last game unknown; 7-day fallback'} · Back-to-back: ${info.back_to_back?'Yes (1)':'No (0)'}`:'Back-to-back: from game history';
+  }
+}
+function clearRestAssumptions() {for(const side of ['home','away']) $(`${side}-rest`).value='';updateRestControls();}
+for(const id of ['home','away','matchup-date']) $(id).addEventListener('change',()=>{clearRestAssumptions();invalidateComparison();});
+for(const side of ['home','away']) $(`${side}-rest`).addEventListener('change',()=>{updateRestControls();invalidateComparison();});
+$('reset-rest').addEventListener('click',()=>{clearRestAssumptions();invalidateComparison();$('compare-form').requestSubmit();});
+function restComparison(result,row) {
+  if(!result.custom_rest) return '<p class="scenario-label">Using game history</p>';
+  const base=result.baseline,scenario=result.prediction;
+  const delta=(value,unit)=>Math.abs(value)<1e-10?'unchanged from game history':Math.abs(value)<.005?`less than 0.01 ${unit} ${value>0?'higher':'lower'} than game history`:`${Math.abs(value).toFixed(2)} ${unit} ${value>0?'higher':'lower'} than game history`;
+  const assumptions=['home','away'].map(side=>`${escape(side==='home'?row.home_team:row.away_team)}: ${result.rest[side].days===7?'7+':result.rest[side].days} ${result.rest[side].days===1?'day':'days'}${result.rest[side].overridden?' (your choice)':result.rest[side].known?' (game history)':' (unknown; 7-day fallback)'}`).join(' · ');
+  const chance=base.available?`${escape(row.home_team)} ${(100*base.probability).toFixed(1)}% · ${escape(row.away_team)} ${(100*(1-base.probability)).toFixed(1)}%`:'Win chance unavailable';
+  const score=base.score.available?`${escape(row.away_team)} ${Math.round(base.score.away_points)} – ${escape(row.home_team)} ${Math.round(base.score.home_points)}`:'Projected score unavailable';
+  return `<div class="rest-baseline"><h4>Game-history estimate</h4><p>${chance}</p><p>${score}</p></div><p class="scenario-label">With your rest assumptions</p><p class="feed-status">${assumptions}</p>${base.available&&scenario.available?`<p class="feed-status">Home win chance: ${delta((scenario.probability-base.probability)*100,'percentage points')}.</p>`:''}${base.score.available&&scenario.score.available?`<p class="feed-status">Home scoring margin: ${delta(scenario.score.margin-base.score.margin,'points')}.</p>`:''}`;
+}
 $('schedule-team').addEventListener('change',renderToday);
 $('availability-team').addEventListener('change',()=>{showReports=false;renderPlayers();});
 async function json(url) {
@@ -167,10 +187,13 @@ $('compare-form').addEventListener('submit',async event=>{
   event.preventDefault();const version=++comparisonVersion,home=$('home').value,away=$('away').value,date=$('matchup-date').value;
   $('custom-result').innerHTML='<p class="loading-status" role="status">Calculating matchup…</p>';
   try {
-    const result=await json(`/api/compare?${new URLSearchParams({home,away,date})}`);
+    const params=new URLSearchParams({home,away,date});
+    for(const side of ['home','away']) if($(`${side}-rest`).value) params.set(`${side}_rest`,$(`${side}-rest`).value);
+    const result=await json(`/api/compare?${params}`);
     if(version!==comparisonVersion) return;
+    updateRestControls(result.rest);
     const row={home_id:home,away_id:away,home_team:team(home)?.team??'Home team',away_team:team(away)?.team??'Away team'};
-    $('custom-result').innerHTML=`<section class="comparison-scorecard" aria-label="Hypothetical matchup result"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${estimate(result.prediction,row)}</section>`;
+    $('custom-result').innerHTML=`<section class="comparison-scorecard" aria-label="Hypothetical matchup result"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
   } catch(error) {if(version===comparisonVersion) $('custom-result').innerHTML=empty('Comparison unavailable',error.message);}
 });
 async function load({full=false}={}) {
@@ -182,14 +205,14 @@ async function load({full=false}={}) {
     if(slate&&slate.inputs_updated_at!==results[0].value.inputs_updated_at) invalidateComparison();
     slate=results[0].value;clockSkew=Date.parse(slate.server_time)-Date.now();
     const input=$('matchup-date'),end=new Date(Date.parse(`${slate.date}T12:00:00Z`)+7*86400000).toISOString().slice(0,10);
-    if(input.min!==slate.date) {input.min=slate.date;input.max=end;input.value=slate.date;invalidateComparison();}
+    if(input.min!==slate.date) {input.min=slate.date;input.max=end;input.value=slate.date;clearRestAssumptions();invalidateComparison();}
     $('date-help').textContent=`Allowed: ${formatDate(`${slate.date}T12:00:00Z`)} – ${formatDate(`${end}T12:00:00Z`)}`;
   } else {problems.push('Games could not be refreshed.');if(slate) slate.schedule.stale=true;}
   if(results[1].status==='fulfilled') {context=results[1].value;if(fetchContext) contextAt=Date.now();} else {
     problems.push('Player reports and news could not be refreshed.');
     if(context) for(const key of ['teams','availability','news']) context[key].stale=true;
   }
-  setupTeams();renderToday();renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
+  setupTeams();updateRestControls();renderToday();renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
   $('refresh').disabled=false;loading=false;
 }
 $('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});});

@@ -43,6 +43,25 @@ model and early/final120 horizon. No public request writes forecasts. Overnight 
 and known cancellations are reconciled against the original enrolled team identities.
 Original local databases and experimental replacement-minute scenarios remain local.
 
+## Hypothetical rest scenarios
+
+Compare accepts optional `home_rest` and `away_rest` values, exact integers 1–7
+(the interface labels 7 as 7+). Omission preserves game history. One calendar day
+means a back-to-back; users cannot independently contradict that flag. The original
+win/score inference and model artifacts remain unchanged: an isolated state copy
+replaces only the selected teams’ last-game dates during the hypothetical calculation.
+The API returns the original estimate, scenario, explicit fallback/override metadata
+and derived flags. It still requires verified fresh results and makes no database writes.
+Team/date changes clear assumptions; “Use game history” resets and recalculates.
+
+Changes are displayed in home-win **percentage points** and home scoring-margin
+points. They are fitted model sensitivity, not causal rest effects or new accuracy
+evidence. Longer gaps have sparse initial-training support; six days was unobserved
+in eligible initial-training team rows and interpolates between the observed five and
+seven day inputs. Seven or more days is capped. These controls do not rewrite games,
+ratings, the scheduled slate or the forecast ledger. The original R/Shiny comparison
+is unchanged; this feature belongs to the hosted web app.
+
 ## Refresh and budget
 
 The five cron jobs separate the workload: schedules every 15 minutes, results and

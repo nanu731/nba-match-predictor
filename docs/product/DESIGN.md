@@ -296,3 +296,15 @@ feed caches on refresh failure and transactional database writes.
   into claims the frozen model contract and available evidence cannot support.
 - **Don't** add dependencies, paid resources, downloaded branding or remote fonts
   as part of an ordinary extension of this incumbent system.
+
+## Hosted comparison rest controls
+
+Keep optional rest assumptions in a native disclosure beneath team/date controls.
+Each team chooses game history or 1–7+ calendar days since its last game. Show the
+linked back-to-back status as Yes (1) or No (0), without an inconsistent independent
+switch. On phones stack the two rest controls; keep the comparison action after them.
+Custom results retain the game-history probabilities and score, then label the custom
+estimate and show changes in percentage points and scoring-margin points. Avoid
+causal claims. Reset recalculates using history; changing teams or date clears inputs
+and invalidates earlier responses. Unknown last-game history stays visibly unknown
+when its seven-day fallback is shown. Scheduled games and saved forecasts are separate.
