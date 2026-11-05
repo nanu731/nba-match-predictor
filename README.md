@@ -38,7 +38,8 @@ requires the user's explicit dependency approval; the project never installs
 packages automatically. A project-local `.R-library` is supported.
 
 The checked-in selected model is small and ready to load. The app refreshes
-feeds every 15 minutes while running, with a manual refresh button. The
+schedules and news every 15 minutes while running, with a manual refresh button.
+Sleeper's full player catalogue is retrieved at most once per 24 hours, including manual refresh. The
 computer must remain running and connected for new data. Failed refreshes
 preserve successful snapshots and expose errors; missing current results
 withhold new forecasts. Cached schedules and news remain browsable.
@@ -206,8 +207,12 @@ It is not a frozen protocol or evidence of score-model performance.
 [MODEL_GUIDE.md](MODEL_GUIDE.md) explains the actual saved ridge-logistic predictor,
 its Elo-style input, and the proposed total/margin linear regressions for scores.
 Live in-game probabilities are shelved. [PRODUCT.md](PRODUCT.md#shelved-work-and-injury-feed-readiness)
-records the readiness contract for possible Sleeper/Real availability feeds;
-neither provider is connected, and injuries remain display-only context.
+records the source contract for availability feeds. Sleeper is connected through
+its public NBA catalogue; Real is not connected. Injuries remain display-only
+context for the frozen win model. Sleeper's exact status is retained, missing
+status means unknown, and its news-update field is not an injury publication time.
+Successful normalized snapshots are archived in the local database for future
+as-observed evaluation; they do not reconstruct historical injury reports.
 
 These public endpoints are undocumented and can change. Public accessibility
 does not establish a redistribution license. This project is a personal local

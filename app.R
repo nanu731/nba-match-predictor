@@ -3,6 +3,7 @@ library(bslib)
 source("R/data.R", local = TRUE)
 source("R/model.R", local = TRUE)
 source("R/store.R", local = TRUE)
+source("R/sleeper.R", local = TRUE)
 source("R/artifacts.R", local = TRUE)
 source("R/diagnostics.R", local = TRUE)
 
@@ -198,7 +199,7 @@ ui <- page_fluid(
       nav_panel("Players", value = "context",
         tags$div(class = "players-toolbar", tags$h2("Player reports"),
           tags$a(href = "#league-news", class = "news-jump", "League news")),
-        tags$p(class = "players-intro", "Reports do not change forecasts. Missing or conflicting availability is unknown."),
+        tags$p(class = "players-intro", "Sleeper’s reported injury statuses are shown as supplied. Missing status means unknown; a report does not confirm the starting lineup."),
         tags$div(class = "context-layout",
           tags$section(class = "availability-section", tags$h3("Player availability"),
             selectInput("availability_team", "Filter player reports", choices = c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")),
@@ -233,11 +234,11 @@ ui <- page_fluid(
           tags$p("Log loss penalizes confident incorrect predictions; lower is better. Brier score is mean squared probability error; lower is better. Accuracy counts correct favored-team picks and does not assess probability quality. Calibration compares predicted probabilities with observed win rates."),
           tags$p("Candidate models: constant home-win baseline, Bradley–Terry, logistic regression, random forest, shallow boosted trees, tiny neural network and a fixed blend. Prefer simpler models when validation evidence cannot distinguish them.")),
         tags$h3("Sources and freshness"),
-        tags$p("Schedules, availability and news come from ESPN’s public, undocumented feeds. They can change or fail. Publication times describe reports; retrieval times describe this app’s last successful fetch. Availability conflicts stay visible rather than being resolved by a guess."))))
+        tags$p("Schedules and news come from ESPN. Injury statuses come from Sleeper’s public NBA catalogue, checked at most daily, including after manual refresh. Sleeper does not supply a verified injury-report publication time here; retrieval time is when this app fetched it. A news-update time is not an injury-report time. Missing availability remains unknown."))))
 
   ),
   tags$footer(tags$p("Local basketball analysis · Times use America/New_York."),
-    tags$details(tags$summary("Refresh & offline use"), tags$p("Feeds refresh every 15 minutes while this app and computer are running. Internet is needed for new data; cached data may be older.")))
+    tags$details(tags$summary("Refresh & offline use"), tags$p("Schedules and news refresh every 15 minutes while this app and computer are running. Sleeper’s full player catalogue is checked at most once per 24 hours, including manual refresh. Internet is needed for new data; cached data may be older.")))
 )
 
 server <- function(input, output, session) {
@@ -462,7 +463,8 @@ server <- function(input, output, session) {
   })
   output$schedule_status <- renderUI(feed_status(schedule_feed(), "ESPN schedule"))
   output$news_status <- renderUI(feed_status(news_feed(), "ESPN news"))
-  output$availability_status <- renderUI(feed_status(availability_feed(), "ESPN reports"))
+  output$availability_status <- renderUI(tagList(feed_status(availability_feed(), "Sleeper injury catalogue"),
+    tags$p(class = "feed-status", "Daily snapshot · injury report time unknown · not a live notification feed. Reports do not change the frozen win estimate.")))
   output$team_identity_status <- renderUI(feed_status(team_identity_feed(), "ESPN team logos"))
   output$history_status <- renderUI({
     h <- history()
@@ -592,7 +594,11 @@ server <- function(input, output, session) {
               if (is.na(other$detail[j])) "No source comment" else other$detail[j]))))
           else tags$p("Conflicting evidence is unavailable in this cache. Refresh reports."))
       }
-      tagList(tags$p(class = "source-comment", tags$span(class = "comment-label", "Source player-news comment · may be unrelated to availability"), detail), evidence,
+      sleeper <- "provider" %in% names(row) && identical(row$provider, "Sleeper")
+      tagList(tags$p(class = "source-comment", tags$span(class = "comment-label",
+        if (sleeper) "Sleeper injury detail" else "Source player-news comment · may be unrelated to availability"), detail),
+        if (sleeper && "news_updated_at" %in% names(row) && !is.na(row$news_updated_at))
+          tags$p(class = "report-metadata", "Source news updated ", time_label(row$news_updated_at), " · not an injury-report timestamp"), evidence,
         if (isTRUE(row$comment_conflict)) tags$p("The source status and comment may differ. Current availability is unknown; both are shown above."))
     }
     tagList(if (total > 8L) checkboxInput("availability_all", paste("Show all", total, "matching player reports"), isTRUE(isolate(input$availability_all))),

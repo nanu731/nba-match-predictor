@@ -26,7 +26,7 @@ local({
     identity_conflict = c(FALSE, TRUE, FALSE),
     detail = c("Fixture player listed questionable", "Fixture comment", "Fixture comment"))
   cached_feed <- function(...) list(data = fixture, stale = FALSE, error = NULL)
-  load <- load_availability
+  load <- load_espn_availability
   environment(load) <- environment()
   fresh <- load()$data
   stopifnot(identical(fresh$reported_status, fixture$reported_status),

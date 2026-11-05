@@ -54,19 +54,22 @@ request. Do not build a live model, event recorder or live-probability interface
 while this is shelved. Ordinary schedule/status refreshes and the pregame predictor
 continue. A future restart requires a separate data and evaluation decision.
 
-Real and/or Sleeper reports are prospective additional availability sources.
-This is an integration contract, not a connected feed or a database migration.
-Keep the first implementation display-only; the existing models do not use injuries.
+Sleeper's public NBA catalogue is now connected for reported availability.
+Real remains an optional, unconnected source. The first implementation is display-only
+for the frozen win model. Successful normalized snapshots are retained under dated
+keys in the existing local feeds table; no database migration is needed.
 
 | Provider | Verified route and remaining limit |
 | --- | --- |
-| Sleeper | Its public read-only API is free for non-commercial use and needs no token. The documented full player catalogue is intended for at most daily retrieval; do not apply the app's 15-minute refresh to it. A previous single NBA catalogue probe found injury-status fields, but did not establish their timeliness or completeness. A supported notification route remains unverified. |
+| Sleeper | Connected public read-only API, free for non-commercial use with no token. Both manual and automatic retrieval respect a 24-hour attempt limit. The inspected snapshot has 2,146 individual entries and 112 injury statuses, excluding 30 fantasy-team records. All ESPN-ID fields are missing; a player crosswalk is not established by this feed. Injury publication time, completeness and fast notifications remain unverified. |
 | Real | Its published terms restrict automated access and systematic collection without permission. Use a provider-approved API/export or permission before automation; an ordinary consumer account does not establish that route. |
 
-Keep a small provider adapter separate from status display and any future injury
-model. Use the existing R/SQLite stack if it suffices. Before implementation,
-resolve `TODO_PROVIDER_ROUTE`, `TODO_STATUS_MAPPING` and `TODO_FRESHNESS_POLICY`
-from the actual permitted feed; do not invent a notification API or freshness promise.
+The small adapter uses the existing R/SQLite stack and preserves source statuses.
+Out/IR normalize to reported unavailable, DTD/questionable/doubtful/probable remain
+uncertain, and absent or unrecognized status remains unknown. These categories
+are not probabilities of participation. Before notification or automatic injury-model
+use, resolve `TODO_NOTIFICATION_ROUTE`, `TODO_PLAYER_CROSSWALK` and
+`TODO_INJURY_PUBLICATION_TIME`; do not invent an API or freshness promise.
 
 The adapter's planned record contains provider, provider event/player ID, verified
 canonical player/team/game mapping where available, original status and note,
@@ -87,7 +90,7 @@ Before enabling a feed, verify identity mapping, status meanings, source permiss
 missing timestamps, duplicate/corrected/conflicting reports, stale/offline behavior
 and actual observed delay against timestamped official reports. Preserve successful
 caches on failure. No source login, paid plan or new dependency is needed for this
-planning step. No notification collector is currently implemented.
+integration. No notification collector is currently implemented.
 
 Using availability to change probabilities is a later experiment: it requires
 historical reports as known before each forecast, a defensible player-impact
