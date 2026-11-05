@@ -241,6 +241,12 @@ learned weights, total/margin equations and input limits. Load displayed weights
 from the deployed model through the read-only `/api/model` response, independently
 of live database availability. Tables use explicit units and distinguish win
 evidence from margin points; rounded weights are not importance percentages.
+Win-weight rows also show clearly labelled one-input illustrations from a shared
+50–50 starting point, with exact weights beneath. Explain that these percentage
+changes depend on the starting chance and cannot be added. Score rows use signed
+basketball-point gap changes; tiny effects read as almost zero while retaining
+their numeric weights. Brief Elo and margin definitions distinguish rating units
+from scoreboard points.
 
 Every refresh verifies R/artifacts.R's manifest before loading the production model.
 Failure clears the model, withholds forecasts, and shows a concise unavailable
