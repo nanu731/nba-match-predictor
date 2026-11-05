@@ -1,0 +1,3546 @@
+{
+  "version": 1,
+  "exploratory": true,
+  "created_at": "2026-11-05T05:07:51Z",
+  "design_recorded_at": "2026-11-05T04:46:35.672925+00:00",
+  "requested_games": 400,
+  "valid_games": 388,
+  "failed_games": 12,
+  "fit_games": 287,
+  "fit_through": "2026-03-30",
+  "first_diagnostic_date": "2026-03-31",
+  "nominal_diagnostic_games": 100,
+  "excluded_same_date_training_games": 3,
+  "prior_five_minutes": {
+    "games": 53,
+    "mae": 13.784898629897,
+    "rmse": 16.406546683753,
+    "baseline_mae": 15.338767996844,
+    "baseline_rmse": 17.978501994869,
+    "rows": [
+      {
+        "game_id": "401810957",
+        "actual_margin": 17,
+        "predicted_margin": 0.4818786050778,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401858694",
+        "actual_margin": 24,
+        "predicted_margin": 0.599956190908,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810958",
+        "actual_margin": 14,
+        "predicted_margin": 3.379904260539,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810959",
+        "actual_margin": -10,
+        "predicted_margin": 3.144785462119,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810960",
+        "actual_margin": -22,
+        "predicted_margin": -1.952610470145,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810962",
+        "actual_margin": -29,
+        "predicted_margin": -0.7411340832432,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810961",
+        "actual_margin": -18,
+        "predicted_margin": 0.4281165230762,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810858",
+        "actual_margin": -11,
+        "predicted_margin": -3.263094137779,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810963",
+        "actual_margin": -8,
+        "predicted_margin": 6.057921241538,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810964",
+        "actual_margin": -19,
+        "predicted_margin": 3.166608435188,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810967",
+        "actual_margin": -13,
+        "predicted_margin": -3.304163501499,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810968",
+        "actual_margin": -14,
+        "predicted_margin": -3.223111609163,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810969",
+        "actual_margin": 20,
+        "predicted_margin": 3.819896331039,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810970",
+        "actual_margin": 5,
+        "predicted_margin": 3.813186053089,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810971",
+        "actual_margin": 43,
+        "predicted_margin": 2.296186536911,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810972",
+        "actual_margin": -7,
+        "predicted_margin": -0.05484780272781,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810973",
+        "actual_margin": 12,
+        "predicted_margin": 2.934155556165,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810974",
+        "actual_margin": -19,
+        "predicted_margin": -0.2331356528995,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810975",
+        "actual_margin": 21,
+        "predicted_margin": 7.586978657733,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810976",
+        "actual_margin": 12,
+        "predicted_margin": 1.7200180114,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810977",
+        "actual_margin": -34,
+        "predicted_margin": -3.335942127301,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810979",
+        "actual_margin": 34,
+        "predicted_margin": 6.07759839195,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810983",
+        "actual_margin": 4,
+        "predicted_margin": -0.4774486438982,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810984",
+        "actual_margin": 16,
+        "predicted_margin": 6.748271802611,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810985",
+        "actual_margin": 2,
+        "predicted_margin": 0.2293761869481,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810986",
+        "actual_margin": -23,
+        "predicted_margin": 0.1529707048172,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810987",
+        "actual_margin": 14,
+        "predicted_margin": 2.941945243504,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810991",
+        "actual_margin": 9,
+        "predicted_margin": 5.243682938056,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810992",
+        "actual_margin": -14,
+        "predicted_margin": -0.4946625818859,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810994",
+        "actual_margin": 35,
+        "predicted_margin": 7.595013028687,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810995",
+        "actual_margin": 6,
+        "predicted_margin": -2.719023220425,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810997",
+        "actual_margin": -1,
+        "predicted_margin": -0.1463927429203,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810998",
+        "actual_margin": -3,
+        "predicted_margin": 2.270869866767,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811001",
+        "actual_margin": 13,
+        "predicted_margin": 5.7338691794,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811002",
+        "actual_margin": 5,
+        "predicted_margin": 3.530626794045,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811007",
+        "actual_margin": -20,
+        "predicted_margin": -0.8218072190663,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811006",
+        "actual_margin": 26,
+        "predicted_margin": 2.557303170756,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811004",
+        "actual_margin": 11,
+        "predicted_margin": 1.336455451702,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811012",
+        "actual_margin": -14,
+        "predicted_margin": 2.295325182472,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811016",
+        "actual_margin": 11,
+        "predicted_margin": 5.498712408954,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811019",
+        "actual_margin": 5,
+        "predicted_margin": 5.765421955389,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811020",
+        "actual_margin": 14,
+        "predicted_margin": 2.490265428308,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811023",
+        "actual_margin": 6,
+        "predicted_margin": 2.025130857617,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811024",
+        "actual_margin": 11,
+        "predicted_margin": 2.428335816268,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811027",
+        "actual_margin": -23,
+        "predicted_margin": -2.752332232562,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811030",
+        "actual_margin": -11,
+        "predicted_margin": -0.7948672484115,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811031",
+        "actual_margin": 17,
+        "predicted_margin": 3.025266958121,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811035",
+        "actual_margin": 19,
+        "predicted_margin": 8.668003005688,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811037",
+        "actual_margin": 20,
+        "predicted_margin": 1.858187570852,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811042",
+        "actual_margin": 13,
+        "predicted_margin": 6.621337455567,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811045",
+        "actual_margin": -14,
+        "predicted_margin": 1.251801591948,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811051",
+        "actual_margin": -32,
+        "predicted_margin": 3.095809689134,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811052",
+        "actual_margin": -10,
+        "predicted_margin": 4.133168169285,
+        "baseline_margin": 2.209059233449
+      }
+    ]
+  },
+  "actual_minutes_oracle": {
+    "games": 51,
+    "mae": 13.118256511988,
+    "rmse": 15.465249816993,
+    "baseline_mae": 14.590558174489,
+    "baseline_rmse": 16.908043174099,
+    "rows": [
+      {
+        "game_id": "401810957",
+        "actual_margin": 17,
+        "predicted_margin": 0.5321158723605,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810958",
+        "actual_margin": 14,
+        "predicted_margin": 3.564793716495,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810959",
+        "actual_margin": -10,
+        "predicted_margin": 3.091263720841,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810960",
+        "actual_margin": -22,
+        "predicted_margin": -2.509986911523,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810961",
+        "actual_margin": -18,
+        "predicted_margin": 0.4714664719297,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810963",
+        "actual_margin": -8,
+        "predicted_margin": 6.37194477031,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810967",
+        "actual_margin": -13,
+        "predicted_margin": -3.342223311751,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810968",
+        "actual_margin": -14,
+        "predicted_margin": -3.172679255345,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810969",
+        "actual_margin": 20,
+        "predicted_margin": 4.08153557607,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810970",
+        "actual_margin": 5,
+        "predicted_margin": 3.838421145231,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810971",
+        "actual_margin": 43,
+        "predicted_margin": 2.103525178843,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810972",
+        "actual_margin": -7,
+        "predicted_margin": -0.2229057611645,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810973",
+        "actual_margin": 12,
+        "predicted_margin": 2.864339491608,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810974",
+        "actual_margin": -19,
+        "predicted_margin": -0.08120104293206,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810975",
+        "actual_margin": 21,
+        "predicted_margin": 7.104080784711,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810976",
+        "actual_margin": 12,
+        "predicted_margin": 2.093839868508,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810979",
+        "actual_margin": 34,
+        "predicted_margin": 6.066761756615,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810983",
+        "actual_margin": 4,
+        "predicted_margin": -0.5724883338419,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810984",
+        "actual_margin": 16,
+        "predicted_margin": 7.066711185574,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810985",
+        "actual_margin": 2,
+        "predicted_margin": -0.1726559592673,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810986",
+        "actual_margin": -23,
+        "predicted_margin": -0.1071632092988,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810987",
+        "actual_margin": 14,
+        "predicted_margin": 3.188855628154,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810991",
+        "actual_margin": 9,
+        "predicted_margin": 5.106842065437,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810992",
+        "actual_margin": -14,
+        "predicted_margin": -0.5087231680634,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810994",
+        "actual_margin": 35,
+        "predicted_margin": 7.373312976382,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401810999",
+        "actual_margin": 16,
+        "predicted_margin": -0.3735699751124,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811001",
+        "actual_margin": 13,
+        "predicted_margin": 5.492000153867,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811002",
+        "actual_margin": 5,
+        "predicted_margin": 3.539048378525,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811006",
+        "actual_margin": 26,
+        "predicted_margin": 2.563131823038,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811004",
+        "actual_margin": 11,
+        "predicted_margin": 1.065079355973,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811011",
+        "actual_margin": 13,
+        "predicted_margin": 6.350296500857,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811012",
+        "actual_margin": -14,
+        "predicted_margin": 2.078275360606,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811013",
+        "actual_margin": 6,
+        "predicted_margin": 0.1217381284072,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811016",
+        "actual_margin": 11,
+        "predicted_margin": 5.136337147213,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811018",
+        "actual_margin": -18,
+        "predicted_margin": 1.362841372615,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811019",
+        "actual_margin": 5,
+        "predicted_margin": 5.49055289604,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811020",
+        "actual_margin": 14,
+        "predicted_margin": 2.457728413399,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811023",
+        "actual_margin": 6,
+        "predicted_margin": 1.831943517763,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811024",
+        "actual_margin": 11,
+        "predicted_margin": 2.57729020562,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811026",
+        "actual_margin": -18,
+        "predicted_margin": 2.956489783062,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811027",
+        "actual_margin": -23,
+        "predicted_margin": -2.657546830447,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811030",
+        "actual_margin": -11,
+        "predicted_margin": -1.092524877321,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811031",
+        "actual_margin": 17,
+        "predicted_margin": 3.089015422806,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811035",
+        "actual_margin": 19,
+        "predicted_margin": 8.371615039713,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811037",
+        "actual_margin": 20,
+        "predicted_margin": 1.986966299432,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811033",
+        "actual_margin": -4,
+        "predicted_margin": 2.763570453021,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811042",
+        "actual_margin": 13,
+        "predicted_margin": 6.478225389057,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811043",
+        "actual_margin": -12,
+        "predicted_margin": -2.194393163853,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811045",
+        "actual_margin": -14,
+        "predicted_margin": -0.1417192306114,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811051",
+        "actual_margin": -32,
+        "predicted_margin": 2.539584631514,
+        "baseline_margin": 2.209059233449
+      },
+      {
+        "game_id": "401811052",
+        "actual_margin": -10,
+        "predicted_margin": 4.862996167209,
+        "baseline_margin": 2.209059233449
+      }
+    ]
+  },
+  "exclusions": [
+    {
+      "game_id": "401858694",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810962",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810858",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810964",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810965",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810965",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810977",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810978",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810978",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810980",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810980",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810981",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810981",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810982",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810982",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810988",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810988",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810989",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810989",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810990",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810990",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810993",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810993",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401810995",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810996",
+      "diagnostic": "both",
+      "reason": "Missing or invalid target box"
+    },
+    {
+      "game_id": "401810997",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810998",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401810999",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811000",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811000",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811003",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811003",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811007",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811005",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811005",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811008",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811008",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811009",
+      "diagnostic": "both",
+      "reason": "Missing or invalid target box"
+    },
+    {
+      "game_id": "401811010",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811010",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811011",
+      "diagnostic": "prior_five_minutes",
+      "reason": "A required recent team box is missing"
+    },
+    {
+      "game_id": "401811013",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811014",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811014",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811015",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811015",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811017",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811017",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811018",
+      "diagnostic": "prior_five_minutes",
+      "reason": "A required recent team box is missing"
+    },
+    {
+      "game_id": "401811021",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811021",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811022",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811022",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811025",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811025",
+      "diagnostic": "prior_five_minutes",
+      "reason": "A required recent team box is missing; Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811026",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811028",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811028",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811029",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811029",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811032",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811032",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811034",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811034",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811033",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811036",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811036",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811038",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811038",
+      "diagnostic": "prior_five_minutes",
+      "reason": "A required recent team box is missing"
+    },
+    {
+      "game_id": "401811039",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811039",
+      "diagnostic": "prior_five_minutes",
+      "reason": "A required recent team box is missing"
+    },
+    {
+      "game_id": "401811040",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811040",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811041",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811041",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811043",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811044",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811044",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811046",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811046",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811047",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811047",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811048",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811048",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811049",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811049",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811050",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811050",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811053",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811053",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation"
+    },
+    {
+      "game_id": "401811054",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811054",
+      "diagnostic": "prior_five_minutes",
+      "reason": "A required recent team box is missing"
+    },
+    {
+      "game_id": "401811055",
+      "diagnostic": "actual_minutes",
+      "reason": "Unseen positive-minute player"
+    },
+    {
+      "game_id": "401811055",
+      "diagnostic": "prior_five_minutes",
+      "reason": "Unseen positive-minute player in earlier rotation; A required recent team box is missing"
+    }
+  ],
+  "box_audit": [
+    {
+      "game_id": "401810658",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810659",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810660",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810661",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810662",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810663",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810665",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810664",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810666",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810667",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810668",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810669",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810670",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810671",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810672",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810673",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810674",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810675",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810676",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810677",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810678",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810679",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810680",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810681",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810682",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810683",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810684",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810685",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810686",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810687",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810688",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810689",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810690",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810691",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810692",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810693",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810694",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810696",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810695",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810697",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810698",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810699",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810700",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810701",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810702",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810703",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810704",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810705",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810706",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810707",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810708",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810709",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810710",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810711",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810712",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810713",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810714",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810715",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810716",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810717",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810718",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810719",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810720",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810721",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810722",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810723",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810724",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810725",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810726",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810727",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810728",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810730",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810729",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810731",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810732",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810733",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810734",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810735",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810736",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810737",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810738",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810739",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810740",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810741",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810742",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810743",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810744",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810745",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810746",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810747",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810748",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810749",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810750",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810751",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810752",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810753",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810754",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810755",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810756",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810757",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810758",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810759",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810760",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810761",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810762",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810763",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810764",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810765",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810766",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810767",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810768",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810769",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810770",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810771",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810772",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810773",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810774",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810775",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810776",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810777",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810778",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810779",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810780",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810781",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810782",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810784",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810785",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810783",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810786",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810787",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810788",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810789",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810790",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810791",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810792",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810793",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810794",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810795",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810796",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810797",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810798",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810799",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810800",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810801",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810802",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810803",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810804",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810805",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810806",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810807",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810808",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810809",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810810",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810811",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810812",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810966",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810813",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810814",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810815",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810816",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810817",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810818",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810820",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810819",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810821",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810822",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810823",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810824",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810825",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810828",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810826",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810827",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810829",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810830",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810831",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810832",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810833",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810834",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810835",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810836",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810837",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810838",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810839",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810840",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810841",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810842",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810843",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810844",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810845",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810846",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810847",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810848",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810849",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810850",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810851",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810852",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810853",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810854",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810855",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810856",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810857",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810859",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810860",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810861",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401858693",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810862",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810863",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810864",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810865",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810866",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810867",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810868",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810869",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810870",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810871",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810872",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810873",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810874",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810875",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810876",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810877",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810878",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810879",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810880",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810881",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810882",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810883",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810884",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810885",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810886",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810887",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810888",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810889",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810890",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810891",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810893",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810894",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810895",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810896",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810892",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810897",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810898",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810899",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810900",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810901",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810902",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810903",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810904",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810905",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810906",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810907",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810908",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810909",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810910",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810911",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810912",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810913",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810914",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810915",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810916",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810917",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810918",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810919",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810920",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810921",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810922",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810923",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810924",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810925",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810926",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810927",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810928",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810929",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810930",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810931",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810935",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810932",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810933",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810934",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810936",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810937",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810938",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810939",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810940",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810941",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810942",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810943",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810944",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810945",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810946",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810947",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810948",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810949",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810950",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810951",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810952",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810953",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810954",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810955",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810956",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810957",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401858694",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810958",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810959",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810960",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810962",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810961",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810858",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810963",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810964",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810965",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810967",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810968",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810969",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810970",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810971",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810972",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810973",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810974",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810975",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810976",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810977",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810978",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810979",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810980",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810981",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810982",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810983",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810984",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810985",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810986",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810987",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810988",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810989",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810990",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810991",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810992",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810993",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810994",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810995",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810996",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401810997",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810998",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401810999",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811000",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811001",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811002",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811003",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811007",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811005",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811006",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811004",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811008",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811009",
+      "ready": false,
+      "cached": false,
+      "reason": "Malformed player minutes or identity"
+    },
+    {
+      "game_id": "401811010",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811011",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811012",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811013",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811014",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811015",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811017",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811016",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811018",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811019",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811020",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811021",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811022",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811023",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811024",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811025",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811026",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811027",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811028",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811029",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811030",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811031",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811032",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811034",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811035",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811037",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811033",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811036",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811038",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811039",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811040",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811041",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811042",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811043",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811044",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811045",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811046",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811047",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811048",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811049",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811050",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811051",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811052",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811053",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811054",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    },
+    {
+      "game_id": "401811055",
+      "ready": true,
+      "cached": true,
+      "reason": "ok"
+    }
+  ],
+  "warning": "Exploratory game-level associations; no historical injury labels, forecast archive, untouched test, or causal replacement estimate. Actual-minute results are conditional oracle diagnostics.",
+  "identities": {
+    "R/rotation.R": "c78c94a9e11b1848a5e627e9535e01ed",
+    "scripts/rotation_pilot.R": "afcfce1f59ec03509e8426192f15cbdd",
+    "data/rotation_design.json": "65d04ecea2cd59b814fa3ee6f8bff0e1",
+    "data/history.csv": "9b17e34c1be5277c0e52d3b3c416f308"
+  },
+  "artifact": {
+    "path": "data/rotation_model.rds",
+    "md5": "c532b93163684190e620a622590a69fd",
+    "kind": "experimental_game_level_rotation_association",
+    "unit": "margin_points_per_48",
+    "version": 1,
+    "fitted_games": 388,
+    "trained_through": "2026-04-12"
+  }
+}
