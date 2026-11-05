@@ -29,3 +29,18 @@ Players separates attributed report material from league news with a useful desk
 ## Limits
 
 This reviewer did not operate the browser, run behavioral/accessibility tests, use a detector, change application source or commit changes. Screenshot inspection cannot establish dropdown behavior, keyboard order, refresh/invalidation behavior, all viewport sizes or physical-device usability. Root owns the actual-browser checks and tests. No human testing, credentials, probability-quality judgment or model-validity grade is claimed.
+
+## Final follow-up — `b26c9c0`
+
+**Disposition: Ship — screenshot and static-source scope. Ungraded.**
+
+Independently inspected the UI changes from `46723d5` to `b26c9c0` and all eleven fresh `artifacts/appearance-r8-*.jpg` captures: desktop, mobile (the settled replacement), slate-full, players, mobile-players, compare, mobile-compare, context, mobile-context, guide and mobile-guide. No other review, grade or target was consulted.
+
+Both optional findings above are resolved:
+
+- Secondary Today rows now display `IN PROGRESS` without the provider underscore. Source inspection shows this is presentation formatting; the underlying eligibility status is retained.
+- The focused Compare action in the mobile capture now stays in the dark rust family, with its separate visible focus outline intact. The stylesheet explicitly styles both hover and focus with `#963f08`.
+
+The additional small refinements preserve the overall finish. Standardized 13px metadata and 14px supporting detail make the hierarchy more consistent, while 16px report prose is visibly easier to read in the supplied Players captures. The source qualifiers, publication/retrieval metadata and unknown-availability caution remain present. The shorter factor labels reduce wrapping in the mobile context view; signed values, units, the home-minus-away direction label, explanatory sentences and original definitions remain available. The shorter Compare heading and introduction bring the controls/result closer together while retaining the hypothetical/fixed-information/not-saved caveats. The court mark sits with the desktop capital letters and uses a restrained rust key; mobile title, mark and Refresh still fit the supplied view. Guide’s paired values and cautions remain aligned and readable.
+
+No new material finish issue was found. This follow-up did not operate a browser, run tests or a detector, edit application source, or inspect model evidence. Root-reported width and integrity measurements are outside this review’s independently verified scope. No conclusion about physical-phone comfort or every breakpoint is implied.

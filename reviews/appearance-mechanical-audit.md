@@ -35,3 +35,21 @@ This addendum checks only the three findings above and the newly requested cosme
 - **Badge foreground calculation passes for every possible relative luminance.** `app.R:105–109` validates six hexadecimal digits, decodes the RGB channels, applies the sRGB transfer function at `.04045`, and uses the standard `.2126/.7152/.0722` luminance weights. For luminance `L <= .179`, white contrast is `1.05 / (L + .05)`, whose minimum over that interval is **4.585:1** at `.179`. For `L > .179`, black contrast is `(L + .05) / .05`, whose lower bound is **4.580:1** as `L` approaches `.179` from above. Both exceed 4.5:1. This covers all valid RGB colors without an exhaustive color sweep. The CSS fallback at `www/styles.css:39` is white on navy `#15283f`, **14.923:1**. Missing/invalid colors leave the fallback in place. The full team identity remains outside the decorative `aria-hidden` badge (`app.R:111`, `app.R:117–119`). A near-white badge fill is not an unreadable abbreviation under this selection rule.
 
 Verification limits: recalculated contrast from current literal CSS values, inspected current source, and rendered one checkbox markup sample locally. Did not rerun the detector, access other reviews or grades, perform browser actions, measure live targets, test assistive technology, rerun the full suite, or change application source. Root owns any live target measurements. No additional whole-surface review was performed.
+
+## Coordinator browser observations
+
+The coordinating chat separately measured actual rendered controls during the
+appearance pass. At requested 375px and 768px viewports, document client/scroll
+widths matched (364/364 and 757/757; scrollbars consume the remaining width).
+Player-report checkbox labels measured 44px high at both sizes. At 768px,
+Compare's four controls measured 44px high, with matching tops within each paired
+row. The final four-letter badge measured client/scroll width 40/40px with 12px
+text. Keyboard Enter activated tabs, calculated a comparison, and toggled context.
+The browser reported no captured console errors at the reviewed state.
+
+These are coordinator observations, separate from the independent review above.
+They do not establish physical-phone comfort, a screen-reader journey, every
+browser/zoom setting, or future predictive accuracy. The existing full verification
+suite passed earlier in the appearance pass; targeted Shiny checks passed after
+subsequent logic changes, including shared versus mixed withholding reasons.
+The frozen-artifact manifest was verified without rerunning model selection.

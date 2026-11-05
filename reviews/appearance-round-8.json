@@ -1,0 +1,206 @@
+{
+  "artifact_commit": "b26c9c0",
+  "panel": "Same five AI appearance critics with unchanged original rubrics",
+  "target_score_disclosed": false,
+  "average": 95.0,
+  "reviewers": [
+    {
+      "reviewer": "visual_design_1",
+      "score": 95,
+      "rubric": {
+        "sports_identity": [
+          18,
+          20
+        ],
+        "hierarchy": [
+          19,
+          20
+        ],
+        "typography": [
+          15,
+          15
+        ],
+        "density_composition": [
+          14,
+          15
+        ],
+        "graphics_encoding": [
+          14,
+          15
+        ],
+        "responsive_finish": [
+          15,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "No material visible defect",
+        "Restrained identity remains a taste choice",
+        "Report metadata remains dense",
+        "Mobile preamble retains necessary controls and qualifications"
+      ]
+    },
+    {
+      "reviewer": "visual_design_2",
+      "score": 97,
+      "rubric": {
+        "appearance": [
+          19,
+          20
+        ],
+        "sports_editorial_identity": [
+          14,
+          15
+        ],
+        "composition_hierarchy": [
+          19,
+          20
+        ],
+        "typography_color": [
+          15,
+          15
+        ],
+        "data_presentation": [
+          20,
+          20
+        ],
+        "responsive_detail": [
+          10,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "No material refinement required",
+        "Optional physical-phone reading comfort validation",
+        "Deliberately uniform slate rhythm"
+      ]
+    },
+    {
+      "reviewer": "visual_design_3",
+      "score": 95,
+      "rubric": {
+        "analytical_identity": [
+          18,
+          20
+        ],
+        "numerical_hierarchy": [
+          19,
+          20
+        ],
+        "density_rhythm": [
+          19,
+          20
+        ],
+        "type_color_surface": [
+          15,
+          15
+        ],
+        "mobile_composition": [
+          14,
+          15
+        ],
+        "cross_view_finish": [
+          10,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "No material regression",
+        "Optional compact live-record count layout",
+        "Preserve long-name readability",
+        "Near-even midpoint/boundary graphics can be close"
+      ]
+    },
+    {
+      "reviewer": "visual_design_4",
+      "score": 95,
+      "rubric": {
+        "identity_appeal": [
+          14,
+          15
+        ],
+        "hierarchy_composition": [
+          18,
+          20
+        ],
+        "typography_detail": [
+          15,
+          15
+        ],
+        "scoreboard": [
+          20,
+          20
+        ],
+        "news_reports": [
+          14,
+          15
+        ],
+        "mobile_editorial": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "No material appearance defect",
+        "No further required refinement",
+        "Editorial distinction and long-list rhythm are discretionary"
+      ]
+    },
+    {
+      "reviewer": "visual_design_5",
+      "score": 93,
+      "rubric": {
+        "identity": [
+          18,
+          20
+        ],
+        "type_hierarchy": [
+          15,
+          15
+        ],
+        "composition_density": [
+          19,
+          20
+        ],
+        "probability_visualization": [
+          15,
+          15
+        ],
+        "basketball_appeal": [
+          8,
+          10
+        ],
+        "secondary_polish": [
+          9,
+          10
+        ],
+        "responsive": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "No material appearance problem",
+        "Optional clearer factor/provenance separation",
+        "Preserve long-name alignment",
+        "Fan emotion would require a broader editorial scope"
+      ]
+    }
+  ],
+  "scope": "All eleven fresh appearance-r8 desktop/mobile captures. An initial mobile Today image caught a recalculating transition; it was replaced with a settled opacity1 capture, and graders explicitly reopened it before final scoring. Actual time moved some games beyond the pregame cutoff; this received no design credit. Screenshot-only final grading; original fresh live app/reference inspections remain separately recorded.",
+  "strengths": [
+    "Consistent13px/14px supporting type and16px report prose",
+    "Integrated court/wordmark with restrained painted-key accent",
+    "Readable source-color badges and paired probabilities",
+    "Complete bar orientation/favorite/midpoint encoding",
+    "Shorter Compare setup and factor labels",
+    "Balanced continuous slate and compact supporting games",
+    "All five found no remaining material screenshot-visible defect"
+  ],
+  "limits": [
+    "Independent AI artifact judgments, not professional human credentials, a human study, universal appeal, or predictive accuracy evidence",
+    "Final appearance assessment is screenshot-only; root browser observations are separate",
+    "Physical-phone comfort, assistive technology and comprehensive cross-browser/zoom journeys remain untested",
+    "The requested target was not disclosed to graders; all previous scores and original rubrics are retained"
+  ]
+}

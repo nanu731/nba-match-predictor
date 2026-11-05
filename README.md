@@ -154,7 +154,7 @@ The requested target was not disclosed to graders. Later rounds used recorded
 visible behavior from separate ungraded browser verifiers and updated screenshots,
 with each grader's earlier own live tests distinguished. These are AI artifact
 judgments, not a human study, scientific accuracy evidence, or universal perfection.
-Minor remaining suggestions include desktop comparison-field alignment, clearer
+At that revision, remaining suggestions included desktop comparison-field alignment, clearer
 labelling of unrelated player-news comments, and an optional compact slate overview.
 
 The final verification suite passed parser, chronological-feature, inference,
@@ -165,6 +165,15 @@ last-game report navigation. A 375px viewport showed no document overflow.
 Real-phone and full screen-reader journeys were not performed. In the restricted
 test process, R emitted a non-blocking Sass cache-write warning; the suite exited
 successfully and the dashboard rendered.
+
+A later panel of five fresh AI appearance critics retained their own original
+rubrics throughout eight rounds. The final average reached **95.0/100**, with
+scores **95, 97, 95, 95, 93** for application commit `b26c9c0`. The threshold was
+not disclosed to graders. The resulting sports-editorial scorecards, source-color
+team badges, clearer report typography and compact comparison layout preserve the
+frozen statistical evidence. See the [appearance review](reviews/appearance-summary.md)
+for every round, specific sports-page references, scope and remaining limitations.
+These are subjective AI assessments, not a human study or prediction-quality score.
 
 ## Project files
 
