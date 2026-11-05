@@ -18,6 +18,17 @@ stopifnot(!prospective_issue(lock, games[1, ], "win", win, list(coverage_verifie
  prospective_issue(lock, games[1, ], "score", score, source_info, path)$saved,
  prospective_issue(lock, games[2, ], "win", win, source_info, path)$saved,
  prospective_issue(lock, games[1001, ], "score", score, source_info, path)$saved)
+before_attempt <- prospective_read(lock, path)
+withheld <- list(available = FALSE, reason = "Five earlier score games unavailable")
+stopifnot(!prospective_issue(lock, games[2, ], "score", withheld, source_info, path)$saved)
+after_attempt <- prospective_read(lock, path)
+last <- tail(after_attempt$observations, 1)
+audit <- jsonlite::fromJSON(last$source, simplifyVector = FALSE)
+stopifnot(last$target == "score", audit$attempt$reason == "forecast_withheld",
+ audit$attempt$forecast_reason == withheld$reason, identical(audit$source, source_info),
+ identical(before_attempt$observations, head(after_attempt$observations, -1)),
+ identical(before_attempt$cohort, after_attempt$cohort), identical(before_attempt$issuances, after_attempt$issuances),
+ any(after_attempt$issuances$game_id == games$game_id[2] & after_attempt$issuances$target == "win"))
 score$home_points <- 999
 stopifnot(!prospective_issue(lock, games[1, ], "score", score, source_info, path)$saved)
 clock <- clock + 6*3600
@@ -52,8 +63,10 @@ stopifnot(inherits(try(DBI::dbExecute(con, "INSERT INTO prospective_cohort SELEC
 DBI::dbDisconnect(con)
 writeLines("changed model", artifact)
 stopifnot(!prospective_issue(lock, games[1, ], "score", score, source_info, path)$saved)
+before_tipoff_rejection <- prospective_read(lock, path)$observations
 clock <- clock + 2*3600
 stopifnot(!prospective_issue(lock, games[1, ], "win", win, source_info, path)$saved)
+stopifnot(identical(prospective_read(lock, path)$observations, before_tipoff_rejection))
 prospective_observe(lock, games, source_info, path)
 stopifnot(nrow(prospective_read(lock, path)$cohort) == 1001L)
 unlink(c(path, artifact))

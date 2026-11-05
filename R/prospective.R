@@ -89,13 +89,27 @@ prospective_issue <- function(lock_id, game, target, forecast, source, path = "d
   reject <- function(reason) list(saved = FALSE, reason = reason)
   if (length(target) != 1L || !target %in% c("win", "score")) return(reject("invalid_target"))
   if (!prospective_fixture(game, now, lock$locked_at)) return(reject("not_eligible_pregame_fixture"))
-  if (!isTRUE(forecast$available)) return(reject("forecast_withheld"))
   stamp <- prospective_stamp(now); horizon <- prospective_horizon(game$tipoff_utc, now)
   prior <- DBI::dbGetQuery(con, "SELECT * FROM prospective_observations WHERE lock_id=? AND game_id=? AND target=? AND horizon=? AND tipoff_utc=? AND observed_at<=?",
     params = list(lock$lock_id, as.character(game$game_id), target, horizon, game$tipoff_utc, stamp))
   if (!nrow(prior)) return(reject("observe_fixture_before_issuance"))
   cohort <- DBI::dbGetQuery(con, "SELECT * FROM prospective_cohort WHERE lock_id=? AND game_id=?", params = list(lock$lock_id, as.character(game$game_id)))
   if (cohort$home_id != game$home_id || cohort$away_id != game$away_id) return(reject("fixture_identity_changed"))
+  # Append attempts only after matching an already observed pregame opportunity.
+  # Keep the caller's source intact, including failed-source metadata.
+  attempted_source <- source
+  record_attempt <- function(saved, reason) {
+    audit <- list(source = attempted_source, attempt = list(saved = saved, reason = reason,
+      available = isTRUE(forecast$available), forecast_reason = forecast$reason,
+      model_id = forecast$model_id, tier = forecast$tier))
+    DBI::dbExecute(con,
+      "INSERT INTO prospective_observations(lock_id,game_id,target,horizon,observed_at,tipoff_utc,source) VALUES(?,?,?,?,?,?,?)",
+      params = list(lock$lock_id, as.character(game$game_id), target, horizon, stamp,
+        game$tipoff_utc, prospective_json(audit)))
+    list(saved = saved, reason = reason)
+  }
+  reject <- function(reason) record_attempt(FALSE, reason)
+  if (!isTRUE(forecast$available)) return(reject("forecast_withheld"))
   retrieved <- if (length(source$retrieved_at) == 1L) diagnostic_utc(source$retrieved_at) else as.POSIXct(NA)
   if (!isTRUE(source$coverage_verified) || is.na(retrieved) || retrieved > now || as.numeric(difftime(now, retrieved, units = "secs")) > 900) return(reject("source_coverage_or_time_unverified"))
   deployment <- jsonlite::fromJSON(lock$deployment, simplifyVector = FALSE)
@@ -109,12 +123,14 @@ prospective_issue <- function(lock_id, game, target, forecast, source, path = "d
   if (target == "score" && (!valid_number(forecast$home_points) || !valid_number(forecast$away_points) || min(forecast$home_points, forecast$away_points) < 0)) return(reject("invalid_points"))
   source$deployment_model_sha256 <- deployment$model_sha256
   source$runtime_provenance <- deployment$provenance
-  n <- DBI::dbExecute(con, "INSERT OR IGNORE INTO prospective_issuances VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", params = list(
-    lock$lock_id, as.character(game$game_id), target, horizon, stamp, game$tipoff_utc,
-    as.character(game$home_id), as.character(game$away_id), forecast$model_id, forecast$tier,
-    if (target == "win") forecast$probability else NA_real_, if (target == "score") forecast$home_points else NA_real_,
-    if (target == "score") forecast$away_points else NA_real_, prospective_json(source)))
-  list(saved = n == 1L, reason = if (n == 1L) "first_issuance_saved" else "first_issuance_already_preserved")
+  DBI::dbWithTransaction(con, {
+    n <- DBI::dbExecute(con, "INSERT OR IGNORE INTO prospective_issuances VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", params = list(
+      lock$lock_id, as.character(game$game_id), target, horizon, stamp, game$tipoff_utc,
+      as.character(game$home_id), as.character(game$away_id), forecast$model_id, forecast$tier,
+      if (target == "win") forecast$probability else NA_real_, if (target == "score") forecast$home_points else NA_real_,
+      if (target == "score") forecast$away_points else NA_real_, prospective_json(source)))
+    record_attempt(n == 1L, if (n == 1L) "first_issuance_saved" else "first_issuance_already_preserved")
+  })
 }
 
 prospective_read <- function(lock_id, path = "data/predictor.sqlite") {
