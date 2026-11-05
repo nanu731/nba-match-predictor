@@ -188,6 +188,15 @@ An attempted six-game independent historical-source audit is documented in
 
 ## Review record
 
+The separate November 5 basketball V2 deliverable was reviewed by five fresh AI
+basketball/ML experts using their own rubrics. After the documented runtime
+corrections, their unchanged-rubric scores were **93, 94, 93, 95, 91**, averaging
+**93.2/100** at application revision `8e6a7ac`. All initial scores, one withdrawn
+finding, specific feedback and re-review addenda are preserved in the
+[V2 review record](reviews/basketball-v2-review-summary.md). The complete 22-file
+verifier and final focused app tests passed; desktop and 375px browser views were
+checked. These grades do not establish predictive improvement or future accuracy.
+
 Five independent fresh-context AI expert reviewers initially averaged 82.4/100;
 their same-rubric re-review averaged 88.4/100 after reliability improvements.
 The user approved proceeding to usability review while retaining those real scores.

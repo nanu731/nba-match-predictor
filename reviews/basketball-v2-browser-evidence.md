@@ -67,5 +67,6 @@ This is a collection start, not completed future validation.
 Corrected screenshots use distinct filenames so the initial review evidence is
 preserved: `artifacts/basketball-v2-final-desktop.png`,
 `artifacts/basketball-v2-final-cohort.png` and
-`artifacts/basketball-v2-final-mobile.png`. The mobile screenshot is generated
-during the final responsive check; desktop/cohort images were already captured.
+`artifacts/basketball-v2-final-mobile.png`. All three were captured. The final
+375px Today and Guide checks showed 364px document width and no Shiny output
+errors; the viewport override was reset. The working Today view remains open.

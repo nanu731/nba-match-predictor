@@ -71,3 +71,31 @@ The current UI accurately calls these **game/model pairs**; this is not evidence
 - Player coverage is materially selective: 165 rejected games have the broad reason “Malformed player minutes or identity,” and a missing box can invalidate several later rolling windows. The complete-case common cohort is only 40.4% of development fixtures. A reason-specific source audit and new verified coverage can explain or reduce this attrition, but cannot make the current subset representative by assertion. No imputation or missing-as-healthy shortcut is warranted.
 
 I would accept this revision as an honest, safeguarded research implementation with the original forecasts retained. I would not approve a claim of improved future accuracy, a validated injury adjustment, or a completed prospective score evaluation on this evidence.
+
+## Re-review addendum — November 5, 2026
+
+Corrected revision reviewed: `8e6a7ac707290501c5fafd9f43761e64ae5a80c1` (`8e6a7ac`). **Revised grade: 93/100**, using exactly my original criteria and weights. The original review and 90/100 score above remain intact. The three-point increase is entirely for repaired collection/persistence behavior; it is not an increase in demonstrated predictive ability.
+
+| Original criterion | Weight | Original | Revised |
+| --- | ---: | ---: | ---: |
+| Basketball feature validity and accounting | 18 | 17 | 17 |
+| Win probabilities and calibration | 14 | 13 | 13 |
+| Expected final points | 12 | 11 | 11 |
+| Chronology, selection and evidential interpretation | 20 | 19 | 19 |
+| Source coverage and missing-data treatment | 10 | 9 | 9 |
+| Injury identity, timing and replacement assumptions | 10 | 8 | 8 |
+| Runtime, fallback and prospective persistence | 12 | 9 | **12** |
+| Clarity and user interpretation | 4 | 4 | 4 |
+| **Total** | **100** | **90** | **93** |
+
+**Original findings 1 and 2 are resolved for the new collection.** `R/prospective.R:19–35,75–102` records a durable actual lock and shared immutable fixture ranks, with membership independent of forecast success. `R/prospective.R:105–152` separately preserves the first issuance for each event/target/horizon, records rejected/withheld attempts, and retains actual model/tier lineage separately from the opportunity key. `app.R:875–907` observes the schedule before inference and attempts score saving independently of win availability. `R/prospective.R:168–218` evaluates the primary first-1,000 cohort separately from later fixtures, reports unobserved horizons and withholding, and computes independent score errors. Resume during an artifact outage retains the existing lock and denominator while missing/changed artifacts cannot issue. Earlier records remain outside this new cohort.
+
+The reporting correction also addresses my original finding 3 without rewriting sealed evidence: `BASKETBALL_V2_CORRECTIONS.md` explicitly defines 221 eligible versus 163 issued injury pairs and identifies the historical driver's unconditional refit sentence. A future evidence schema should still name those counts separately; the preserved historical JSON/template should not be mistaken for a corrected new experiment.
+
+I also checked the separately named joint allocator (`R/rotation_allocation.R:38–104,137–212`). Residual rerouting repairs the overlapping-role capacity failure while retaining conditional-scenario labels, minute conservation, caps, status/timing checks and unchanged association coefficients. Its use in the live scenario does not repair or validate the archived injury comparison, which appropriately remains untouched. My injury-evidence score therefore remains 8/10.
+
+**Checks performed:** independently ran `tests/test_prospective.R`, `tests/test_rotation_allocation.R`, `tests/test_app_v2.R` and `tests/test_app_prospective.R`; all passed. These covered shared ranks across 1,001 fixtures, primary/outside separation, exact synthetic score errors, immutable first scores during win recovery, early/final120 separation, cold outage resume, and joint-allocation feasibility/permutation/cap guards. Reverified the sealed V2 artifact and its source/config/data/evidence identities. A targeted Git comparison confirmed no changes to the original/V2 fitted models, frozen feature/model/benchmark sources, V2 configuration or saved prediction/benchmark/ablation evidence. I did not rerun the full verifier or refit anything.
+
+A read-only query of the actual local database independently confirmed lock time `2026-11-05T06:59:59Z`, cohort size 1,000, two members ranked 1–2, and two early win plus two early score issuances with original model identities. I viewed the final cohort/mobile screenshots; the Guide correctly shows collecting status and no matched final outcomes. This verifies a collection start, not a completed study. I did not consult another expert's report, perform network requests, edit source/data or commit.
+
+**Remaining limits:** the retrospective common cohort is still 497 games, the injury comparison still has only 163 issued matched pairs, and all previously examined seasons remain unsuitable as a fresh test. Sparse calibration tails, the conditional-mean/MAE distinction, dated roster membership, original report-arrival timing and realistic replacement/usage assumptions remain unresolved. The new collector can gather the missing evidence; its software tests and two enrolled fixtures do not supply that evidence yet. No new material implementation defect emerged from this focused re-review.

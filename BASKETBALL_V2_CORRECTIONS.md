@@ -91,3 +91,10 @@ report remains, followed by the expert's correction and revised **90/100** for
 the same revision. The corrected five-review average is **89.8/100**. No source
 change was made for that invalid finding. The independently reproduced stable-
 denominator and joint-allocation findings still require the separate repairs.
+
+Those repairs were subsequently committed and verified at `8e6a7ac`. Using the
+same original rubrics, the five agents reassessed it at **93, 94, 93, 95 and 91**,
+averaging **93.2/100**. All five exceeded 90. See
+`reviews/basketball-v2-review-summary.md` for the complete score progression and
+links to their unchanged initial reviews and dated addenda. The frozen historical
+experiment and active model weights were not altered to obtain these grades.
