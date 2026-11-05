@@ -9,6 +9,7 @@
   "assessment_limitation": "all historical seasons were previously examined; chronological comparisons remain retrospective, never a new untouched holdout",
   "development": "2023-24 initial training and the same three expanding 2024-25 windows in data/benchmark.json",
   "assessment": "one 2025-26 post-selection retrospective assessment; never used to choose feature bundle, family or hyperparameters",
+  "score_reference_assessment": "original score archive contains development predictions only; reconstruct its already-selected fixed OLS specification fit strictly through2025-04-13 for2025-26 baseline assessment; label reconstructed, never archived live forecasts; no original file overwritten or method reselected",
   "cumulative_bundles": ["legacy", "fundamentals", "player_history", "style"],
   "core_candidates_in_simplicity_order": ["frozen_reference", "ridge_legacy", "ridge_fundamentals", "ridge_player_history", "ridge_style", "xgboost_style", "random_forest_style"],
   "feature_rules": {
