@@ -73,6 +73,13 @@ The module has no fit or automatic probability adjustment. Measured full-history
 
 ## Small basketball extensions justified for exploratory development
 
+Post-study clarification: these are the earlier research proposals. The sealed
+V2 comparison actually tested an uncentered three-attempt-share × opponent
+allowed-three-accuracy product, not the centered attempt-allowance alternative
+suggested below. Neither version establishes defensive shot-quality control.
+See `BASKETBALL_V2_CORRECTIONS.md` for the saved schema and allocation limitations;
+the original implementation, dictionaries and predictions remain unchanged.
+
 These are **project hypotheses**, not transferable published coefficients or promised accuracy improvements:
 
 - Separate scoring efficiency from estimated possession volume. Lag all team box counts by earlier New York game date, reconcile overtime, aggregate counts before forming rates, and keep any opponent adjustment trained on earlier data only. Use eFG `(FGM + 0.5*3PM)/FGA`, offensive-rebound opportunity share, turnover rate and one declared free-throw-rate convention. The possession approximation's free-throw coefficient is an approximation rather than exact NBA possessions; the four-factor paper warns its appropriate value varies. Its accounting fit does not validate a pregame forecast. [Original four-factor research](https://arxiv.org/html/2305.13032v2)

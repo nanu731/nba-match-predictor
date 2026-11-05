@@ -1,0 +1,74 @@
+# Post-study corrections and delivery index
+
+The fixed experiment at `a4d4b41` retained the original win and score models.
+Its source, configuration, normalized inputs, predictions, model artifact and
+assessment remain sealed. This document distinguishes that historical evidence
+from subsequent application repairs. No correction authorizes a new promotion,
+changes fitted weights, or converts examined seasons into an untouched test.
+
+## Interpret the saved evidence precisely
+
+- `data/basketball_v2_benchmark.json` uses `injury.*.matched_n` for **eligible**
+  control/add-on pairs: 221. Only 163 pairs issued both forecasts; 58 were withheld
+  because first-window training had 198 games against the fixed 200 minimum.
+  Use issued counts for evaluated losses. The JSON retains its original schema.
+- Feature dictionaries and source headers describe their pre-fit workstream
+  state. Final decisions and coverage are in `BASKETBALL_V2_RESULTS.md`; a
+  dictionary's historical "unfitted" wording does not mean the comparison was
+  never executed or that a new model was promoted.
+- The tested three-point interaction is the uncentered product of a team's
+  earlier three-attempt share and its opponent's earlier allowed three-point
+  accuracy, followed by the declared training transform. It is **not** a centered
+  attempt-allowance interaction. The earlier research suggestion is a distinct,
+  untested alternative. Neither estimates contest quality or causal defense.
+- The sealed benchmark driver's report template has an unconditional refit
+  sentence. Its actual refit loop skips retained references. The delivered results
+  document corrects this: no V2 weights were refitted. The driver normally reuses
+  sealed evidence and must not be rerun to silently rewrite this examined study.
+
+## Replacement-allocation finding
+
+Independent experts reproduced a false infeasibility in the archived sequential
+G/F/C allocator, in both the V2 injury experiment and the earlier conditional
+rotation calculator. A flexible role can consume capacity needed by a later
+restricted role. For example, Out G and C players with eight minutes each,
+available G-C and G players with forty each, and three F players with forty-eight
+each have a feasible conserved rotation. The G-first heuristic can reject it.
+Changing that method can change historical injury eligibility, so the archived
+injury rows and all failed promotion gates remain untouched. No injury weights
+are active. The original study cannot establish the performance of a corrected
+allocation method.
+
+Post-study runtime work uses a separately named joint-capacity scenario. This
+is an allocation correction, not a validated participation, rotation or player-
+impact forecast. Unlisted/uncertain teammates, dated membership, defensive
+value and usage changes remain unresolved basketball assumptions.
+
+## Prospective evaluation boundary
+
+The old ledger preserves actual probability issuances. Its pipeline coverage
+identity can differ between withheld and issued observations, and scores were
+nested under win records. Those records must remain visible without silently
+reconstructing missing observations. A separate fixed collection starts only at
+its actual durable lock, with stable deployment identity and independently
+recorded targets/horizons. It must not backfill this interval or count later
+successful forecasts in place of withheld members of the first 1,000 fixtures.
+The original historical metrics and small existing live sample do not become a
+completed new prospective study.
+
+## Independent review record
+
+Five fresh AI experts independently chose their own weighted criteria at the same
+immutable revision `a4d4b41`. Original scores were **89, 91, 90, 87, 89**, averaging
+**89.2/100**. Their original reports are retained in `reviews/basketball-v2-expert-1.md`
+through `reviews/basketball-v2-expert-5.md`. A challenged finding or subsequent
+repair must be recorded as an explicit addendum rather than overwriting those
+scores. Reviews assess the artifact, not future predictive accuracy; the review
+threshold was not supplied in the review prompts.
+
+Expert 4 subsequently withdrew its unnamed-vector coverage finding after
+reproducing the exact caller: it preserves the required names. The original
+report remains, followed by the expert's correction and revised **90/100** for
+the same revision. The corrected five-review average is **89.8/100**. No source
+change was made for that invalid finding. The independently reproduced stable-
+denominator and joint-allocation findings still require the separate repairs.
