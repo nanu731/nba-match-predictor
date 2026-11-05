@@ -1,0 +1,35 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "nbapredictions",
+	"main": "src/worker.mjs",
+	"compatibility_date": "2026-11-05",
+	"workers_dev": true,
+	"assets": {
+		"directory": "public",
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "nba-predictor",
+			"database_id": "58208f04-a5e3-4eba-a114-7c03504d743b",
+			"migrations_dir": "migrations"
+		}
+	],
+	"triggers": {
+		"crons": [
+			"*/15 * * * *",
+			"2,17,32,47 * * * *",
+			"4,19,34,49 * * * *",
+			"7 10 * * *",
+			"9,24,39,54 * * * *"
+		]
+	},
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 0.1
+	}
+}

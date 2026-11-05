@@ -1,0 +1,76 @@
+# Cloudflare web app
+
+The public serving layer for the NBA predictor. The original local R/Shiny app
+and frozen statistical evidence remain unchanged. Cloudflare authorization, the new D1 database and validated seed are prepared;
+publication verification is in progress.
+
+## Map
+
+| Path | Purpose |
+| --- | --- |
+| `src/model.mjs`, `model.json` | Fixed logistic win and OLS score inference; verified R parameters and starting team states |
+| `src/feeds.mjs` | ESPN and Sleeper parsing, validation and read-only fetching |
+| `src/service.mjs` | Chronology, standings reconciliation, freshness and refresh jobs |
+| `src/store.mjs`, `migrations/` | Durable D1 caches, observed games and immutable forecast records |
+| `src/worker.mjs` | Public read-only requests and scheduled refresh entry points |
+| `public/` | Today, Players, Compare and Guide; existing editorial design and concise copy |
+| `scripts/bootstrap.mjs` | Local validated preparation; ignored UPSERT-only seed for a new hosted database |
+| `tests/` | R parity fixtures, parsers, real SQLite storage and service checks |
+
+Wrangler is the only direct development dependency; Node's test runner and SQLite
+support supply the tests. The browser has no framework dependency. Package versions
+are locked in `package-lock.json`; installed packages and runtime state are ignored.
+
+## Prediction and record policy
+
+No training or selection runs in Cloudflare. `scripts/export_cloudflare.R` verifies
+and exports the already-selected artifacts. Independent R fixtures cover neutral
+courts, date batching, season transitions, incomplete history and invalid outputs.
+Only earlier New York game dates enter a scheduled prediction. Future hypothetical
+comparisons may use already-known finals from today, matching the R app. Both targets
+retain their own availability rules. Injury reports/news remain separate context.
+
+The hosted ledger is a **new collection**, identified by `cloudflare-v1` plus the
+original artifact hashes. It does not import, merge, replace or extend the local
+study's locked cohort or claim its prospective results. Enrollment precedes inference,
+including withheld fixtures. Win and score are saved independently, once per game,
+model and early/final120 horizon. No public request writes forecasts. Overnight finals
+and known cancellations are reconciled against the original enrolled team identities.
+Original local databases and experimental replacement-minute scenarios remain local.
+
+## Refresh and budget
+
+The five cron jobs separate the workload: schedules every 15 minutes, results and
+standings two minutes later, news another two minutes later, team metadata daily, and a lightweight Sleeper due-check every 15 minutes.
+Sleeper’s catalogue is fetched at most once per 24 hours. A 14-minute retry window
+for 15-minute ESPN jobs avoids skipping a cycle because of scheduler jitter. Times in cron configuration are UTC. Database leases prevent concurrent
+fetches; unsuccessful attempts respect the feed interval, including Sleeper's daily
+limit. A failed update preserves the last successful snapshot. Forecasts require
+schedule and underlying recent-result/standings sources within 20 minutes; stale data
+can still be browsed with a warning. The browser rechecks games every five minutes
+while visible and closes pregame estimates at tipoff.
+
+D1's first-per-target records are immutable. Result updates only write changed finals.
+Queries and CPU still need measurement on actual scheduled production jobs: a local
+simulation is not proof of Cloudflare Free budget compliance. Keep Workers/D1 on Free;
+limits can interrupt service rather than authorize an upgrade or spending.
+
+## Release checks and operation
+
+The project scripts run Node checks, tests, dry-run deployment and a loopback preview
+on port 3848. The original R preview stays on port 3847. Bootstrap reuses the existing
+dated Sleeper snapshot through `scripts/export_cloudflare_sleeper.R` before fetching
+anything due. `scripts/verify_cloudflare_live.R` compares the prepared current slate to
+the unchanged R inference functions without fitting or re-evaluating historical tests.
+
+Deploy only after account authorization, creation of the new D1 database, application
+of the migration, and verified seed import. Check the public page plus `/api/today`,
+`/api/context`, `/api/compare` and `/api/health`; health alone checks model-state readiness.
+Then inspect actual cron executions, CPU/queries and saved records before claiming
+unattended refresh is verified. Redeploys preserve D1; a rollback deploys earlier code
+against its compatible schema. No destructive migration is provided.
+
+Do not commit `.wrangler/`, bootstrap SQL, provider credentials, logs or node_modules.
+The database binding in `wrangler.jsonc` points to the separately provisioned
+`nba-predictor` database; its resource ID is not an authentication credential. No purchased domain is required for
+the proposed free `workers.dev` address; availability remains unverified.

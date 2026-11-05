@@ -1,4 +1,126 @@
 {
+  "initialRecords": {
+    "1": {
+      "wins": 46,
+      "losses": 36
+    },
+    "10": {
+      "wins": 52,
+      "losses": 30
+    },
+    "11": {
+      "wins": 19,
+      "losses": 63
+    },
+    "12": {
+      "wins": 42,
+      "losses": 40
+    },
+    "13": {
+      "wins": 53,
+      "losses": 29
+    },
+    "14": {
+      "wins": 43,
+      "losses": 39
+    },
+    "15": {
+      "wins": 32,
+      "losses": 50
+    },
+    "16": {
+      "wins": 49,
+      "losses": 33
+    },
+    "17": {
+      "wins": 20,
+      "losses": 62
+    },
+    "18": {
+      "wins": 53,
+      "losses": 29
+    },
+    "19": {
+      "wins": 45,
+      "losses": 37
+    },
+    "2": {
+      "wins": 56,
+      "losses": 26
+    },
+    "20": {
+      "wins": 45,
+      "losses": 37
+    },
+    "21": {
+      "wins": 45,
+      "losses": 37
+    },
+    "22": {
+      "wins": 42,
+      "losses": 40
+    },
+    "23": {
+      "wins": 22,
+      "losses": 60
+    },
+    "24": {
+      "wins": 62,
+      "losses": 20
+    },
+    "25": {
+      "wins": 64,
+      "losses": 18
+    },
+    "26": {
+      "wins": 22,
+      "losses": 60
+    },
+    "27": {
+      "wins": 17,
+      "losses": 65
+    },
+    "28": {
+      "wins": 46,
+      "losses": 36
+    },
+    "29": {
+      "wins": 25,
+      "losses": 57
+    },
+    "3": {
+      "wins": 26,
+      "losses": 56
+    },
+    "30": {
+      "wins": 44,
+      "losses": 38
+    },
+    "4": {
+      "wins": 31,
+      "losses": 51
+    },
+    "5": {
+      "wins": 52,
+      "losses": 30
+    },
+    "6": {
+      "wins": 26,
+      "losses": 56
+    },
+    "7": {
+      "wins": 54,
+      "losses": 28
+    },
+    "8": {
+      "wins": 60,
+      "losses": 22
+    },
+    "9": {
+      "wins": 37,
+      "losses": 45
+    }
+  },
   "schemaVersion": 1,
   "win": {
     "method": "logistic",

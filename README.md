@@ -16,7 +16,7 @@ public hosting, account cookies, or prediction service is required.
 | I want to… | Read or open |
 | --- | --- |
 | Run the dashboard | [Local setup](#run-locally) |
-| Prepare public hosting | [Launch status](docs/guides/LAUNCH.md) |
+| Prepare public hosting | [Launch status](docs/guides/LAUNCH.md), [Cloudflare app](cloudflare/README.md) |
 | Understand the active algorithms | [Model guide](docs/guides/MODEL_GUIDE.md) |
 | See the latest comparison | [Basketball V2 results](docs/experiments/BASKETBALL_V2_RESULTS.md) |
 | Find a source file or script | [Repository map](#repository-map) |

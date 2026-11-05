@@ -1,0 +1,172 @@
+const $=id=>document.getElementById(id);
+const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const safeLogo=url=>typeof url==='string'&&/^https:\/\/a\.espncdn\.com\/(i\/teamlogos\/nba\/|guid\/)[A-Za-z0-9/_-]+\.png$/.test(url);
+const safeNews=url=>typeof url==='string'&&/^https:\/\/([A-Za-z0-9-]+\.)*espn\.com\//.test(url)&&!/[\s\\]/.test(url);
+const formatTime=value=>Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(value)):'';
+const formatDate=value=>Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'2-digit',year:'numeric'}).format(new Date(value)):'';
+const dateLabel=date=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'2-digit'}).format(new Date(`${date}T12:00:00Z`));
+const empty=(title,detail='')=>`<div class="empty-state"><h3>${escape(title)}</h3>${detail?`<p>${escape(detail)}</p>`:''}</div>`;
+let slate=null,context=null,clockSkew=0,comparisonVersion=0,loading=false,contextAt=0,selectedMatchup=null,showReports=false,showNews=false;
+const now=()=>Date.now()+clockSkew;
+const teams=()=>context?.teams?.data??[];
+const team=id=>teams().find(row=>row.team_id===id);
+const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
+
+function activate(panel,focus=false) {
+  for(const button of document.querySelectorAll('[role="tab"]')) {
+    const selected=button.dataset.panel===panel;
+    button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;button.classList.toggle('active',selected);
+    $(button.dataset.panel).hidden=!selected;
+    if(selected&&focus) button.focus();
+  }
+  window.scrollTo(0,0);
+}
+for(const [index,button] of [...document.querySelectorAll('[role="tab"]')].entries()) {
+  button.addEventListener('click',()=>activate(button.dataset.panel));
+  button.addEventListener('keydown',event=>{
+    const tabs=[...document.querySelectorAll('[role="tab"]')];
+    let target;
+    if(event.key==='ArrowRight') target=(index+1)%tabs.length;
+    if(event.key==='ArrowLeft') target=(index+tabs.length-1)%tabs.length;
+    if(event.key==='Home') target=0;
+    if(event.key==='End') target=tabs.length-1;
+    if(target!==undefined) {event.preventDefault();activate(tabs[target].dataset.panel,true);}
+  });
+}
+function logo(row,side) {
+  const id=row[`${side}_id`],metadata=team(id),url=row[`${side}_logo`]??metadata?.logo;
+  if(!safeLogo(url)) return '<span class="team-logo" aria-hidden="true"></span>';
+  return `<span class="team-logo"><img src="${escape(url)}" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer"></span>`;
+}
+function score(result,home,away,p) {
+  const value=result.score;
+  if(!value?.available) return `<p class="score-unavailable">${escape(value?.reason??'Score unavailable.')}</p>`;
+  const h=Math.floor(value.home_points+.5),a=Math.floor(value.away_points+.5);
+  return `<div class="score-preview"><p class="score-label">Projected score</p><p class="expected-points">${escape(home)} <strong>${h}</strong> · ${escape(away)} <strong>${a}</strong></p>
+    <details class="score-explanation"><summary>Why this score?</summary><p>Recent scoring sets the total; team strength, home court and rest shape the gap.</p><p>Projected margin: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>An estimated average, including overtime, not an exact-score prediction.</p>${h===a?'<p>Rounded averages are level; an NBA game cannot finish tied.</p>':''}</details>
+    ${Number.isFinite(p)&&(p-.5)*value.margin<0?'<p class="score-disagreement">The win chance and projected score favor different teams; they are separate estimates.</p>':''}</div>`;
+}
+function estimate(result,row) {
+  const p=result?.available?result.probability:null;
+  const known=Number.isFinite(p)&&p>=0&&p<=1;
+  const side=name=>{
+    const home=name==='home',favorite=known&&(home?p>.5:p<.5);
+    return `<div class="team-score-row${favorite?' is-favored':''}">${logo(row,name)}<div class="team-identity"><span class="team-role">${home?'Home':'Away'}${favorite?' · Favored':''}</span><span class="team-name">${escape(row[`${name}_team`])}</span></div>${known?`<strong class="team-chance">${(100*(home?p:1-p)).toFixed(1)}%</strong>`:''}</div>`;
+  };
+  const drivers=[...(result?.drivers??[])].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution));
+  const explanation=[true,false].map(home=>{
+    const signals=drivers.filter(item=>home?item.contribution>1e-10:item.contribution< -1e-10).slice(0,2);
+    return signals.length?`<p class="driver-summary"><strong>For ${escape(home?row.home_team:row.away_team)}:</strong> ${signals.map(item=>escape(item.signal)).join(', ')}.</p>`:'';
+  }).join('');
+  return `${side('home')}${side('away')}${known?`<div class="probability-labels"><span>Home win chance</span><span class="bar-midpoint-label" aria-hidden="true">50%</span><span>Away win chance</span></div><div class="probability-track" aria-hidden="true"><span class="probability-side ${p>.5?'is-favored':''}" style="width:${100*p}%"></span><span class="probability-side ${p<.5?'is-favored':''}" style="width:${100*(1-p)}%"></span></div>${p===.5?'<p class="favorite-label">Even matchup · 50.0% each</p>':''}`:empty('Win chance unavailable',result?.reason)}
+    ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>Why this pick?</summary>${explanation||'<p>An estimate from previous games.</p>'}</details>`:''}`;
+}
+function renderToday() {
+  if(!slate) {$('schedule').innerHTML=empty('Games unavailable','Try Refresh.');return;}
+  let rows=slate.schedule.data??[];
+  $('date-label').textContent=`${dateLabel(slate.date)} · ${rows.length} games`;
+  const stale=slate.schedule.stale||now()-Date.parse(slate.schedule.retrieved_at)>1200000;
+  $('today-freshness').textContent=[stale?'Showing saved games; updates unavailable':null,formatTime(slate.schedule.retrieved_at)?`Updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
+  const filter=$('schedule-team').value;
+  if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
+  if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'No games are listed for today.':'Choose All teams or another team.');return;}
+  rows=[...rows].sort((a,b)=>a.tipoff_utc.localeCompare(b.tipoff_utc));
+  const available=[],other=[];
+  for(const row of rows) {
+    const result=row.prediction,pregame=Date.parse(row.tipoff_utc)>now()&&row.status==='STATUS_SCHEDULED'&&!stale;
+    const playable=pregame&&(result?.available||result?.score?.available);
+    const reports=`<button type="button" class="game-context-button" data-game="${escape(row.game_id)}" aria-label="Player reports for ${escape(row.away_team)} and ${escape(row.home_team)}">Player reports</button>`;
+    const label=`${row.away_team} at ${row.home_team}`;
+    const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' '))}</span></div>`;
+    if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
+    else other.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${heading}<p class="withheld-note">${escape(!pregame?(stale?'Fresh pregame estimates are unavailable.':'Pregame estimates close at tipoff.'):result?.reason??'Prediction unavailable.')}</p>${reports}</article>`);
+  }
+  const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
+  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming pregame estimates</h3><div class="game-list">${available.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Other games · no pregame estimate</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
+  for(const [id,className] of opened) {if(id) $('schedule').querySelector(`[data-game-card="${CSS.escape(id)}"] details.${className}`)?.setAttribute('open','');}
+  for(const button of $('schedule').querySelectorAll('[data-game]')) button.addEventListener('click',()=>{
+    selectedMatchup=slate.schedule.data.find(row=>row.game_id===button.dataset.game);setupTeams();$('availability-team').value='matchup';renderPlayers();activate('players');
+  });
+}
+function feedLabel(feed,label) {
+  const date=formatDate(feed?.retrieved_at),time=formatTime(feed?.retrieved_at);
+  return [label,date&&time?`Updated ${date} · ${time}`:null,feed?.stale?'Saved reports; may be out of date':null,feed?.error?'Could not load updates.':null].filter(Boolean).join(' · ');
+}
+function renderPlayers() {
+  const feed=context?.availability;
+  $('availability-status').textContent=feedLabel(feed,'Sleeper · daily updates');
+  let rows=feed?.data??[];
+  const filter=$('availability-team').value;
+  if(filter==='today') {const ids=new Set((slate?.schedule.data??[]).flatMap(row=>[row.home_id,row.away_id]));rows=rows.filter(row=>ids.has(row.team_id));}
+  else if(filter==='matchup'&&selectedMatchup) rows=rows.filter(row=>[selectedMatchup.home_id,selectedMatchup.away_id].includes(row.team_id));
+  else if(filter!=='all') rows=rows.filter(row=>row.team_id===filter);
+  const total=rows.length;if(!showReports) rows=rows.slice(0,8);
+  $('availability').innerHTML=total?`${total>8?`<label class="show-all"><input id="reports-all" type="checkbox" ${showReports?'checked':''}> Show all ${total} matching player reports</label>`:''}<p class="feed-status">Showing ${rows.length} of ${total} matching reports.</p><div class="player-reports">${rows.map(row=>`<article class="player-report"><div class="player-heading"><h3>${escape(row.athlete)}</h3><span class="source-status">${escape(row.reported_status||'Availability unknown')}</span></div><p class="report-metadata">${escape(row.team)}${formatDate(row.reported_at)?` · Reported ${formatDate(row.reported_at)}`:''}</p>${row.detail?`<p class="source-comment"><span class="comment-label">Injury</span>${escape(row.detail)}</p>`:''}${row.conflict?'<p>Status and report text differ; availability is unclear.</p>':''}</article>`).join('')}</div>`:empty('No matching player reports','Availability is unknown for players without a report. Try another team filter.');
+  $('reports-all')?.addEventListener('change',event=>{showReports=event.target.checked;renderPlayers();});
+  const news=context?.news,items=news?.data??[],shown=showNews?items:items.slice(0,6);
+  $('news-status').textContent=feedLabel(news,'ESPN news');
+  $('news').innerHTML=items.length?`${items.length>6?`<label class="show-all"><input id="news-all" type="checkbox" ${showNews?'checked':''}> Show all ${items.length} headlines</label>`:''}<ul class="news-list">${shown.map(row=>`<li>${safeNews(row.url)?`<a href="${escape(row.url)}" target="_blank" rel="noopener noreferrer">${escape(row.headline)}</a>`:`<span>${escape(row.headline)}</span>`}<p class="feed-status">ESPN${formatDate(row.published)?` · ${formatDate(row.published)}`:''}</p></li>`).join('')}</ul>`:empty('No headlines available','Try Refresh for the latest headlines.');
+  $('news-all')?.addEventListener('change',event=>{showNews=event.target.checked;renderPlayers();});
+}
+function setupTeams() {
+  const choices=[...teams()].sort((a,b)=>a.team.localeCompare(b.team));
+  const backups=new Map((slate?.schedule.data??[]).flatMap(row=>[[row.home_id,row.home_team],[row.away_id,row.away_team]]));
+  const scheduleChoices=choices.length?choices.map(row=>[row.team_id,row.team]):[...backups.entries()];
+  for(const [id,prefix] of [['schedule-team',option('all','All teams')],['availability-team',option('today','Playing today')+(selectedMatchup?option('matchup','This matchup'):'')+option('all','All teams')]]) {
+    const old=$(id).value;$(id).innerHTML=prefix+scheduleChoices.map(([id,name])=>option(id,name)).join('');
+    if([...$(id).options].some(option=>option.value===old)) $(id).value=old;
+  }
+  for(const [id,defaultIndex] of [['home',0],['away',1]]) {
+    const old=$(id).value;$(id).innerHTML=choices.map(row=>option(row.team_id,row.team)).join('');
+    if(choices.some(row=>row.team_id===old)) $(id).value=old;else if(choices[defaultIndex]) $(id).value=choices[defaultIndex].team_id;
+    $(id).disabled=!choices.length;
+  }
+  $('compare-form').querySelector('button').disabled=!choices.length;
+}
+function invalidateComparison() {comparisonVersion++;$('custom-result').innerHTML=empty('Choose a matchup','Select two teams and a date, then compare.');}
+for(const id of ['home','away','matchup-date']) $(id).addEventListener('change',invalidateComparison);
+$('schedule-team').addEventListener('change',renderToday);
+$('availability-team').addEventListener('change',()=>{showReports=false;renderPlayers();});
+async function json(url) {
+  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const data=await response.json();if(!response.ok) throw new Error(data.error??'Updates are unavailable. Try Refresh.');return data;
+}
+$('compare-form').addEventListener('submit',async event=>{
+  event.preventDefault();const version=++comparisonVersion,home=$('home').value,away=$('away').value,date=$('matchup-date').value;
+  $('custom-result').innerHTML='<p class="loading-status" role="status">Calculating matchup…</p>';
+  try {
+    const result=await json(`/api/compare?${new URLSearchParams({home,away,date})}`);
+    if(version!==comparisonVersion) return;
+    const row={home_id:home,away_id:away,home_team:team(home)?.team??'Home team',away_team:team(away)?.team??'Away team'};
+    $('custom-result').innerHTML=`<section class="comparison-scorecard" aria-label="Hypothetical matchup result"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${estimate(result.prediction,row)}</section>`;
+  } catch(error) {if(version===comparisonVersion) $('custom-result').innerHTML=empty('Comparison unavailable',error.message);}
+});
+async function load({full=false}={}) {
+  if(loading) return;loading=true;$('refresh').disabled=true;$('page-status').textContent='Loading games and player reports…';
+  const problems=[];
+  const fetchContext=full||!context||Date.now()-contextAt>900000;
+  const results=await Promise.allSettled([json('/api/today'),fetchContext?json('/api/context'):Promise.resolve(context)]);
+  if(results[0].status==='fulfilled') {
+    if(slate&&slate.inputs_updated_at!==results[0].value.inputs_updated_at) invalidateComparison();
+    slate=results[0].value;clockSkew=Date.parse(slate.server_time)-Date.now();
+    const input=$('matchup-date'),end=new Date(Date.parse(`${slate.date}T12:00:00Z`)+7*86400000).toISOString().slice(0,10);
+    if(input.min!==slate.date) {input.min=slate.date;input.max=end;input.value=slate.date;invalidateComparison();}
+    $('date-help').textContent=`Allowed: ${formatDate(`${slate.date}T12:00:00Z`)} – ${formatDate(`${end}T12:00:00Z`)}`;
+  } else {problems.push('Games could not be refreshed.');if(slate) slate.schedule.stale=true;}
+  if(results[1].status==='fulfilled') {context=results[1].value;if(fetchContext) contextAt=Date.now();} else {
+    problems.push('Player reports and news could not be refreshed.');
+    if(context) for(const key of ['teams','availability','news']) context[key].stale=true;
+  }
+  setupTeams();renderToday();renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
+  $('refresh').disabled=false;loading=false;
+}
+$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});});
+document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement) event.target.hidden=true;},true);
+setInterval(()=>{
+  if(document.hidden||!slate) return;
+  const visible=new Set([...$('schedule').querySelectorAll('[data-game-card]')].map(row=>row.dataset.gameCard));
+  if(slate.schedule.data.some(row=>visible.has(row.game_id)&&Date.parse(row.tipoff_utc)<=now())) renderToday();
+},60000);
+setInterval(()=>{if(!document.hidden) load();},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
+load({full:true});

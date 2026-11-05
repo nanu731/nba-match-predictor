@@ -67,7 +67,15 @@ score <- c(list(method = score_model$fit$method, cutoff = score_model$cutoff_dat
   model_id = model_id("data/score_model.rds", "score:ols:")), score_model$fit[setdiff(names(score_model$fit), "method")])
 for (key in c("difference_scale", "total_coefficients", "margin_coefficients")) score[[key]] <- I(unname(score[[key]]))
 files <- c("data/model.rds", "data/score_model.rds", "data/basketball_v2_model.rds", "data/history.csv", "R/model.R", "R/score_model.R")
-bundle <- list(schemaVersion = 1L, win = win, score = score,
+seed_season <- max(history$season)
+seed_games <- history[history$season == seed_season & history$completed, ]
+seed_records <- stats::setNames(lapply(team_ids, function(id) {
+  won <- (seed_games$home_id == id & seed_games$home_score > seed_games$away_score) |
+    (seed_games$away_id == id & seed_games$away_score > seed_games$home_score)
+  played <- seed_games$home_id == id | seed_games$away_id == id
+  list(wins = sum(won), losses = sum(played) - sum(won))
+}), team_ids)
+bundle <- list(initialRecords = seed_records, schemaVersion = 1L, win = win, score = score,
   featureOrder = I(c("home", model_feature_names)),
   historyThrough = max(as.character(history$game_date)),
   identities = as.list(stats::setNames(vapply(files, score_hash, character(1)), files)),

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="NBA pregame win chances, projected scores, schedules and player reports.">
+  <meta name="theme-color" content="#15283f">
+  <title>NBA Match Predictor</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="container-fluid">
+  <header class="app-header">
+    <div class="masthead-wordmark"><span class="brand-mark" aria-hidden="true"><img src="/mark.svg" alt="" width="43" height="43"></span><h1>NBA Match Predictor</h1></div>
+    <button id="refresh" class="btn refresh-button" type="button">Refresh</button>
+  </header>
+  <main id="main-content">
+    <nav aria-label="Predictor sections"><ul class="nav-tabs" role="tablist">
+      <li role="presentation"><button class="nav-link active" id="tab-today" role="tab" aria-selected="true" aria-controls="today" data-panel="today">Today</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-players" role="tab" aria-selected="false" aria-controls="players" tabindex="-1" data-panel="players">Players</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1" data-panel="compare">Compare</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-guide" role="tab" aria-selected="false" aria-controls="guide" tabindex="-1" data-panel="guide">Guide</button></li>
+    </ul></nav>
+    <p id="page-status" role="status" aria-live="polite">Loading games and player reports…</p>
+    <section id="today" class="tab-pane" role="tabpanel" aria-labelledby="tab-today">
+      <div class="slate-toolbar"><div class="section-heading"><h2>Today’s games</h2><p id="date-label"></p></div><div class="team-filter"><label for="schedule-team">Find a team’s games</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
+      <p id="today-freshness" class="today-freshness"></p>
+      <div id="schedule"></div>
+      <details class="freshness-details"><summary>Sources</summary><p>Games and news: ESPN. Player reports: Sleeper.</p></details>
+    </section>
+    <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
+      <div class="players-toolbar"><h2>Player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
+      <p class="players-intro">Reported injuries. Missing status means unknown; lineups are not confirmed.</p>
+      <div class="context-layout"><section class="availability-section" aria-label="Reported injuries"><label for="availability-team">Team</label><select id="availability-team"><option value="today">Playing today</option><option value="all">All teams</option></select><p id="availability-status" class="feed-status"></p><div id="availability"></div></section>
+      <section id="league-news"><h3>Around the league</h3><p class="news-intro">ESPN headlines · opens the original article</p><p id="news-status" class="feed-status"></p><div id="news"></div></section></div>
+    </section>
+    <section id="compare" class="tab-pane" role="tabpanel" aria-labelledby="tab-compare" hidden>
+      <h2>Compare matchups</h2><p class="compare-intro">Compare any two teams using today’s information.</p>
+      <form id="compare-form" class="matchup-controls"><div><label for="home">Home team</label><select id="home" required></select></div><div><label for="away">Away team</label><select id="away" required></select></div><div class="date-control"><label for="matchup-date">Hypothetical game date</label><input id="matchup-date" type="date" required><p id="date-help" class="feed-status"></p></div><button class="btn compare-button" type="submit">Compare matchup</button></form>
+      <div id="custom-result" aria-live="polite"></div>
+      <details class="comparison-assumptions"><summary>About this comparison</summary><p>A hypothetical matchup for the chosen date. Future results and player availability are unknown.</p></details>
+    </section>
+    <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+      <h2>Reading the predictions</h2><h3>Win chance</h3><p>A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. A favorite can still lose.</p>
+      <h3>Projected score</h3><p>An estimate of each team’s average final points, including overtime—not an exact final score. It may favor a different team from the win chance.</p>
+      <h3>Why this pick?</h3><p>Past results, recent form, home court and rest shape the predictions. Open a game’s explanation to see its strongest signals.</p>
+      <h3>Player reports</h3><p>Injuries and news are separate context for these team-based predictions. Reports do not confirm a starting lineup; missing information means unknown.</p>
+      <p>Games and news come from ESPN. Injury reports come from Sleeper and refresh daily.</p>
+    </section>
+  </main>
+</div>
+<noscript><p>This predictor needs JavaScript to load games and predictions.</p></noscript>
+</body>
+</html>

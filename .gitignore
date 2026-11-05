@@ -56,7 +56,7 @@ artifacts/
 
 # Cloudflare tooling, local state, and secrets.
 /cloudflare/node_modules/
-/cloudflare/.wrangler/
+.wrangler/
 /cloudflare/.dev.vars
 /cloudflare/bootstrap*.sql
 /cloudflare/.env*

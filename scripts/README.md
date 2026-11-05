@@ -11,6 +11,17 @@ No script installs packages automatically.
 | [verify.R](verify.R) | Complete offline regression suite and artifact checks |
 | [diagnostics.R](diagnostics.R) | Separate descriptive diagnostics; no model reselection |
 
+## Cloudflare publishing
+
+| Script | Purpose |
+| --- | --- |
+| [export_cloudflare.R](export_cloudflare.R) | Export verified fixed parameters and independent parity fixtures; no fitting |
+| [export_cloudflare_sleeper.R](export_cloudflare_sleeper.R) | Read-only export of the existing dated public snapshot into ignored launch state |
+| [verify_cloudflare_live.R](verify_cloudflare_live.R) | Compare prepared current-slate outputs against unchanged R inference |
+
+The [Cloudflare app](../cloudflare/README.md) owns the hosted code, configuration,
+bootstrap and Node tests. Launch scripts do not retrain or reselect the models.
+
 ## Explicit data collection
 
 | Script | Purpose |
