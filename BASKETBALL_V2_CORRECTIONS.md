@@ -82,6 +82,8 @@ through `reviews/basketball-v2-expert-5.md`. A challenged finding or subsequent
 repair must be recorded as an explicit addendum rather than overwriting those
 scores. Reviews assess the artifact, not future predictive accuracy; the review
 threshold was not supplied in the review prompts.
+The repository plan itself contains the user's threshold and was available to
+reviewers; this is independent contextual AI review, not blinded scoring.
 
 Expert 4 subsequently withdrew its unnamed-vector coverage finding after
 reproducing the exact caller: it preserves the required names. The original
