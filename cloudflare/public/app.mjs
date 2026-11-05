@@ -12,6 +12,35 @@ const teams=()=>context?.teams?.data??[];
 const team=id=>teams().find(row=>row.team_id===id);
 const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
 
+let guideLoaded=false,guideLoading=false;
+$('model-guide').addEventListener('toggle',async()=>{
+  if(!$('model-guide').open||guideLoaded||guideLoading) return;
+  guideLoading=true;$('model-weights').textContent='Loading learned weights…';
+  try {
+    const model=await json('/api/model');
+    if(model.win?.method!=='logistic'||model.score?.method!=='ols'||
+       ![model.win.weights,model.score.margin_weights].every(values=>Array.isArray(values)&&values.length===5&&values.every(Number.isFinite))||
+       ![model.score.total_intercept,model.score.total_slope].every(Number.isFinite)) throw new Error('Invalid model details.');
+    const inputs=[
+      ['Home court','1 at a normal home venue; 0 at a known neutral venue.'],
+      ['Team strength','Home minus away Elo-style rating, per 100 rating points.'],
+      ['Recent form','Home minus away average scoring margin, per point over the previous ten current-season games.'],
+      ['Days since last game','Home minus away calendar days since the last completed game, per day; each team’s value is capped at seven.'],
+      ['Back-to-back schedule','1 if home alone played yesterday; −1 if away alone did; 0 if both or neither did.']
+    ];
+    const signed=value=>`${value<0?'−':'+'}${Math.abs(value).toFixed(6)}`;
+    const table=(values,caption,heading,definitions)=>`<div class="table-scroll" tabindex="0" role="region" aria-label="${caption}"><table class="table model-weight-table"><caption>${caption}</caption><thead><tr><th scope="col">Input</th><th scope="col">${heading}</th></tr></thead><tbody>${inputs.map(([label,meaning],i)=>`<tr><th scope="row"><span class="input-label">${label}</span>${definitions?`<span class="input-meaning">${meaning}</span>`:''}</th><td>${signed(values[i])}</td></tr>`).join('')}</tbody></table></div>`;
+    $('model-weights').innerHTML=table(model.win.weights,'Learned win weights, in the input units below','Win evidence',true)+
+      `<p>Each contribution is the weight multiplied by that game’s input. For example, a 100-rating-point advantage contributes ${signed(model.win.weights[1])} to home-team evidence before the other inputs are added. These weights use different units, so their sizes are not a ranking of importance or percentage shares. Displayed weights are rounded; predictions use full precision.</p>`;
+    $('score-margin-weights').innerHTML=table(model.score.margin_weights,'Learned margin weights, using the same input units','Margin points',false)+
+      '<p>The margin is the sum of these five weighted inputs, with no extra constant. The separate rest-day weight is almost zero in this fitted score model; the back-to-back input has its own weight. These are learned associations, not causal effects.</p>';
+    $('score-total-equation').innerHTML=`<p><strong>Total points = ${model.score.total_intercept.toFixed(6).replace('-','−')} + ${model.score.total_slope.toFixed(6)} × scoring environment.</strong> The constant sets the baseline, and the learned multiplier determines how much recent combined scoring changes the total. The four scoring averages enter the environment equally.</p>`;
+    guideLoaded=true;
+  } catch {
+    $('model-weights').textContent='Weights are unavailable. Close and reopen this section to retry.';
+  } finally {guideLoading=false;}
+});
+
 function activate(panel,focus=false) {
   for(const button of document.querySelectorAll('[role="tab"]')) {
     const selected=button.dataset.panel===panel;

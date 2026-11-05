@@ -43,9 +43,29 @@
       <details class="comparison-assumptions"><summary>About this comparison</summary><p>A hypothetical matchup for the chosen date. Future results and player availability are unknown.</p></details>
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
-      <h2>Reading the predictions</h2><h3>Win chance</h3><p>A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. A favorite can still lose.</p>
-      <h3>Projected score</h3><p>An estimate of each team’s average final points, including overtime—not an exact final score. It may favor a different team from the win chance.</p>
-      <h3>Why this pick?</h3><p>Past results, recent form, home court and rest shape the predictions. Open a game’s explanation to see its strongest signals.</p>
+      <h2>Reading the predictions</h2><h3>Win chance</h3><p id="guide-win-chance">A win chance is the model’s estimate of how likely a team is to win before tipoff. A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. The two teams’ chances add up to 100%. A favorite can still lose, so this is a probability rather than a promise.</p>
+      <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. One linear regression estimates the combined points, and another estimates the gap between the teams. Those two estimates are combined to give each team’s projected points. The displayed score is rounded, is not an exact-score prediction, and may favor a different team from the win chance.</p>
+      <h3>Why this pick?</h3><p id="guide-why-pick">Each pick combines team strength, recent scoring margins, home court and rest. The explanation highlights up to two signals supporting each team, ranked by their actual contribution to that game’s win estimate. A larger input difference is not automatically more important, because each input has its own learned weight. These signals describe the model’s reasoning, while current injury reports and news remain separate context.</p>
+      <details id="model-guide" class="model-guide">
+        <summary>How the model works</summary>
+        <h3>Win model: logistic regression</h3>
+        <p>The win model uses ridge-regularized logistic regression: it learns a weight for each input, adds their contributions, and converts the result into a probability. Ridge regularization discourages large weights on the four team-difference inputs to reduce sensitivity to noise; the home-court weight is unpenalized.</p>
+        <p>Every difference is home minus away. Multiply each input by its learned weight, then add the five contributions to get a combined evidence value called <var>z</var>. Positive evidence favors the home team; negative evidence favors the away team.</p>
+        <div id="model-weights" aria-live="polite"><p>Open this section to load the learned weights.</p></div>
+        <p>The conversion is <strong>home win chance = 1 ÷ (1 + exp(−z))</strong>, where exp means the exponential function. Zero combined evidence gives a 50% chance, and there is no extra intercept. A weight changes the combined evidence, not a fixed number of percentage points.</p>
+        <h4>Where the inputs come from</h4>
+        <p>Team-strength ratings start at 1,500 and update after each completed game using the win or loss relative to the rating-based expectation, with an update factor of 20. Rating updates allow 65 rating points for home court, or zero at a neutral venue; this is separate from the learned home-court weight used in predictions. At a new season, half of each rating’s distance from 1,500 is retained, and recent scoring histories reset.</p>
+        <p>Recent form uses the previous ten completed games in the current season, or the available games when there are fewer. Days since the last completed game are capped at seven, with seven used when no earlier date is known. The back-to-back input records whether each team played on the previous calendar day.</p>
+        <h3>Score model: two linear regressions</h3>
+        <p>Ordinary least-squares regression separately estimates total points and the home team’s scoring margin. The margin uses the same five inputs as the win model, with its own learned weights shown below. A positive margin favors home; a negative margin favors away.</p>
+        <div id="score-margin-weights" aria-live="polite"></div>
+        <p>The scoring environment is the average of the two teams’ recent combined game totals: (home points scored + home points conceded + away points scored + away points conceded) ÷ 2, with each value an average over that team’s previous ten current-season games. It measures recent scoring, rather than possessions or pace.</p>
+        <div id="score-total-equation" aria-live="polite"></div>
+        <p><strong>Home points = (total + margin) ÷ 2.</strong><br><strong>Away points = (total − margin) ÷ 2.</strong> A margin contribution moves the two teams’ projected points in opposite directions by half that amount. A total-points contribution is split equally between them.</p>
+        <h4>What the models can see</h4>
+        <p>Scheduled predictions use completed regular-season games from strictly earlier New York game dates. Future hypothetical comparisons can also use today’s already-known finals. The win model needs at least five earlier games per team across seasons; the score model needs at least five earlier games per team in the current season.</p>
+        <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs. Current injuries, confirmed lineups, replacement players, matchups between playing styles and news do not change these predictions.</p>
+      </details>
       <h3>Player reports</h3><p>Injuries and news are separate context for these team-based predictions. Reports do not confirm a starting lineup; missing information means unknown.</p>
       <p>Games and news come from ESPN. Injury reports come from Sleeper and refresh daily.</p>
     </section>

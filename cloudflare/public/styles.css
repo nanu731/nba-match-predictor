@@ -272,3 +272,12 @@ h2 { font-weight: 500; }
 .brand-mark img { display: block; width: 100%; height: 100%; }
 .player-heading h3 { font-size: 1.1rem; margin: 0; }
 .show-all { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.model-guide { margin: 1.5rem 0; padding: .5rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.model-guide > summary { font-size: 1rem; }
+.model-guide h4 { margin: 1.25rem 0 .5rem; }
+.model-guide .input-label { display: block; font-weight: 650; }
+.model-guide .input-meaning { display: block; margin-top: .3rem; font-size: var(--type-meta); font-weight: 400; color: var(--muted); }
+.model-weight-table { width: 100%; border-collapse: collapse; margin-bottom: .75rem; }
+.model-weight-table th { text-align: left; }
+.model-weight-table td, .model-weight-table thead th:last-child { text-align: right; white-space: nowrap; }
+.model-weight-table td, .model-weight-table th { border-bottom: 1px solid var(--line); }

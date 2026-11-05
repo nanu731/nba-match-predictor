@@ -23,7 +23,7 @@ refresh intervals, first-per-target record policy and operating instructions.
 
 ## Verification
 
-- 42 Node checks pass: independent R parity, feed parsing, date/venue/freshness
+- 44 Node checks pass: independent R parity, Guide weight accuracy and sentence counts, feed parsing, date/venue/freshness
   gates, real SQLite cache preservation and immutable records, overnight finals,
   source identity and restart persistence.
 - All 22 original R verification files pass; frozen artifact identities are intact.

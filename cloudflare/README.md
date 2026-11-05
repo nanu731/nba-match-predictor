@@ -17,6 +17,11 @@ Published November 5, 2026; see [launch verification](../docs/guides/LAUNCH.md).
 | `scripts/bootstrap.mjs` | Local validated preparation; ignored UPSERT-only seed for a new hosted database |
 | `tests/` | R parity fixtures, parsers, real SQLite storage and service checks |
 
+The public Guide has four-sentence introductions and an optional “How the model
+works” disclosure. Its read-only `/api/model` data comes directly from the fixed
+parameters, without a database query. A regression check reconstructs independent
+R outputs from the displayed-unit weights; another enforces the four-sentence copy.
+
 Wrangler is the only direct development dependency; Node's test runner and SQLite
 support supply the tests. The browser has no framework dependency. Package versions
 are locked in `package-lock.json`; installed packages and runtime state are ignored.

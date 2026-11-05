@@ -234,6 +234,14 @@ project documentation and internal reporting. Their server renderers remain for
 existing verification; they are not mounted in the visitor interface. No public
 model-accuracy claim is introduced by this copy change.
 
+The public Guide's Win chance, Projected score and Why this pick introductions
+each contain four sentences. A native “How the model works” disclosure holds
+the requested logistic/OLS model explanation, complete input definitions,
+learned weights, total/margin equations and input limits. Load displayed weights
+from the deployed model through the read-only `/api/model` response, independently
+of live database availability. Tables use explicit units and distinguish win
+evidence from margin points; rounded weights are not importance percentages.
+
 Every refresh verifies R/artifacts.R's manifest before loading the production model.
 Failure clears the model, withholds forecasts, and shows a concise unavailable
 notice while schedule/news browsing remains available. Detailed integrity errors

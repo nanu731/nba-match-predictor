@@ -13,6 +13,16 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if(request.method!=='GET') return response({error:'Method not allowed.'},405);
     try {
+      if(url.pathname==='/api/model') {
+        // Display units: venue flag, 100 Elo points, one margin point, one day, B2B flag.
+        const units=[1,4,15,7,1];
+        return response({
+          win:{method:bundle.win.method,weights:bundle.win.coefficients.map((value,i)=>value/bundle.win.scale[i]/units[i])},
+          score:{method:bundle.score.method,margin_weights:bundle.score.margin_coefficients.map((value,i)=>value/bundle.score.difference_scale[i]/units[i]),
+            total_slope:bundle.score.total_coefficients[1]/bundle.score.environment_scale,
+            total_intercept:bundle.score.total_coefficients[0]-bundle.score.total_coefficients[1]*bundle.score.environment_mean/bundle.score.environment_scale}
+        });
+      }
       if(url.pathname==='/api/health') {
         const state=await readState(env.DB,bundle,today,now);
         return response({status:state.ready?'ready':'waiting-for-data',date:today});
