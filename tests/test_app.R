@@ -310,3 +310,87 @@ shiny::testServer(app_environment$server, {
   stopifnot(!grepl('id="availability_all"', html_text(output$availability), fixed = TRUE))
 })
 cat("PASS: metadata lookup preserves source identity, empty Compare identity omits badges, future estimates lead chronologically, started games remain visible\n")
+
+local({
+  score <- list(available = TRUE, home_points = 111.2, away_points = 110.8, total = 222, margin = .4)
+  text <- as.character(app_environment$score_preview_ui(score, "Home fixture", "Away fixture", .4))
+  stopifnot(grepl("Expected score · experimental", text, fixed = TRUE),
+    grepl("Rounded averages are level", text), grepl("favor different teams", text),
+    grepl("not an exact-score prediction", text), !grepl("111.2", text, fixed = TRUE))
+  unavailable <- as.character(app_environment$score_preview_ui(list(available = FALSE,
+    reason = "Fixture insufficient history"), "Home", "Away", .6))
+  stopifnot(grepl("Fixture insufficient history", unavailable), !grepl("expected-points", unavailable))
+})
+
+app_environment$live_history <- function(...) {
+  value <- app_environment$historical_games()
+  extra <- value[seq_len(10), ]
+  extra$game_id <- paste0("score-ui-fixture-", seq_len(10))
+  extra$game_date <- as.character(fixture_day - 10:1)
+  extra$home_id <- "1"; extra$away_id <- "2"
+  extra$home_score <- 110 + seq_len(10); extra$away_score <- 105 + seq_len(10)
+  extra$season <- as.integer(format(fixture_day, "%Y")) - as.integer(as.integer(format(fixture_day, "%m")) < 7)
+  extra$season_type <- 2L; extra$completed <- TRUE; extra$neutral_site <- FALSE
+  value <- rbind(value, extra)
+  attr(value, "coverage_verified") <- TRUE
+  attr(value, "recent_retrieved_at") <- "2026-11-04T12:00:00Z"
+  value
+}
+app_environment$load_schedule <- function(...) list(data = fixture_game, stale = FALSE,
+  retrieved_at = "2026-11-04T12:00:00Z", error = NULL)
+saved <- list()
+shiny::testServer(app_environment$server, {
+  session$flushReact()
+  text <- html_text(output$schedule)
+  stopifnot(grepl("Expected score · experimental", text, fixed = TRUE),
+    length(saved) == 1L, isTRUE(saved[[1]]$inputs$experimental_score$available),
+    nzchar(saved[[1]]$inputs$experimental_score$model_id),
+    is.finite(saved[[1]]$inputs$experimental_score$home_points))
+  invalid_score <- score_model(); invalid_score$cutoff_date <- as.character(fixture_day)
+  score_model(invalid_score); data_revision(data_revision() + 1L)
+  session$flushReact()
+  text <- html_text(output$schedule)
+  stopifnot(grepl("Score draft unavailable", text), grepl("Home win chance", text))
+  stale <- schedule_feed(); stale$stale <- TRUE; schedule_feed(stale)
+  session$flushReact()
+  text <- html_text(output$schedule)
+  stopifnot(grepl("schedule is cached or stale", text), !grepl("Expected score · experimental", text, fixed = TRUE),
+    grepl("Atlanta Hawks", text))
+})
+cat("PASS: experimental score UI distinguishes averages and model disagreement, archives unrounded points, and preserves win estimates when scores withhold\n")
+
+stopifnot(!app_environment$calculate_rotation_context(NULL, NULL, NULL)$ready)
+original_availability_loader <- app_environment$load_availability
+app_environment$load_availability <- function(...) {
+  value <- original_availability_loader(...)
+  value$retrieved_at <- app_environment$utc_now()
+  value
+}
+app_environment$calculate_rotation_context <- function(game, history, feed, uncertain = FALSE) {
+  rows <- data.frame(name = paste("Rotation fixture", 1:6), minutes = rep(40, 6),
+    projected_minutes = c(0, rep(48, 5)), minute_change = c(-40, rep(8, 5)))
+  team <- list(ready = FALSE, reason = "Fixture player has no fitted effect", rotation = rows,
+    allocations = data.frame(minutes = 8))
+  list(ready = FALSE, teams = stats::setNames(list(team, team), c(game$home_id, game$away_id)),
+    game = game, uncertain = uncertain)
+}
+saved <- list()
+shiny::testServer(app_environment$server, {
+  session$flushReact()
+  session$setInputs(context_game = fixture_game$game_id)
+  session$setInputs(rotation_run = 1L, rotation_uncertain = FALSE)
+  session$flushReact()
+  text <- html_text(output$rotation_result)
+  stopifnot(grepl("Fixture player has no fitted effect", text), grepl("Inferred rotation", text),
+    grepl("Rotation fixture 1", text), grepl("not confirmed coaching decisions", text),
+    !grepl("Combined team-strength change", text), length(saved) == 1L)
+  session$setInputs(rotation_uncertain = TRUE)
+  stopifnot(grepl("Inputs changed", html_text(output$rotation_result)), length(saved) == 1L)
+  session$setInputs(rotation_uncertain = FALSE)
+  expired <- rotation_result()
+  expired$value$teams[[1]]$roster_retrieved_at <- format(Sys.time() - 25 * 3600,
+    "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  rotation_result(expired); session$flushReact()
+  stopifnot(grepl("injury or roster snapshot is now too old", html_text(output$rotation_result)))
+})
+cat("PASS: replacement panel preserves inferred minutes when numeric effects withhold and invalidates changed assumptions without changing forecasts\n")

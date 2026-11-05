@@ -1,14 +1,16 @@
 # How the predictor works
 
 Verified against `R/model.R`, `data/model.rds` and the frozen benchmark on
-November 4, 2026. The current win model exists and runs. The score model below
-is a proposal with no fitted weights, measured performance or approved release.
+November 4, 2026. The current win model exists and runs. A separate fitted score
+draft now supplies experimental expected points; it has development evidence,
+but no independent confirmation or approved validated-score release.
 
 | Question | Algorithm | Status |
 | --- | --- | --- |
 | Which team is more likely to win? | Ridge logistic regression with five inputs, including an Elo-style team-rating difference | Running pregame model |
-| What final points should we expect? | Proposed ordinary least-squares regressions for combined total and home-minus-away margin | Draft evaluation plan |
+| What final points should we expect? | Ordinary least-squares regressions for combined total and home-minus-away margin | Fitted experimental preview |
 | How wide is the range of plausible scores? | A separately validated error distribution; paired residual resampling is one candidate | Not implemented or validated |
+| What if the reported absences hold, and teammates replace those minutes? | Separate ridge game-level player-minute association plus role-based minutes allocation | Experimental conditional calculator; does not change win/score models |
 | How do chances change during a game? | No algorithm selected or implemented | Shelved at the user's request |
 
 ## The current win predictor: ridge logistic regression
@@ -124,26 +126,27 @@ matter in basketball; this model has not measured their extra predictive value.
 An explanatory signal shows what moved this model's estimate, not proof of why
 the real game will be won.
 
-## The proposed score model: two linear regressions
+## The experimental score model: two linear regressions
 
 Ordinary least-squares linear regression predicts a numerical value by adding
 weighted inputs. Training chooses weights that minimize squared errors. It is
-small, inspectable and available in the existing R stack. The proposal first asks
-whether that simple approach beats ordinary scoring averages.
+small, inspectable and available in the existing R stack. Ten fixed candidates
+were compared before selecting this method; see [SCORE_EXPERIMENT.md](SCORE_EXPERIMENT.md).
 
-The two proposed targets are:
+The two fitted targets are:
 
 1. **Total T:** home final points plus away final points. Start with an intercept
    and one predictor: the average of the teams' recent combined game totals.
    This measures recent scoring environment; it is not possession-based pace.
 2. **Margin M:** home final points minus away final points. Start with rating,
    recent margin, rest and back-to-back differences plus signed venue advantage.
-   The exact formula must preserve perspective symmetry: reversing sides keeps
+   The formula preserves perspective symmetry: reversing sides keeps
    total unchanged and negates margin. A neutral venue has no home boost.
 
-The exact specification, training weighting, edge cases and selection policy
-remain unresolved before the design freeze. Score coefficients must be learned
-from score targets; the win classifier's weights cannot simply be reused.
+The specification, equal game weighting and selection policy were fixed in
+`data/score_design.json` before comparison. Score coefficients are learned
+from score targets; the win classifier's weights are not reused. The total has
+an intercept; the signed margin equation does not.
 
 Convert the two predictions back to team points:
 
@@ -158,17 +161,25 @@ are averages over possible outcomes, not the most likely exact score. Rounded
 expected points can tie. Recorded final scores include overtime because the
 current history cannot separate regulation scoring from overtime.
 
-The proposed window is ten prior current-season games, with at least five for
+The window is ten prior current-season games, with at least five for
 each team. This differs from the deployed classifier's five-earlier-games check,
 which counts earlier completed history across seasons. There is no guarantee
-that a valid pregame win forecast will also qualify for a future score forecast.
+that a valid pregame win forecast will also qualify for a score forecast.
 
-Compare the score model against training-period league averages and an equal
-combination of a team's recent points scored and its opponent's recent points
-allowed. Primary evaluation is mean absolute error per team: how many points
-off each estimate is on average. Squared-error training and absolute-error
-evaluation serve different purposes; both choices must be fixed before evaluation.
-Also measure total/margin error, bias, coverage and uncertainty quality.
+On 1,152 eligible 2024–25 development games, OLS had average per-team absolute
+error of 9.308 points, versus 9.459 for recent for/against averages and 10.201
+for league means. Seventy-eight early-season games were withheld. Ridge,
+Poisson, Gamma and the fixed blend were also within one paired standard error
+of the best; OLS was both best in mean error and earlier in the simplicity order.
+Its approximately 0.15-point improvement over recent averages is modest, below
+the earlier proposed 0.5-point useful-improvement target for a validated release.
+
+Primary evaluation measures how many points off each team's estimate is on
+average. Squared-error training and absolute-error evaluation serve different
+purposes; both were fixed before this comparison. Total/margin errors, bias and
+window coverage are also recorded. No score ranges are supplied. After selection,
+the selected model was fitted on 3,452 eligible games across all three examined
+seasons through April 12, 2026. Those examined data are not a fresh score test.
 
 ## What simulations would add
 
@@ -187,10 +198,58 @@ injury uncertainty. Expected points and range endpoints need separate numerical
 stability checks. A narrow confidence interval around an average is not the
 predictive range for the actual game's score.
 
-The separate [score plan](SCORE_MODEL_PLAN.md) requires a design freeze, exploratory
-chronological development, then a fixed future evaluation cohort. Its planning
+The separate [score plan](SCORE_MODEL_PLAN.md) still requires a fixed future
+evaluation cohort before a validated release. Its planning
 range of 500–1,000 real games is not an established sample-size calculation.
-No score model, simulated score distribution or score accuracy result exists yet.
+The fitted score draft has development errors only; no independent future accuracy
+result or simulated score distribution exists yet.
 The [injury-feed readiness contract](PRODUCT.md#shelved-work-and-injury-feed-readiness)
 keeps possible new reports separate from both models until historical timing and
 predictive benefit can be evaluated.
+
+## Replacement-aware team strength: the conditional experiment
+
+Sleeper is connected and its exact status wording is retained. Its checked NBA
+catalogue contains no ESPN player IDs and no verified injury publication times.
+The calculator therefore matches only unique normalized full name + team pairs
+against a current ESPN roster, retaining that name-based provenance. Ambiguous
+matches withhold a result; this is not a provider-verified ID crosswalk.
+
+The separate pilot fits actual game margin from signed player-minute fractions
+plus venue. It minimizes summed squared errors plus a fixed ridge penalty of
+100 on player coefficients; venue is unpenalized. The fixed sample requested
+400 late-2025–26 games, of which 388 had usable identities/minutes. Refit effects
+cover 526 player IDs. This is a strongly shrunk **game-level rotation association**,
+not substitution-stint RAPM, EPM or causal player value.
+
+For an eligible selected game, five earlier current-season boxes establish a
+reference rotation. Rounded and overtime minutes are normalized to 240 total
+regulation player-minutes. The conditional scenario assigns zero minutes to
+reported Out/IR players. Vacated minutes go to teammates sharing a G/F/C role,
+weighted by recent playing time and capped at 48 per player. Uncertain players
+need an explicit 'if all uncertain players play' assumption. Unlisted players
+are also availability assumptions, not confirmed participants.
+
+The numerical calculation is:
+
+```text
+team-strength change = sum((scenario minutes − recent minutes) × player effect / 48)
+home-margin change = home team change − away team change
+```
+
+Each rotation totals 240. A player who already averaged zero recent minutes
+contributes no additional absence penalty; equal-effect replacements contribute
+zero change. That accounting reduces double counting, but the five-game rotation
+does not reconstruct the exact player exposure represented by Elo.
+
+Fresh retrieval within 24 hours can support the explicitly conditional 'if these
+cached reported absences hold' scenario while publication time stays unknown.
+Stale reports, missing history, unsupported player effects, roster changes or
+incomplete replacement capacity withhold the number. Where allocation itself is
+supported, minutes can still be displayed with a reason why impact is unavailable.
+
+Game-state and coaching choices influence actual minutes, and teammates are
+strongly correlated. The small selected diagnostic cohort is exploratory, not
+proof of future injury-aware accuracy. No conversion to Elo or win probability,
+and no addition to the expected score, is performed. Full methods and measured
+coverage are in [ROTATION_EXPERIMENT.md](ROTATION_EXPERIMENT.md).

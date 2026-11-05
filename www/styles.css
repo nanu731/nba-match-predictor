@@ -14,6 +14,19 @@ h2 { font-family: var(--display); font-size: 2rem; line-height: 1.15; margin: 1.
 h3 { font-size: 1.2rem; font-weight: 700; margin: 1.5rem 0 .65rem; }
 h4 { font-size: 1.1rem; font-weight: 700; }
 .app-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem 0 1rem; border-bottom: 3px solid var(--ink); }
+.score-preview { margin: .85rem 0; padding: .75rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.score-label { font-size: var(--type-meta); color: var(--muted); margin: 0 0 .25rem; }
+.expected-points { font-size: var(--type-detail); margin-bottom: .35rem; overflow-wrap: anywhere; }
+.expected-points strong { font-variant-numeric: tabular-nums; font-size: 1.1rem; }
+.score-preview details, .score-unavailable, .score-disagreement { font-size: var(--type-detail); }
+.score-preview details p { margin: .5rem 0 0; }
+.score-disagreement { margin: .6rem 0 0; font-weight: 600; }
+.score-unavailable { color: var(--muted); margin: .7rem 0; }
+.score-study { margin: 1rem 0; }
+.rotation-study { margin: 1rem 0; padding: .8rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: var(--type-detail); }
+.rotation-study > p { margin-top: .7rem; }
+.rotation-team h4 { margin: 1rem 0 .5rem; }
+.rotation-team .table-scroll { margin: .5rem 0; }
 .masthead-wordmark { display: flex; align-items: flex-start; gap: .66rem; min-width: 0; }
 .brand-mark { display: block; flex: 0 0 2.7rem; width: 2.7rem; height: 2.7rem; margin-top: .1rem; color: var(--ink); }
 .brand-mark svg { display: block; width: 100%; height: 100%; }

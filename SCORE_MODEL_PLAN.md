@@ -1,9 +1,14 @@
 # Separate score-model evaluation plan
 
-**DRAFT v0.2 — November 4, 2026, America/New_York. Not frozen.**
+**Roadmap v0.3 — November 4, 2026, America/New_York. Future confirmation not frozen.**
 
-This is a proposal, not a fitted model or a result. Numerical targets below are
-proposed design choices, not measured performance or adequate-sample claims.
+The original proposal below remains the roadmap for a validated release.
+Following the user's request for a working draft, point-model comparison was
+specified in `data/score_design.json` and completed in [SCORE_EXPERIMENT.md](SCORE_EXPERIMENT.md).
+OLS now supplies an **experimental preview**, not a validated release. Its modest
+development improvement does not meet the proposed 0.5-point useful-improvement
+target below, and no future confirmation or score distribution is claimed.
+Unresolved future numerical targets remain design choices, not measured results.
 
 ## Question and boundaries
 
@@ -32,8 +37,10 @@ and withholds 238, with same-day games excluded from the counts. These are data
 availability checks, not accuracy results, independent source reconciliation or
 proof of historical as-of timing. No model was fitted for these checks.
 
-Use existing R packages and ordinary least-squares linear regression. This is a
-proposed algorithm, not a fitted score model. No tuning grid or neural network.
+The initial proposal favored ordinary least-squares regression. The subsequent
+bounded comparison also tested ridge, Poisson, Gamma, forest, boosting, a small
+neural network and a fixed blend, using existing packages and no tuning grid.
+OLS was selected; the original classifier and its experiment remain unchanged.
 
 | Method | Construction |
 | --- | --- |
@@ -144,8 +151,11 @@ Mean points and range endpoints need their own numerical tolerances and repeated
 - `TODO_PROSPECTIVE_N`: estimate development-only precision; fix N and cohort-end rule.
 - `TODO_LOCK`: record separate artifact identities and actual lock time.
 
-Immediate work: data preflight and exact specification, followed by the design
-freeze. No model, score simulation, account integration or live predictor has
-been built in this planning step. The running pregame application stays unchanged.
+Current state: point-model specification and exploratory comparison are complete.
+Expected points can be previewed with an experimental label. Scheduled issuances
+retain unrounded score outputs and their model identity inside the existing
+forecast input record; hypothetical comparisons are not saved. This is not yet
+a locked score-cohort evaluation. Simulations, ranges, exact prospective cohort,
+confirmatory release gates and live in-game prediction remain unimplemented.
 
 Method reference: [Forecasting: Principles and Practice](https://otexts.com/fpp3/toolbox.html).

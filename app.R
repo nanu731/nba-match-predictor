@@ -4,6 +4,8 @@ source("R/data.R", local = TRUE)
 source("R/model.R", local = TRUE)
 source("R/store.R", local = TRUE)
 source("R/sleeper.R", local = TRUE)
+source("R/score_model.R", local = TRUE)
+source("R/rotation.R", local = TRUE)
 source("R/artifacts.R", local = TRUE)
 source("R/diagnostics.R", local = TRUE)
 
@@ -73,6 +75,69 @@ feed_status <- function(feed, label) {
     if (!is.null(feed$error)) tags$p(role = "status", paste("Refresh failed:", feed$error, "Try Refresh feeds.")))
 }
 empty_message <- function(title, text) tags$div(class = "empty-state", tags$h3(title), tags$p(text))
+
+score_preview_ui <- function(score, home, away, probability) {
+  if (is.null(score)) return(NULL)
+  if (!isTRUE(score$available)) return(tags$p(class = "score-unavailable", "Score draft unavailable: ", score$reason))
+  disagrees <- is.finite(probability) && (probability - .5) * score$margin < 0
+  rounded <- floor(c(score$home_points, score$away_points) + .5)
+  tags$div(class = "score-preview",
+    tags$p(class = "score-label", "Expected score · experimental"),
+    tags$p(class = "expected-points", home, " ", tags$strong(rounded[1]),
+      tags$span(" · ", `aria-hidden` = "true"), away, " ", tags$strong(rounded[2])),
+    tags$details(tags$summary("Why these points?"),
+      tags$p("Recent scoring sets the combined scoring estimate. Prior team ratings, recent margins, venue and rest set the gap."),
+      tags$p(sprintf("Combined points: %.1f. Expected margin: %s by %.1f.", score$total,
+        if (score$margin >= 0) home else away, abs(score$margin))),
+      tags$p("Two linear regressions estimate averages, including overtime. This is an experimental preview, not an exact-score prediction or a validated score range. Injuries do not change these points."),
+      if (rounded[1] == rounded[2]) tags$p("Rounded averages are level; a completed NBA game cannot finish tied.")),
+    if (disagrees) tags$p(class = "score-disagreement", "The score draft and win model favor different teams. They are separate estimates; the displayed win chance is unchanged."))
+}
+
+calculate_rotation_context <- function(game, history, feed, uncertain = FALSE) {
+  if (is.null(game)) return(rotation_not_ready("Choose Player reports beside a scheduled game on Today first."))
+  block <- game_block_reason(game)
+  if (!is.null(block)) return(rotation_not_ready(block))
+  if (!is.null(recent_history_error(history))) return(rotation_not_ready(recent_history_error(history)))
+  if (isTRUE(feed$stale) || !is.null(feed$error) || !is.data.frame(feed$data))
+    return(rotation_not_ready("A current successful Sleeper snapshot is required."))
+  model <- tryCatch(read_rotation_model(), error = function(e) e)
+  if (inherits(model, "error")) return(rotation_not_ready(conditionMessage(model)))
+  date <- as.Date(game$game_date)
+  season <- as.integer(format(date, "%Y")) - as.integer(as.integer(format(date, "%m")) < 7)
+  teams <- c(as.character(game$home_id), as.character(game$away_id))
+  results <- lapply(teams, function(team) {
+    roster <- fetch_rotation_roster(team)
+    if (!isTRUE(roster$ready)) return(roster)
+    games <- history[history$completed & as.Date(history$game_date) < date & history$season == season &
+      (as.character(history$home_id) == team | as.character(history$away_id) == team), , drop = FALSE]
+    games <- games[order(as.Date(games$game_date), games$game_id, decreasing = TRUE), , drop = FALSE]
+    if (nrow(games) < 5L) return(rotation_not_ready("Fewer than five earlier current-season games."))
+    boxes <- fetch_rotation_boxes(head(games, 5L), date, request_limit = 5L)
+    baseline <- recent_rotation_minutes(boxes$players, team, date, roster$roster,
+      season = season, expected_games = games)
+    if (!isTRUE(baseline$ready)) return(baseline)
+    rows <- feed$data[!is.na(feed$data$team_id) & as.character(feed$data$team_id) == team, , drop = FALSE]
+    if (!nrow(rows)) return(rotation_not_ready("No source injury rows for this team; participation remains unknown."))
+    if (any(rows$conflict)) return(rotation_not_ready("Source status and note conflict; resolve the report before a scenario."))
+    injuries <- data.frame(name = rows$athlete, team = as.character(rows$team_id),
+      status = rows$reported_status, reported_at = rows$reported_at,
+      retrieved_at = rep(feed$retrieved_at, nrow(rows)))
+    mapped <- map_rotation_statuses(roster$roster, injuries)
+    result <- project_rotation(baseline$rotation, mapped, model,
+      uncertain_scenario = uncertain, conditional_snapshot = TRUE)
+    result$mapping <- mapped
+    result$baseline_through <- baseline$through
+    result$roster_retrieved_at <- roster$retrieved_at
+    result
+  })
+  if (!is.null(game_block_reason(game))) return(rotation_not_ready("The game started or became ineligible while its inputs were loading."))
+  names(results) <- teams
+  list(ready = all(vapply(results, function(x) isTRUE(x$ready), logical(1))), teams = results,
+    game = game, uncertain = uncertain,
+    home_margin_change = if (all(vapply(results, function(x) isTRUE(x$ready), logical(1))))
+      results[[1]]$delta_margin - results[[2]]$delta_margin else NA_real_)
+}
 
 factor_sentence <- function(factor, value, home, away) {
   if (!is.finite(value)) return(paste(factor, "unavailable"))
@@ -192,7 +257,7 @@ ui <- page_fluid(
         tags$div(class = "slate-toolbar", tags$div(class = "section-heading", tags$h2("Today’s games"), uiOutput("date_label")),
           selectInput("schedule_team", "Find a team’s games", choices = c("All teams" = "__all__"))),
         uiOutput("integrity_status"), uiOutput("today_freshness"),
-        tags$p(class = "model-scope-note", "Injuries and lineups are excluded. Players has reports & league news."),
+        tags$p(class = "model-scope-note", "Win chances and scores exclude injuries. Players has reports & experimental replacement scenarios."),
         uiOutput("save_status"), uiOutput("schedule"),
         tags$details(class = "freshness-details", tags$summary("Data freshness & sources"),
           uiOutput("schedule_status"), uiOutput("history_status"), uiOutput("team_identity_status"))),
@@ -203,7 +268,12 @@ ui <- page_fluid(
         tags$div(class = "context-layout",
           tags$section(class = "availability-section", tags$h3("Player availability"),
             selectInput("availability_team", "Filter player reports", choices = c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")),
-            uiOutput("availability_status"), uiOutput("availability")),
+            uiOutput("availability_status"),
+            tags$details(class = "rotation-study", tags$summary("Explore replacement minutes · experimental"),
+              tags$p("Choose Player reports beside an upcoming game on Today. This scenario assumes the cached reported absences hold and unlisted players can take their inferred minutes. It does not confirm a lineup or change the win chance or expected score."),
+              checkboxInput("rotation_uncertain", "Assume all uncertain-status players play (probable, questionable, doubtful, DTD)", FALSE),
+              actionButton("rotation_run", "Explore reported absences"), uiOutput("rotation_result")),
+            uiOutput("availability")),
           tags$section(id = "league-news", tags$h3("Around the league"),
             tags$p("ESPN headlines · opens the original article"),
             uiOutput("news_status"), uiOutput("news_controls"), uiOutput("news")))),
@@ -220,6 +290,7 @@ ui <- page_fluid(
       nav_panel("Guide", value = "method",
         tags$h2("How it works"),
         uiOutput("method_integrity_status"), uiOutput("historical_summary"), uiOutput("prospective"),
+        uiOutput("score_method"),
         tags$p("A 60% win chance means an estimate of about 60 wins in 100 comparable games. One game can go either way. Injuries and lineups are not model inputs."),
         tags$details(tags$summary("Saved forecasts · one first eligible record per game and model"), uiOutput("ledger")),
         tags$details(tags$summary("Full historical study, metrics & calibration"),
@@ -250,7 +321,10 @@ server <- function(input, output, session) {
   inference_cache$revision <- -1L
   inference_cache$values <- new.env(parent = emptyenv())
   selected_context_game <- reactiveVal(NULL)
+  rotation_result <- reactiveVal(NULL)
   model <- reactiveVal(NULL)
+  score_model <- reactiveVal(NULL)
+  score_error <- reactiveVal("Score draft has not loaded.")
   integrity_error <- reactiveVal("Frozen experiment integrity has not been checked yet. Forecasts are withheld.")
   schedule_feed <- reactiveVal(NULL); news_feed <- reactiveVal(NULL); availability_feed <- reactiveVal(NULL)
   team_identity_feed <- reactiveVal(NULL)
@@ -262,9 +336,15 @@ server <- function(input, output, session) {
     list(data = NULL, retrieved_at = NULL, stale = TRUE, error = conditionMessage(e)))
   refresh <- function(force = FALSE) {
     data_revision(data_revision() + 1L)
+    rotation_result(NULL)
     inference_cache$revision <- data_revision()
     inference_cache$values <- new.env(parent = emptyenv())
     model(NULL)
+    score_model(NULL)
+    score_error(tryCatch({ score_model(load_score_model()); NULL }, error = function(e) {
+      message("Score draft verification failed: ", conditionMessage(e))
+      "The score draft could not be verified. Refresh feeds after its model is updated."
+    }))
     integrity_error(tryCatch({ verify_artifacts(); NULL }, error = function(e) conditionMessage(e)))
     if (is.null(integrity_error())) {
       loaded <- tryCatch(readRDS("data/model.rds"), error = function(e) e)
@@ -337,6 +417,74 @@ server <- function(input, output, session) {
     updateSelectInput(session, "schedule_team", choices = choices, selected = selected)
   })
   observeEvent(input$availability_team, updateCheckboxInput(session, "availability_all", value = FALSE))
+  observeEvent(input$rotation_run, {
+    game <- selected_context_game()
+    value <- if (isTRUE(schedule_feed()$stale) || !is.null(schedule_feed()$error))
+      rotation_not_ready("Refresh the schedule before a new rotation scenario.") else {
+      current <- schedule_feed()$data
+      if (!is.null(game) && is.data.frame(current)) {
+        matching <- current[current$game_id == game$game_id, , drop = FALSE]
+        game <- if (nrow(matching) == 1L) matching else NULL
+      }
+      withProgress(message = "Checking player history and replacement minutes", value = .2,
+        tryCatch(calculate_rotation_context(game, history(), availability_feed(), isTRUE(input$rotation_uncertain)),
+          error = function(e) rotation_not_ready(conditionMessage(e))))
+    }
+    rotation_result(list(value = value, revision = data_revision(),
+      game_id = if (!is.null(game)) as.character(game$game_id) else NA_character_,
+      uncertain = isTRUE(input$rotation_uncertain)))
+  }, ignoreInit = TRUE)
+  output$rotation_result <- renderUI({
+    clock()
+    saved <- rotation_result()
+    if (is.null(saved)) return(tags$p(class = "feed-status", "No scenario calculated. Player effects are experimental; no adjustment is applied automatically."))
+    chosen <- selected_context_game()
+    source_times <- c(availability_feed()$retrieved_at,
+      unlist(lapply(saved$value$teams, function(x) x$roster_retrieved_at), use.names = FALSE))
+    snapshot_times <- as.POSIXct(source_times, format = "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+    ages <- as.numeric(difftime(Sys.time(), snapshot_times, units = "hours"))
+    if (!length(ages) || anyNA(ages) || any(ages < 0 | ages > 24))
+      return(tags$p("A required injury or roster snapshot is now too old. Refresh feeds and explore the scenario again."))
+    if (!identical(saved$revision, data_revision()) || !identical(saved$uncertain, isTRUE(input$rotation_uncertain)) ||
+        (!is.null(chosen) && !identical(saved$game_id, as.character(chosen$game_id))))
+      return(tags$p("Inputs changed. Explore reported absences again."))
+    if (!is.null(chosen) && !is.null(game_block_reason(chosen)))
+      return(tags$p("This game is no longer eligible for a pregame scenario."))
+    value <- saved$value
+    if (is.null(value$teams)) return(empty_message("Rotation scenario unavailable", value$reason))
+    teams <- value$teams
+    game <- value$game
+    labels <- stats::setNames(c(game$home_team, game$away_team), c(game$home_id, game$away_id))
+    tagList(tags$p(tags$strong(paste(game$away_team, "at", game$home_team)), " · ", game$game_date),
+      tags$p("Conditional scenario: the cached reported absences hold; unlisted players",
+      if (saved$uncertain) "and all uncertain players" else "", "can take the inferred minutes. Injury publication time is unknown."),
+      if (isTRUE(value$ready)) tags$p(tags$strong(sprintf("Combined team-strength change: %+.2f margin points for the home side, relative to the recent rotation.", value$home_margin_change))),
+      lapply(names(teams), function(id) {
+        team <- teams[[id]]
+        rows <- team$rotation
+        reason <- switch(team$reason,
+          "Player/team changed since impact fit; transported impact unsupported" =
+            "A player has changed teams since this player model was trained. Minutes are shown, but the effect is not reliable enough to estimate.",
+          "A positive-minute player has no fitted impact" =
+            "A player in this rotation does not have enough historical data for an impact estimate.",
+          "Unmatched or ambiguous availability identity" =
+            "An injury report could not be matched to one player on the current roster.", team$reason)
+        tags$section(class = "rotation-team", tags$h4(labels[[id]]),
+          if (isTRUE(team$ready)) tags$p(sprintf("Conditional team-strength change: %+.2f margin points.", team$delta_margin)) else
+            tags$p("Team-strength change unavailable: ", reason),
+          if (is.data.frame(rows) && all(c("minutes", "projected_minutes", "minute_change") %in% names(rows))) {
+            rows <- rows[rows$minutes > 0 | rows$projected_minutes > 0, , drop = FALSE]
+            rows <- rows[order(abs(rows$minute_change), decreasing = TRUE), , drop = FALSE]
+            report_table("Inferred rotation · recent versus scenario minutes", c("Player", "Recent", "Scenario", "Change"),
+              lapply(seq_len(nrow(rows)), function(i) tags$tr(tags$td(rows$name[i]),
+                tags$td(sprintf("%.1f", rows$minutes[i])), tags$td(sprintf("%.1f", rows$projected_minutes[i])),
+                tags$td(sprintf("%+.1f", rows$minute_change[i])))))
+          },
+          if (is.data.frame(team$allocations) && nrow(team$allocations))
+            tags$p("Vacated minutes go to teammates sharing a guard, forward or center role, weighted by recent minutes and capped at 48. These are inferred replacements, not confirmed coaching decisions."))
+      }),
+      tags$p(class = "estimate-note", "Both rotations conserve 240 minutes. Effects come from a small, strongly shrunk game-level pilot, not causal player value. Neither the win chance nor expected score is changed."))
+  })
   observeEvent(availability_feed(), {
     rows <- availability_feed()$data
     choices <- c("Today’s teams" = "__today__", "Selected game" = "__matchup__", "All teams" = "__all__")
@@ -355,6 +503,8 @@ server <- function(input, output, session) {
     freshness_error <- recent_history_error(history())
     if (!is.null(freshness_error)) return(list(available = FALSE, reason = freshness_error))
     if (!is.null(game)) {
+      if (isTRUE(schedule_feed()$stale) || !is.null(schedule_feed()$error))
+        return(list(available = FALSE, reason = "The schedule is cached or stale. Refresh feeds before a new pregame estimate."))
       reason <- game_block_reason(game)
       if (!is.null(reason)) return(list(available = FALSE, reason = reason))
     }
@@ -381,6 +531,11 @@ server <- function(input, output, session) {
       }
       result <- predict_matchup(model(), context, home, away, date)
       result$coverage <- forecast_coverage(context, home, away, date)
+      result$score <- if (is.null(score_model())) list(available = FALSE, reason = score_error()) else
+        predict_score_matchup(score_model(), context, home, away, date,
+          neutral_site = if (is.null(game)) FALSE else game$neutral_site)
+      if (isTRUE(result$score$available)) result$score$model_id <- paste0("score:",
+        score_model()$selected_model, ":", unname(tools::md5sum("data/score_model.rds")))
       if (isTRUE(result$available)) assign(key, result, envir = inference_cache$values)
       result
     }, error = function(e)
@@ -422,6 +577,7 @@ server <- function(input, output, session) {
         tags$span(class = paste("probability-side", if (p > .5) "is-favored"), style = paste0("width:", 100*p, "%")),
         tags$span(class = paste("probability-side", if (p < .5) "is-favored"), style = paste0("width:", 100*(1-p), "%"))),
       if (p == .5) tags$p(class = "favorite-label", "Even matchup · 50.0% win chance each"),
+      score_preview_ui(result$score, home, away, p),
       tags$details(class = "estimate-details", tags$summary("Why this estimate"),
         explanation,
         if (explain_chance) tags$p(class = "chance-meaning", paste0("About ", floor(100*max(p,1-p)+.5),
@@ -503,7 +659,8 @@ server <- function(input, output, session) {
           results_snapshot_times = attr(history(), "result_snapshot_times"),
           history_cutoff = result$coverage$inputs_through, season_game_counts = result$coverage,
           recent_retrieved_at = attr(history(), "recent_retrieved_at"),
-          recent_feed_error = attr(history(), "recent_feed_error"))), error = function(e) FALSE)
+          recent_feed_error = attr(history(), "recent_feed_error"),
+          experimental_score = result$score)), error = function(e) FALSE)
       if (!isTRUE(ok)) failed <- TRUE
       issued[game$game_id] <- isTRUE(ok)
       reasons[game$game_id] <- if (isTRUE(ok)) "issued" else "ledger_write_failed"
@@ -681,6 +838,20 @@ server <- function(input, output, session) {
       tags$table(class = "table", tags$caption(caption),
         tags$thead(tags$tr(lapply(headings, tags$th, scope = "col"))), tags$tbody(rows)))
   }
+  output$score_method <- renderUI({
+    if (is.null(score_model())) return(empty_message("Score draft unavailable", score_error()))
+    report <- read_local("data/score_benchmark.json", function(path) jsonlite::read_json(path, simplifyVector = TRUE))
+    if (is.null(report)) return(NULL)
+    metrics <- report$metrics
+    tags$details(class = "score-study", tags$summary("Expected scores · separate experimental study"),
+      tags$p("Selected method: two ordinary least-squares linear regressions, one for combined points and one for home-minus-away margin. Team points are (total + margin)/2 and (total − margin)/2."),
+      tags$p("All ten fixed candidates used the same 1,152 eligible 2024–25 development games; 78 early-season fixtures lacked enough history. OLS had the lowest average point error and was the simplest competitive fitted method."),
+      report_table("Exploratory score comparison · lower point error is better", c("Method", "Average error per team, points"),
+        lapply(seq_len(nrow(metrics)), function(i) tags$tr(tags$td(gsub("_", " ", metrics$model[i])),
+          tags$td(if (is.finite(metrics$team_mae[i])) sprintf("%.3f", metrics$team_mae[i]) else "Unavailable")))),
+      tags$p("These are development errors, not independent confirmation or a percentage accuracy. The roughly 0.15-point improvement over recent scoring averages is modest. Scores remain experimental; future confirmation, score ranges and simulation are pending."),
+      tags$p("After selection, the score draft was fitted on all three examined seasons through April 12, 2026. It does not change the frozen win model and may favor a different team. Both models exclude injuries."))
+  })
   model_label <- function(report, name) {
     value <- report$model_labels[[name]]
     if (is.null(value)) gsub("_", " ", name) else value

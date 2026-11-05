@@ -97,6 +97,13 @@ historical reports as known before each forecast, a defensible player-impact
 measure, and chronological comparison against the unchanged baseline. Do not
 backfill today's injury statuses into old games or hand-assign arbitrary penalties.
 
+A separate conditional rotation calculator is now implemented, as documented in
+`ROTATION_EXPERIMENT.md`. Its measured game-level associations and inferred
+replacement minutes can describe a relative team-strength scenario. They do not
+enter the frozen win model or the OLS score draft. Source statuses remain attributed
+facts about the report; uncertain/unlisted participation remains an explicit
+scenario assumption. Missing injury publication times are never fabricated.
+
 Sources checked November 4, 2026: [Sleeper API documentation](https://docs.sleeper.com/),
 [Real terms](https://docs.realapp.link/policies/terms-of-use), and
 [NBA official injury-report policy](https://official.nba.com/nba-injury-report-2026-27-season/).

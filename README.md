@@ -1,6 +1,6 @@
 # NBA Match Predictor
 
-A personal NBA pregame predictor built in R, with free ESPN data and a local
+A personal NBA pregame predictor built in R, with free ESPN/Sleeper data and a local
 Shiny dashboard. The database and models run on your computer. No paid service,
 public hosting, account cookies, or prediction API is required.
 
@@ -197,15 +197,20 @@ Each forecast's **Why this estimate** disclosure shows the strongest signals
 supporting either team. For the saved logistic model, these are calculated from
 its actual scaled inputs and fitted coefficients, and displayed only if their
 sum reconstructs the shown probability. They are model signals, not causal claims.
-Raw inputs and definitions remain under **See all inputs**. The app predicts win
-chance only; no score model or simulated final-score distribution is validated.
+Raw inputs and definitions remain under **See all inputs**. A separate experimental
+score preview now uses two OLS regressions for total and margin. It was selected
+from ten fixed candidates on 1,152 eligible development games: 9.308 points/team
+MAE versus 9.459 for recent scoring averages, with 78 early-season games withheld.
+This modest development gain is not independent confirmation or a validated score
+release. No simulated score distribution or score ranges are supplied. See
+[SCORE_EXPERIMENT.md](SCORE_EXPERIMENT.md) for every candidate and window.
 
-[SCORE_MODEL_PLAN.md](SCORE_MODEL_PLAN.md) records the separate draft evaluation
-proposal, its two freeze points and unresolved release/sample-size decisions.
-It is not a frozen protocol or evidence of score-model performance.
+[SCORE_MODEL_PLAN.md](SCORE_MODEL_PLAN.md) records the separate future evaluation
+roadmap and unresolved confirmatory release/sample-size decisions. The point-model
+comparison design is in `data/score_design.json`; the future cohort is not frozen.
 
 [MODEL_GUIDE.md](MODEL_GUIDE.md) explains the actual saved ridge-logistic predictor,
-its Elo-style input, and the proposed total/margin linear regressions for scores.
+its Elo-style input, and the experimental total/margin linear regressions for scores.
 Live in-game probabilities are shelved. [PRODUCT.md](PRODUCT.md#shelved-work-and-injury-feed-readiness)
 records the source contract for availability feeds. Sleeper is connected through
 its public NBA catalogue; Real is not connected. Injuries remain display-only
@@ -213,6 +218,20 @@ context for the frozen win model. Sleeper's exact status is retained, missing
 status means unknown, and its news-update field is not an injury publication time.
 Successful normalized snapshots are archived in the local database for future
 as-observed evaluation; they do not reconstruct historical injury reports.
+
+Players also offers **Explore replacement minutes**, a separate conditional
+experiment for a selected upcoming game. Its fixed ridge pilot uses 388 valid
+ESPN game boxes and 526 player effects. It reallocates reported absentees' recent
+minutes to role-compatible teammates, conserves 240 minutes and shows the
+estimated strength change relative to the recent rotation when supported.
+Unknown effects, trades, ambiguous identities, stale snapshots and missing
+history withhold numerical effects; inferred minutes can still be shown where
+possible. This is not RAPM, a confirmed lineup, a causal injury estimate, or an
+adjustment to the main probability/score. See [ROTATION_EXPERIMENT.md](ROTATION_EXPERIMENT.md).
+
+[BASKETBALL_RESEARCH.md](BASKETBALL_RESEARCH.md) surveys predictive player-impact
+methods and prioritizes future efficiency, pace, four-factor and rotation inputs.
+Matchup/style interactions remain research only.
 
 These public endpoints are undocumented and can change. Public accessibility
 does not establish a redistribution license. This project is a personal local
