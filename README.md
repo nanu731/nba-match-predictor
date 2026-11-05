@@ -38,6 +38,18 @@ See [full results](BASKETBALL_V2_RESULTS.md), [locked plan](BASKETBALL_V2_PLAN.m
 `data/basketball_v2_predictions.csv`. The benchmark refuses to overwrite sealed
 evidence. Further model changes require a new prospective evaluation plan.
 
+Post-study runtime corrections are separate from those sealed predictions. The
+conditional replacement calculator uses a joint role/capacity allocator, because
+the archived greedy allocator can reject feasible rotations. Its new assignment
+does not change win probabilities or expected scores. The separate prospective
+collector fixes the first 1,000 observed scope fixtures at its actual runtime
+lock, retains withholding, and independently saves/evaluates first win and score
+forecasts for early and final-120-minute horizons. An unobserved horizon is
+reported separately from an observed withholding. Model/tier lineage is separate
+from stable cohort identity; old ledger rows remain unchanged. Interim metrics
+are descriptive until the fixed collection completes. See
+[corrections and review history](BASKETBALL_V2_CORRECTIONS.md).
+
 ## Original frozen pilot
 
 The frozen pilot contains **3,690 regular-season games**, with 1,230 games in

@@ -39,7 +39,14 @@ injury rows and all failed promotion gates remain untouched. No injury weights
 are active. The original study cannot establish the performance of a corrected
 allocation method.
 
-Post-study runtime work uses a separately named joint-capacity scenario. This
+`R/rotation_allocation.R` now exposes the separately named
+`project_rotation_joint()` conditional adapter and joint-capacity solver. It
+starts with the earlier proportional-minute preference and uses residual
+maximum-flow rerouting to satisfy overlapping roles jointly when feasible.
+Canonical player-ID order breaks ties; feasibility no longer depends on the
+order of absences. Both reviewers' counterexamples, row permutations, true
+infeasibility, minute/cap conservation and source/uncertainty guards are tested.
+It reuses the unchanged fitted association coefficients. This
 is an allocation correction, not a validated participation, rotation or player-
 impact forecast. Unlisted/uncertain teammates, dated membership, defensive
 value and usage changes remain unresolved basketball assumptions.
@@ -55,6 +62,16 @@ recorded targets/horizons. It must not backfill this interval or count later
 successful forecasts in place of withheld members of the first 1,000 fixtures.
 The original historical metrics and small existing live sample do not become a
 completed new prospective study.
+
+`R/prospective.R` implements this separate collector with durable locks, immutable
+fixture ranks and first issuance per target/horizon. Atomic writes preserve actual
+model/tier/source lineage and rejected-attempt reasons. A cold session can resume
+the unique existing protocol lock during an artifact outage; ambiguity is refused.
+Missing/changed artifacts cannot issue forecasts. The pure evaluator reports
+primary versus outside-cohort membership, observed/never-observed horizons,
+issued/withheld/pending/excluded/resolved counts and independent score errors.
+Tests use temporary databases and isolated clocks, including the full verifier's
+local test environments. Cosmetic UI provenance does not reset cohort membership.
 
 ## Independent review record
 

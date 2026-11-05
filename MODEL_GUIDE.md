@@ -23,6 +23,19 @@ coverage is not evidence that injury adjustments improve forecasts; none is acti
 | What if the reported absences hold, and teammates replace those minutes? | Separate ridge game-level player-minute association plus role-based minutes allocation | Experimental conditional calculator; does not change win/score models |
 | How do chances change during a game? | No algorithm selected or implemented | Shelved at the user's request |
 
+The post-study conditional calculator now allocates all vacated role-compatible
+minutes jointly, with 48-minute caps and 240-minute conservation. It preserves
+the earlier fitted association coefficients and does not change either active
+predictor. The archived injury experiment used the earlier sequential allocator;
+its evidence has not been regenerated with the corrected method.
+
+New prospective collection uses stable deployment identity and independent win
+and score records at early/final120 horizons. The first 1,000 observed scope
+fixtures retain their ranks even when a forecast is withheld or a game is later
+excluded. It starts at its real runtime lock; old records are not backfilled.
+Score errors, probability losses and counts remain separate. No completed new
+cohort or future accuracy is claimed.
+
 ## The current win predictor: ridge logistic regression
 
 Logistic regression learns a weighted combination of inputs and converts it to
