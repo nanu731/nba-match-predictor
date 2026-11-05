@@ -37,7 +37,7 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .game-status { color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .06em; }
 .team-score-row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .45rem 0; color: var(--muted); }
 .team-badge { --team-color: #15283f; --team-ink: #ffffff; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 2px; font-size: 1rem; font-weight: 850; letter-spacing: -.04em; color: var(--team-ink); background: var(--team-color); }
-.team-badge.is-long { font-size: .8rem; letter-spacing: -.02em; }
+.team-badge.is-long { font-size: .75rem; letter-spacing: -.02em; }
 .team-badge.is-very-long { font-size: .65rem; }
 .team-identity { min-width: 0; }
 .team-role { font-size: .75rem; display: block; font-weight: 650; letter-spacing: .04em; }
@@ -187,8 +187,8 @@ input { caret-color: var(--accent); }
   .slate-toolbar .control-label { margin-bottom: 0; }
   .game-list { grid-template-columns: 1fr; gap: .75rem; margin-top: .75rem; }
   .game-row { padding: .85rem 1rem; }
-  .team-score-row { grid-template-columns: 2.3rem minmax(0, 1fr) auto; gap: .5rem; }
-  .team-badge { width: 2.2rem; height: 2.2rem; font-size: .9rem; }
+  .team-score-row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .5rem; }
+  .team-badge { width: 2.5rem; height: 2.5rem; font-size: .9rem; }
   .team-name { font-size: .95rem; }
   .team-chance { font-size: 2rem; }
   .game-heading { flex-wrap: wrap; }
