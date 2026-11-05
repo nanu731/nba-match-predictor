@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "kind": "optional_exploratory_historical_injury_feature_tier",
+  "fit_or_probability_model": false,
+  "api": "build_basketball_injury_features(games, players, archive, target_game_ids=NULL). games remains the complete reference index; optional unique target_game_ids limits only output/computation to those fixtures, preserving exactly the same prior windows and scalar feature values.",
+  "issuance": {
+    "minutes_before_scheduled_tipoff": 120,
+    "maximum_report_age_hours": 24,
+    "time_zone": "Recover RDS Eastern-naive wall time via UTC formatting, reinterpret America/New_York and convert UTC; ambiguous repeated clock hours use later UTC.",
+    "report_choice": "Latest source version globally at or before fixed cutoff; no older favorable fallback.",
+    "live_gate": "Before the fixed 120-minute issuance time use core tier. Afterwards require a report satisfying this same historical cutoff, verified timing and freshness; unknown Sleeper publication time cannot satisfy it."
+  },
+  "current_refresh": {
+    "api": "basketball_refresh_current_availability(game_or_season, force=FALSE, now=Sys.time(), fetch=basketball_fetch_availability_rds, cache_dir='data/cache/availability_history'); scalar season is NBA starting year; injected fetch(url,destination) writes the candidate RDS for network-free tests.",
+    "budget": "At most one logical public request per rolling24h, using the later of accepted retrieval and global persisted attempt time. Manual force never bypasses the limit; failures and interrupted attempts count. Adapter invokes refresh only after120min issuance and before scheduled tipoff.",
+    "source": "Exactly https://github.com/sportsdataverse/sportsdataverse-data/releases/download/nba_stats_injury_report/injury_report_{starting_season+1}.rds; public credentials-free GET,20s timeout, no configured retry,5MiB candidate size cap.",
+    "validation": "Validate RDS schema/ending season/Eastern-naive report timestamps/source URL/hash; reject future internal reports and latest-report regression relative to accepted valid cache before replacement.",
+    "failure": "Persist attempt before network access. Atomic candidate publication with previous raw/metadata backups; request/validation failure preserves successful cache. Actual internal report age, separately from retrieval, determines staleness/core fallback.",
+    "limitation": "Daily checks may lag publisher updates; successful retrieval does not prove a current report or original publication availability. No reliable feed/SLA promise and no paid service."
+  },
+  "reference": {
+    "games": "Exactly the last five indexed completed current-season regular-season team games on strictly earlier New York game dates, excluding cup_final; missing boxes never skipped.",
+    "minutes": "Sum each player's observed normalized minutes over those five games divided by five. Fully reconciled missing appearances contribute zero exposure, never an injury label. Both team rotations total 240; each player between zero and 48.",
+    "player_identity": "Unique normalized exact source name plus ESPN team in strictly earlier-date player boxes; raw archive NBA IDs/match_method remain retrospective provenance only. Target roster/DNP/minutes never repair identity.",
+    "rates": "Player points-per-minute and (FGA+0.44*FTA+turnovers)-per-minute are pooled counts divided by pooled normalized minutes over the exact five-game window. No full-sample fitted player effect."
+  },
+  "status_groups": {
+    "definite_out": ["Out", "IR"],
+    "uncertain_load": ["Questionable", "Doubtful", "Probable", "DTD"],
+    "available": ["Available"],
+    "unlisted": "unknown; no confirmed healthy flag",
+    "unknown_explicit_status": "withhold entire optional tier"
+  },
+  "conditional_replacement": {
+    "assumption": "Reported definite absences hold. Other prior-positive-minute teammates, including uncertain and unlisted players, retain reference availability for this conditional scenario only. No participation probabilities or confirmed lineup claim.",
+    "allocation": "Zero definite-out minutes. In ascending ESPN player-ID order, allocate each missing player's prior minutes among prior-positive non-out same-G/F/C teammates proportional to reference minutes, iterating 48-minute caps. No zero-minute/unseen replacement invented.",
+    "conservation": "Reference and conditional rotations both total 240 regulation player-minutes. Already absent zero-reference players change no exposure and receive no full subtraction.",
+    "limitation": "Heuristic deployment and five-game box-score scoring rates are neither causal player impact, RAPM, EPM nor an automatic probability penalty. Dated active membership remains unresolved."
+  },
+  "team_features": {
+    "injury_out_minutes_share": {"formula": "sum(reference_minutes_i for definite-out i)/240", "unit": "fraction of reference team minutes"},
+    "injury_out_usage_share": {"formula": "sum(prior_FGA_i+0.44*prior_FTA_i+prior_TOV_i for definite-out i)/sum(all prior_FGA+0.44*prior_FTA+prior_TOV)", "unit": "fraction of five-game shot/turnover proxy; not exact NBA usage"},
+    "injury_out_assist_share": {"formula": "sum(prior_assists_i for definite-out i)/sum(all prior_assists)", "unit": "fraction of five-game assists"},
+    "injury_uncertain_minutes_share": {"formula": "sum(reference_minutes_i for uncertain i)/240", "unit": "fraction of reference minutes; uncertain players not automatically out"},
+    "injury_points_rate_delta": {"formula": "sum((conditional_minutes_i-reference_minutes_i)*pooled_prior_points_per_normalized_minute_i)", "unit": "points per conditional 240-player-minute team rotation; box-score rate proxy, not predicted causal impact"},
+    "injury_usage_hhi_delta": {"formula": "HHI(conditional_minutes_i*pooled_prior_usage_proxy_per_minute_i)-HHI(reference_minutes_i*pooled_prior_usage_proxy_per_minute_i); HHI(u)=sum((u_i/sum(u))^2)", "unit": "dimensionless concentration change"}
+  },
+  "perspective": {
+    "win_margin_suffix": "_diff = home team feature minus away team feature",
+    "score_total_suffix": "_mean = arithmetic mean of home and away team features",
+    "neutral_site": "No injury feature contains a home bonus; swapping home/away reverses diffs and preserves means."
+  },
+  "eligibility": [
+    "Both team source rows explicitly listed with a nonfuture nonstale report at the fixed cutoff; not submitted/missing/ambiguous never healthy.",
+    "Every named source row resolves uniquely to an earlier ESPN team/player identity; unresolved or duplicate named mappings withhold the optional tier.",
+    "Exactly five indexed earlier complete player boxes per team; each conserves normalized 240 minutes and unique player identity.",
+    "Prior-positive players have finite nonnegative points/FGA/FTA/turnovers/assists and known G/F/C role; zero-minute positive counts are undefined exposure and withhold.",
+    "Usage and assist denominators positive; sufficient same-role replacement capacity under 48-minute caps.",
+    "On any failure injury_eligible=false and every optional signed/mean feature is NA, with explicit reason and per-team audit; caller may choose separately labelled core model without treating injury unknown as zero."
+  ],
+  "sources": [
+    "https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nba_stats_injury_report",
+    "https://py.sportsdataverse.org/docs/nba/reference/loaders/stats#load_nba_stats_injury_report",
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401584689",
+    "https://www.nba.com/stats/help/glossary#usgpct",
+    "https://dunksandthrees.com/about/epm"
+  ],
+  "evidence_boundary": "Retrospective archived report times do not independently log original publication availability. Existing 2025-26 outcomes already inspected; this tier is exploratory and requires separately frozen prospective evidence."
+}
