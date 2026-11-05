@@ -164,7 +164,9 @@ shiny::testServer(app_environment$server, {
   session$setInputs(schedule_team = "1")
   filtered <- html_text(output$schedule)
   stopifnot(grepl("Atlanta Hawks", filtered), !grepl("New Orleans Pelicans", filtered),
-    grepl("Favored:", filtered), grepl("Home:", filtered), grepl("Away:", filtered))
+    grepl("Favored", filtered), grepl("Home:", filtered), grepl("Away:", filtered),
+    grepl("Home win chance", filtered), grepl("Away win chance", filtered),
+    grepl("Factor definitions", filtered), grepl("home − away", filtered))
   session$setInputs(schedule_team = "__all__")
   stopifnot(grepl("New Orleans Pelicans", html_text(output$schedule)))
   session$setInputs(home = "1", away = "2", matchup_date = as.character(fixture_day), compare = 1L)

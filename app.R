@@ -105,7 +105,8 @@ team_score_rows <- function(home, away, probability = NULL, game = NULL, fallbac
   row <- function(side, name, chance) {
     badge <- team_badge(game, side, fallback = fallback_badges)
     tags$div(class = paste("team-score-row", if (!is.null(chance) && chance > .5) "is-favored", if (is.null(badge)) "has-no-badge"),
-    badge, tags$div(class = "team-identity", tags$span(class = "team-role", if (side == "home") "Home:" else "Away:"),
+    badge, tags$div(class = "team-identity", tags$span(class = "team-role", if (side == "home") "Home:" else "Away:",
+      if (!is.null(chance) && chance > .5) " · Favored"),
       tags$span(class = "team-name", name)),
     if (!is.null(chance)) tags$strong(class = "team-chance", sprintf("%.1f%%", 100 * chance)))
   }
@@ -346,24 +347,26 @@ server <- function(input, output, session) {
       unit <- switch(factor, "Prior rating difference" = "rating units", "Recent scoring margin difference" = "points",
         "Rest difference" = "days", "Back-to-back difference" = "indicator", "units")
       tags$div(class = "factor-row", tags$div(class = "factor-heading", tags$strong(factor),
-        tags$span(class = "factor-value", sprintf("%+.2f", value), " ", unit, " · home − away")),
-        tags$p(factor_sentence(factor, value, home, away)),
-        tags$details(tags$summary("Definition"), tags$p(result$factors$description[i],
-          if (factor == "Prior rating difference") " For scale: a 100-unit gap is about 64% versus 36% on ratings alone, before home court. The displayed forecast also uses other inputs.")))
+        tags$span(class = "factor-value", if (factor %in% c("Rest difference", "Back-to-back difference")) sprintf("%+.0f", value) else sprintf("%+.1f", value), " ", unit)),
+        tags$p(factor_sentence(factor, value, home, away)))
     }) else NULL
     tagList(team_score_rows(home, away, p, game, fallback_badges),
+      tags$div(class = "probability-labels", tags$span("Home win chance"), tags$span("Away win chance")),
       tags$div(class = "probability-track", `aria-hidden` = "true",
         tags$span(class = paste("probability-side", if (p > .5) "is-favored"), style = paste0("width:", 100*p, "%")),
         tags$span(class = paste("probability-side", if (p < .5) "is-favored"), style = paste0("width:", 100*(1-p), "%"))),
-      tags$p(class = "favorite-label", if (p == .5) "Even matchup · 50.0% win chance each" else
-        paste("Favored:", if (p > .5) home else away)),
-      if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Inputs through ", result$coverage$inputs_through),
-      tags$details(class = "estimate-details", tags$summary("Inputs & matchup context"),
+      if (p == .5) tags$p(class = "favorite-label", "Even matchup · 50.0% win chance each"),
+      tags$details(class = "estimate-details", tags$summary("Matchup context"),
+        if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Inputs through ", result$coverage$inputs_through),
         if (explain_chance) tags$p(class = "chance-meaning", paste0("About ", floor(100*max(p,1-p)+.5),
           " wins in 100 similar games ", if (p == .5) "for each team" else "for the favorite", " — an estimate, not a guarantee.")),
         if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Earlier games this season: ",
           home, " ", result$coverage$home_games, " · ", away, " ", result$coverage$away_games),
-        tags$p(class = "estimate-note", reason_text), tags$div(class = "factor-list", factor_rows)))
+        tags$p(class = "estimate-note", reason_text),
+        if (length(factor_rows)) tagList(tags$p(class = "factor-direction", "Factor differences · home − away"), tags$div(class = "factor-list", factor_rows),
+          tags$details(class = "factor-definitions", tags$summary("Factor definitions"), tags$dl(lapply(seq_len(nrow(result$factors)), function(i)
+            tagList(tags$dt(result$factors$factor[i]), tags$dd(result$factors$description[i],
+              if (result$factors$factor[i] == "Prior rating difference") " For scale: a 100-unit gap is about 64% versus 36% on ratings alone, before home court. The displayed forecast also uses other inputs."))))))))
   }
   integrity_notice <- reactive({
     if (is.null(integrity_error())) return(NULL)
@@ -523,7 +526,7 @@ server <- function(input, output, session) {
         tags$article(class = "player-report",
           tags$div(class = "player-heading", tags$h4(rows$athlete[i]),
             tags$span(class = "source-status", "Source status: ", status_text(rows[i, , drop = FALSE]))),
-          tags$p(class = "feed-status", paste(rows$team[i], "· Reported", time_label(rows$reported_at[i]), "·", report_age_label(rows$reported_at[i]))),
+          tags$p(class = "report-metadata", tags$span(rows$team[i]), tags$span(paste("Reported", time_label(rows$reported_at[i]), "·", report_age_label(rows$reported_at[i])))),
           report_detail(rows[i, , drop = FALSE]),
           if ("player_news_url" %in% names(rows) && safe_link(rows$player_news_url[i]))
             tags$a(class = "player-source-link", href = rows$player_news_url[i], target = "_blank", rel = "noopener noreferrer",

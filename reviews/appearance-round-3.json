@@ -1,0 +1,206 @@
+{
+  "artifact_commit": "91916f0",
+  "panel": "Same five AI appearance critics with unchanged original rubrics",
+  "target_score_disclosed": false,
+  "average": 86.2,
+  "reviewers": [
+    {
+      "reviewer": "visual_design_1",
+      "score": 86,
+      "rubric": {
+        "sports_identity": [
+          17,
+          20
+        ],
+        "hierarchy": [
+          18,
+          20
+        ],
+        "typography": [
+          14,
+          15
+        ],
+        "density_composition": [
+          12,
+          15
+        ],
+        "graphics_encoding": [
+          12,
+          15
+        ],
+        "responsive_finish": [
+          13,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Tighter mobile preamble",
+        "Shorter card disclosure label",
+        "Compact expanded factors",
+        "Economical metadata"
+      ]
+    },
+    {
+      "reviewer": "visual_design_2",
+      "score": 88,
+      "rubric": {
+        "appearance": [
+          17,
+          20
+        ],
+        "sports_editorial_identity": [
+          13,
+          15
+        ],
+        "composition_hierarchy": [
+          18,
+          20
+        ],
+        "typography_color": [
+          13,
+          15
+        ],
+        "data_presentation": [
+          18,
+          20
+        ],
+        "responsive_detail": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Shorter mobile disclosure",
+        "Compact factor rhythm",
+        "Grouped report metadata",
+        "Compare button alignment"
+      ]
+    },
+    {
+      "reviewer": "visual_design_3",
+      "score": 87,
+      "rubric": {
+        "analytical_identity": [
+          17,
+          20
+        ],
+        "numerical_hierarchy": [
+          18,
+          20
+        ],
+        "density_rhythm": [
+          16,
+          20
+        ],
+        "type_color_surface": [
+          14,
+          15
+        ],
+        "mobile_composition": [
+          13,
+          15
+        ],
+        "cross_view_finish": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Compact expanded factors",
+        "Balanced mobile actions",
+        "Shared Compare form/result width",
+        "Appropriate per-unit display precision"
+      ]
+    },
+    {
+      "reviewer": "visual_design_4",
+      "score": 86,
+      "rubric": {
+        "identity_appeal": [
+          13,
+          15
+        ],
+        "hierarchy_composition": [
+          17,
+          20
+        ],
+        "typography_detail": [
+          13,
+          15
+        ],
+        "scoreboard": [
+          18,
+          20
+        ],
+        "news_reports": [
+          13,
+          15
+        ],
+        "mobile_editorial": [
+          12,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Balanced mobile footer",
+        "Grouped metadata",
+        "Tighter mobile preamble",
+        "Shared factor direction heading",
+        "Calmer Guide qualifier"
+      ]
+    },
+    {
+      "reviewer": "visual_design_5",
+      "score": 84,
+      "rubric": {
+        "identity": [
+          16,
+          20
+        ],
+        "type_hierarchy": [
+          14,
+          15
+        ],
+        "composition_density": [
+          17,
+          20
+        ],
+        "probability_visualization": [
+          13,
+          15
+        ],
+        "basketball_appeal": [
+          7,
+          10
+        ],
+        "secondary_polish": [
+          9,
+          10
+        ],
+        "responsive": [
+          8,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Tighter mobile preamble",
+        "Explicit probability-bar endpoints",
+        "Compact expanded factors",
+        "Distinctive identity beyond masthead"
+      ]
+    }
+  ],
+  "scope": "All seven actual appearance-r3 screenshots including mobile forecasts and expanded context. Screenshot-only re-review; no fresh interaction or intermediate-width testing. Initial primary reference-page observations remain recorded separately.",
+  "strengths": [
+    "Coherent basketball editorial identity and authored mark",
+    "Upcoming forecasts lead with paired team percentages",
+    "Source abbreviation badges shared with Compare",
+    "Clear lead/secondary news hierarchy",
+    "Historical model and baseline figures labeled for direct comparison"
+  ],
+  "limits": [
+    "Subjective AI appearance judgment, not a human study or appeal guarantee",
+    "Secondary unavailable-game list and mobile Compare/Guide/context not pictured in this round",
+    "Predictive methodology is outside these appearance scores"
+  ]
+}
