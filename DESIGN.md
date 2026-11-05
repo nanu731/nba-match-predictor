@@ -179,3 +179,28 @@ the coordinating chat owns the bounded desktop/mobile browser review.
 Collapsed input details and Player reports share the scorecard footer row; opening
 details expands them to full width. Essential role/status metadata is at least
 12px at the default font size.
+
+## Focused second appearance review
+
+The slate presents available upcoming pregame estimates first, then every other
+game in compact source-state rows. Each group is chronological. This is display
+ordering only: eligibility, inference and ledger rules remain unchanged, with no
+invented live scores. Compact unavailable rows retain full matchup names, time,
+status, reason and player-report access without an empty probability area.
+
+Player setup uses a shorter caveat and smaller section gaps. The expansion control
+appears only above eight matching reports, labeled with its actual count. Compare's
+date helper sits beneath its own field, while all control tops align. Compare reuses
+source abbreviation/color metadata for chosen IDs from the current schedule only;
+unknown identity omits redundant H/A boxes. Larger abbreviation type and a consistent
+decorative source-color underline preserve readable navy text without unverified
+colored-fill contrast. Full team names remain present.
+
+Guide distinguishes its main title from section headings and shows the unchanged
+held-out model/baseline percentages as a labeled numerical comparison with season,
+sample and caution. The first league headline is larger; supporting headlines are
+compact. Minor rules are lighter so navigation and scorecards retain emphasis.
+
+The masthead includes a small authored inline SVG basketball seam mark in navy and
+rust. It is decorative, hidden from assistive technology, non-focusable, and uses
+no NBA/team logo or downloaded asset. Its mobile size is 1.4rem beside the title.

@@ -1,0 +1,208 @@
+{
+  "artifact_commit": "150690c",
+  "panel": "Same five AI appearance critics with unchanged original rubrics",
+  "target_score_disclosed": false,
+  "average": 80,
+  "reviewers": [
+    {
+      "reviewer": "visual_design_1",
+      "score": 80,
+      "rubric": {
+        "sports_identity": [
+          15,
+          20
+        ],
+        "hierarchy": [
+          17,
+          20
+        ],
+        "typography": [
+          14,
+          15
+        ],
+        "density_composition": [
+          11,
+          15
+        ],
+        "graphics_encoding": [
+          11,
+          15
+        ],
+        "responsive_finish": [
+          12,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Compact unavailable-estimate state",
+        "Shorter mobile Players prelude",
+        "Stronger abbreviation badge typography",
+        "Less competition among heavy rules"
+      ]
+    },
+    {
+      "reviewer": "visual_design_2",
+      "score": 82,
+      "rubric": {
+        "appearance": [
+          16,
+          20
+        ],
+        "sports_editorial_identity": [
+          12,
+          15
+        ],
+        "composition_hierarchy": [
+          16,
+          20
+        ],
+        "typography_color": [
+          13,
+          15
+        ],
+        "data_presentation": [
+          17,
+          20
+        ],
+        "responsive_detail": [
+          8,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Date caption beneath date field",
+        "Shorter Players intro/control metadata stack",
+        "Compact unavailable cards",
+        "Consistent attribution hierarchy",
+        "Supply mobile probability-bearing card capture"
+      ]
+    },
+    {
+      "reviewer": "visual_design_3",
+      "score": 81,
+      "rubric": {
+        "analytical_identity": [
+          16,
+          20
+        ],
+        "numerical_hierarchy": [
+          17,
+          20
+        ],
+        "density_rhythm": [
+          15,
+          20
+        ],
+        "type_color_surface": [
+          13,
+          15
+        ],
+        "mobile_composition": [
+          11,
+          15
+        ],
+        "cross_view_finish": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Compact unavailable cards",
+        "Mobile Players density",
+        "Date helper association",
+        "Avoid redundant H/A badges in Compare",
+        "Guide numerical landmarks"
+      ]
+    },
+    {
+      "reviewer": "visual_design_4",
+      "score": 80,
+      "rubric": {
+        "identity_appeal": [
+          12,
+          15
+        ],
+        "hierarchy_composition": [
+          16,
+          20
+        ],
+        "typography_detail": [
+          13,
+          15
+        ],
+        "scoreboard": [
+          16,
+          20
+        ],
+        "news_reports": [
+          12,
+          15
+        ],
+        "mobile_editorial": [
+          11,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Compact unavailable cards",
+        "Players mobile density",
+        "Guide heading ladder",
+        "Date helper association",
+        "Lead/secondary headline differentiation"
+      ]
+    },
+    {
+      "reviewer": "visual_design_5",
+      "score": 77,
+      "rubric": {
+        "identity": [
+          15,
+          20
+        ],
+        "type_hierarchy": [
+          13,
+          15
+        ],
+        "composition_density": [
+          15,
+          20
+        ],
+        "probability_visualization": [
+          12,
+          15
+        ],
+        "basketball_appeal": [
+          6,
+          10
+        ],
+        "secondary_polish": [
+          8,
+          10
+        ],
+        "responsive": [
+          8,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Compact unavailable cards",
+        "Stronger sourced team identity and Compare consistency",
+        "Mobile Players density",
+        "Guide historical/live numerical landmarks"
+      ]
+    }
+  ],
+  "scope": "All six supplied desktop/mobile revision captures. Resumed IAB sessions were unavailable; no new live operations or native recovery. Initial reference-page observations remain separately recorded.",
+  "strengths": [
+    "Editorial masthead and coherent cream/navy/rust palette",
+    "Paired team rows with prominent complementary probabilities",
+    "Favorite has stronger visual segment regardless of home/away",
+    "Two-column slate and narrower filter",
+    "Clearer report/news roles and standalone comparison"
+  ],
+  "limits": [
+    "Subjective AI appearance judgment, not a human study or appeal guarantee",
+    "Mobile probability-bearing card and expanded factors not supplied in this round",
+    "Time-based forecast withholding is correct and not treated as a predictive failure"
+  ]
+}

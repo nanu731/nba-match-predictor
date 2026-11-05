@@ -221,3 +221,36 @@ home_favorite <- as.character(app_environment$team_score_rows("Home fixture", "A
 stopifnot(grepl("60.0%", home_favorite, fixed = TRUE), grepl("40.0%", home_favorite, fixed = TRUE),
   !grepl("0.6%", home_favorite, fixed = TRUE), !grepl("0.4%", home_favorite, fixed = TRUE))
 cat("PASS: public probability text converts both 0–1 values to percentages\n")
+
+# Compare reuses only supplied team identity, including reversed venue roles.
+metadata_fixture <- data.frame(home_id = "1", away_id = "2", home_abbreviation = "ATL", away_abbreviation = "BOS",
+  home_color = "123456", away_color = "654321")
+reversed <- app_environment$matchup_metadata(metadata_fixture, "2", "1")
+stopifnot(identical(reversed$home_abbreviation, "BOS"), identical(reversed$away_abbreviation, "ATL"),
+  identical(reversed$home_color, "654321"), length(app_environment$matchup_metadata(data.frame(), "1", "2")) == 0L,
+  is.null(app_environment$team_badge(NULL, "home", fallback = FALSE)))
+
+# Started games remain visible but cannot displace eligible upcoming forecasts.
+started_game <- fixture_game
+started_game$status <- "STATUS_IN_PROGRESS"
+started_game$tipoff_utc <- format(Sys.time() - 3600, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+later_game <- other_game
+later_game$game_id <- "later-pregame-fixture"
+later_game$home_id <- "5"; later_game$away_id <- "6"
+later_game$home_team <- "Cleveland Cavaliers"; later_game$away_team <- "Dallas Mavericks"
+later_game$tipoff_utc <- format(Sys.time() + 10800, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+app_environment$load_schedule <- function(...) list(data = rbind(later_game, started_game, other_game),
+  retrieved_at = "2026-11-04T12:00:00Z", stale = FALSE, error = NULL)
+shiny::testServer(app_environment$server, {
+  session$flushReact()
+  text <- html_text(output$schedule)
+  position <- function(value) regexpr(value, text, fixed = TRUE)[1]
+  stopifnot(position("Upcoming pregame estimates") > 0,
+    position("Upcoming pregame estimates") < position("Other games · no pregame estimate"),
+    position("Chicago Bulls at New Orleans Pelicans") < position("Dallas Mavericks at Cleveland Cavaliers"),
+    position("Dallas Mavericks at Cleveland Cavaliers") < position("Boston Celtics at Atlanta Hawks"),
+    grepl("No pregame estimate", text), grepl("Player reports", text))
+  session$setInputs(availability_team = "__all__")
+  stopifnot(!grepl('id="availability_all"', html_text(output$availability), fixed = TRUE))
+})
+cat("PASS: metadata lookup preserves source identity, empty Compare identity omits badges, future estimates lead chronologically, started games remain visible\n")
