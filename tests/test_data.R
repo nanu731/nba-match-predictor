@@ -23,7 +23,7 @@ stopifnot(inherits(try(normalize_schedule(list()), silent = TRUE), "try-error"))
 cat("PASS: team orientation, Eastern day, season labels, Cup scope, empty/malformed feeds\n")
 
 local({
-  cosmetics <- c("home_abbreviation", "away_abbreviation", "home_color", "away_color")
+  cosmetics <- c("home_abbreviation", "away_abbreviation", "home_color", "away_color", "home_logo", "away_logo")
   stopifnot(all(is.na(game[cosmetics])), identical(names(empty_schedule()), names(game)),
     all(vapply(empty_schedule()[cosmetics], is.character, logical(1))))
   decorated <- fixture
@@ -31,9 +31,11 @@ local({
   decorated$events[[1]]$competitions[[1]]$competitors[[1]]$team$color <- "aBc123"
   decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$abbreviation <- "HME"
   decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$color <- "123DEF"
+  logo <- "https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/atl.png"
+  decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$logo <- logo
   normalized <- normalize_schedule(decorated)
   stopifnot(normalized$home_abbreviation == "HME", normalized$away_abbreviation == "AWY",
-    normalized$home_color == "123DEF", normalized$away_color == "aBc123",
+    normalized$home_color == "123DEF", normalized$away_color == "aBc123", normalized$home_logo == logo,
     identical(normalized[setdiff(names(game), cosmetics)], game[setdiff(names(game), cosmetics)]))
   for (bad in list(NULL, NA_character_, "", "  ", c("A", "B"), list("A"), 1L, "A\nB")) {
     decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$abbreviation <- bad
@@ -44,8 +46,28 @@ local({
     decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$color <- bad
     stopifnot(is.na(normalize_schedule(decorated)$home_color))
   }
+  for (bad in list(NULL, NA_character_, "javascript:alert(1)", sub("https:", "http:", logo),
+    sub("a.espncdn.com", "a.espncdn.com.evil.example", logo, fixed = TRUE), paste0(logo, "\n"),
+    paste0(logo, "?tracking=1"), sub("png$", "svg", logo), c(logo, logo))) {
+    decorated$events[[1]]$competitions[[1]]$competitors[[2]]$team$logo <- bad
+    stopifnot(!safe_team_logo(bad), is.na(normalize_schedule(decorated)$home_logo))
+  }
 })
 cat("PASS: optional team abbreviations and six-hex colors preserve orientation; malformed cosmetics never block games\n")
+
+local({
+  logo <- "https://a.espncdn.com/i/teamlogos/nba/500/atl.png"
+  payload <- list(sports = list(list(leagues = list(list(teams = list(
+    list(team = list(id = "1", logos = list(list(href = logo, rel = list("full", "default"))))),
+    list(team = list(id = "2", logos = list(list(href = "https://evil.example/logo.png", rel = list("default")))))))))))
+  fetch_espn <- function(...) payload
+  parse <- nba_team_identity; environment(parse) <- environment()
+  rows <- parse()
+  stopifnot(identical(rows$team_id, c("1", "2")), rows$logo[1] == logo, is.na(rows$logo[2]))
+  payload$sports[[1]]$leagues[[1]]$teams[[2]]$team$id <- "1"
+  stopifnot(inherits(try(parse(), silent = TRUE), "try-error"))
+})
+cat("PASS: provider logo URLs are constrained to HTTPS ESPN PNGs; catalogue identities are unique\n")
 
 local({
   # These reports deliberately omit provider IDs to reproduce the live defect offline.

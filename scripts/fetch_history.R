@@ -98,7 +98,7 @@ if (!valid) fail_refresh(if (cache_only) "Cached history audit failed" else
   "History audit failed; see data/source_audit_failure.json", audit)
 games <- games[order(games$tipoff_utc, games$game_id), ]
 # Current display identity must not change the frozen historical experiment schema.
-display_fields <- c("home_abbreviation", "away_abbreviation", "home_color", "away_color")
+display_fields <- c("home_abbreviation", "away_abbreviation", "home_color", "away_color", "home_logo", "away_logo")
 games <- games[, setdiff(names(games), display_fields), drop = FALSE]
 csv_lines <- character()
 connection <- textConnection("csv_lines", "w", local = TRUE)

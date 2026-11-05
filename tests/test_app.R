@@ -9,6 +9,8 @@ app_environment$record_schedule_coverage <- function(games, model_id, issued, re
   invisible(nrow(games))
 }
 app_environment$schedule_coverage <- function(...) data.frame()
+app_environment$load_team_identity <- function(...) list(data = data.frame(team_id = character(), logo = character()),
+  retrieved_at = NA_character_, stale = FALSE, error = NULL)
 stopifnot(app_environment$date_range_label(as.Date("2026-11-04")) == "Nov 04 – Nov 11, 2026",
   app_environment$date_range_label(as.Date("2026-12-28")) == "Dec 28, 2026 – Jan 04, 2027")
 stopifnot(grepl("05:08 PM EST", app_environment$time_label("2026-11-03T22:08Z")),
@@ -230,6 +232,16 @@ stopifnot(!grepl("is-favored", away_favorite$children[[1]]$attribs$class),
   grepl("80.0%", as.character(away_favorite$children[[2]])),
   grepl("Home", as.character(away_favorite)), grepl("Away", as.character(away_favorite)))
 cat("PASS: optional team identity is escaped/validated, H/A fallbacks work, away favorites receive equal emphasis\n")
+
+logo <- "https://a.espncdn.com/i/teamlogos/nba/500/atl.png"
+logo_badge <- app_environment$team_badge(list(home_logo = logo), "home", fallback = FALSE)
+stopifnot(logo_badge$attribs$class == "team-logo", logo_badge$children[[1]]$attribs$src == logo,
+  logo_badge$children[[1]]$attribs$alt == "", "hidden" %in% names(logo_badge$children[[2]]$attribs),
+  is.null(app_environment$team_badge(list(home_logo = "https://evil.example/logo.png"), "home", fallback = FALSE)))
+catalogue <- data.frame(team_id = "1", logo = logo)
+stopifnot(app_environment$matchup_metadata(NULL, "1", "2", catalogue)$home_logo == logo,
+  is.null(app_environment$matchup_metadata(NULL, "1", "2", catalogue)$away_logo))
+cat("PASS: official logo markup retains full-name accessibility and a hidden image-failure fallback; catalogue works without a schedule\n")
 
 home_favorite <- as.character(app_environment$team_score_rows("Home fixture", "Away fixture", .6))
 stopifnot(grepl("60.0%", home_favorite, fixed = TRUE), grepl("40.0%", home_favorite, fixed = TRUE),

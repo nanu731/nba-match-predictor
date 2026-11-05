@@ -10,7 +10,7 @@ implemented visual system and the evidence requirements its presentation must pr
 
 Use native web controls and semantic headings, buttons, tables and disclosures.
 The system uses local system fonts, flat surfaces and a small authored geometric
-half-court mark. No remote fonts, team logos, paid assets, frontend framework or
+half-court mark. Team logos use ESPN-provided image URLs. No remote fonts, paid assets, frontend framework or
 animation libraries are introduced.
 
 ## Colors
@@ -27,7 +27,7 @@ animation libraries are introduced.
   Secondary probability segments use #b4bfca.
 - Quoted source-status badges use a warm neutral fill (#ece8de). Cached/error text
   uses dark rust (#843b0b); keyboard focus uses #98400b.
-- Source team colors fill abbreviation badges after six-hex validation. Text is
+- When a logo is unavailable, source team colors fill fallback abbreviation badges after six-hex validation. Text is
   black (#000000) when standard linear-sRGB relative luminance exceeds .179 and
   white (#ffffff) otherwise, maintaining at least 4.5:1 contrast. Unknown color
   defaults to navy ink with white text.
@@ -146,13 +146,18 @@ Never create visual probability values for an unavailable estimate.
 The bar has a labeled, decorative 50% midpoint reference, independent of the
 forecast split. It helps compare close games without adding another metric.
 
-Today's badges use validated source abbreviations and source-color fills with
-contrast-selected black or white text. Missing or malformed abbreviations fall
-back to H/A; unknown colors use navy/white.
+Today's cards use actual team logos from ESPN's team catalogue, with validated
+scoreboard URLs as a backup. Only approved HTTPS ESPN PNG paths are accepted.
+Logos sit on a transparent 40px square, preserve aspect ratio, and use empty alt
+text because the full team name is adjacent. Missing or failed images fall back
+to source abbreviations and contrast-selected source colors; unknown identity
+uses H/A and navy/white. Logo metadata has its own daily cache and manual refresh;
+its failure never blocks inference. Its retrieval status is in Data freshness.
 Four- and five-letter abbreviations use smaller type to retain inset within the
 same tile; full names carry the accessible identity.
-Compare reuses metadata only for selected IDs found in the current schedule; when
-identity is unknown, omit redundant fallback boxes. Full team names stay present.
+Compare matches catalogue logos by exact team ID, including teams absent from
+today's slate. Schedule metadata supplies abbreviations and colors; when identity
+is unknown, omit redundant fallback boxes. Full team names stay present.
 
 Collapsed Matchup context and Player reports share a scorecard footer row; opening
 context expands it across the card. Context contains the input-through date,

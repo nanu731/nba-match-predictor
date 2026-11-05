@@ -19,13 +19,37 @@ require_espn_collection <- function(payload, key) {
   invisible(value)
 }
 
+safe_team_logo <- function(url) {
+  is.character(url) && length(url) == 1L && !is.na(url) &&
+    !grepl("[[:cntrl:]]", url) &&
+    grepl("^https://a\\.espncdn\\.com/(i/teamlogos/nba/|guid/)[A-Za-z0-9/_-]+\\.png$", url)
+}
+
+nba_team_identity <- function() {
+  payload <- fetch_espn("teams", list(limit = 100))
+  teams <- payload$sports[[1]]$leagues[[1]]$teams
+  if (!is.list(teams) || !length(teams)) stop("Team identity feed is unavailable")
+  rows <- lapply(teams, function(item) {
+    team <- item$team
+    if (!is.character(team$id) || length(team$id) != 1L || is.na(team$id) ||
+        !grepl("^[0-9]+$", team$id)) stop("Invalid team identity")
+    logos <- Filter(function(logo) safe_team_logo(logo$href) && "default" %in% unlist(logo$rel), team$logos)
+    data.frame(team_id = team$id,
+      logo = if (length(logos)) logos[[1]]$href else NA_character_)
+  })
+  result <- do.call(rbind, rows)
+  if (anyDuplicated(result$team_id)) stop("Duplicate team identity")
+  result
+}
+
 empty_schedule <- function() {
   data.frame(game_id = character(), tipoff_utc = character(), game_date = character(),
     home_id = character(), away_id = character(), home_team = character(),
     away_team = character(), home_score = numeric(), away_score = numeric(),
     status = character(), completed = logical(), season = integer(), season_type = integer(),
     neutral_site = logical(), cup_final = logical(), home_abbreviation = character(),
-    away_abbreviation = character(), home_color = character(), away_color = character())
+    away_abbreviation = character(), home_color = character(), away_color = character(),
+    home_logo = character(), away_logo = character())
 }
 
 normalize_schedule <- function(payload) {
@@ -67,7 +91,9 @@ normalize_schedule <- function(payload) {
       }, logical(1))),
       home_abbreviation = optional_text(home$team$abbreviation),
       away_abbreviation = optional_text(away$team$abbreviation),
-      home_color = optional_color(home$team$color), away_color = optional_color(away$team$color))
+      home_color = optional_color(home$team$color), away_color = optional_color(away$team$color),
+      home_logo = if (safe_team_logo(home$team$logo)) home$team$logo else NA_character_,
+      away_logo = if (safe_team_logo(away$team$logo)) away$team$logo else NA_character_)
   })
   result <- do.call(rbind, rows)
   if (anyNA(result[c("game_id", "tipoff_utc", "home_id", "away_id", "season", "season_type")]) ||

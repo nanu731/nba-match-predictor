@@ -187,6 +187,10 @@ These are subjective AI assessments, not a human study or prediction-quality sco
 Sources: [ESPN scoreboard](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard),
 [news](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news), and
 [injuries](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries).
+Team logos use provider-supplied URLs from the public
+[team catalogue](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams?limit=100),
+cached daily and refreshed manually with the other feeds. Missing images retain
+a readable abbreviation fallback; logo failures do not block forecasts.
 These public endpoints are undocumented and can change. Public accessibility
 does not establish a redistribution license. This project is a personal local
 prototype; it links to original articles and does not copy full stories.

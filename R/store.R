@@ -69,6 +69,9 @@ load_schedule <- function(date, force = FALSE) {
 
 load_news <- function(force = FALSE) cached_feed("news", nba_news, force)
 
+load_team_identity <- function(force = FALSE)
+  cached_feed("team_identity", nba_team_identity, force, ttl = 24 * 60 * 60)
+
 load_availability <- function(force = FALSE) {
   result <- cached_feed("availability", nba_injuries, force)
   if (is.data.frame(result$data)) {

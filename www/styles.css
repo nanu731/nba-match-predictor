@@ -40,6 +40,9 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .team-badge { --team-color: #15283f; --team-ink: #ffffff; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 2px; font-size: 1rem; font-weight: 850; letter-spacing: -.04em; color: var(--team-ink); background: var(--team-color); }
 .team-badge.is-long { font-size: .75rem; letter-spacing: -.02em; }
 .team-badge.is-very-long { font-size: .65rem; }
+.team-logo { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; }
+.team-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.team-logo [hidden] { display: none !important; }
 .team-identity { min-width: 0; }
 .team-role { font-size: var(--type-meta); display: block; font-weight: 650; letter-spacing: .04em; }
 .team-name { font-size: 1rem; display: block; font-weight: 550; line-height: 1.2; overflow-wrap: anywhere; }
