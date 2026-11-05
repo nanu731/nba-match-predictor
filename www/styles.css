@@ -64,6 +64,10 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .estimate-details { margin: .15rem 0 0; font-size: var(--type-meta); }
 .estimate-details[open] > summary { margin-bottom: .65rem; }
 .estimate-details > .estimate-note:last-child { margin: .75rem 0 0; max-width: 68ch; }
+.explanation-label { font-size: var(--type-meta); color: var(--muted); margin: 0 0 .3rem; }
+.driver-summary { font-size: var(--type-detail); margin: .25rem 0; max-width: 64ch; }
+.forecast-explanation { margin-bottom: .75rem; }
+.input-details { margin: 0; }
 .game-context-button { min-height: 44px; padding: .5rem 0; font-size: var(--type-meta); text-decoration: underline; text-underline-offset: .2em; border: 0; background: transparent; }
 .game-context-button:hover { color: var(--accent); }
 .freshness-details { font-size: var(--type-detail); margin: .5rem 0 1rem; }

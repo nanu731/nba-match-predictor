@@ -94,6 +94,28 @@ saved_model_label <- function(id) {
   if (method %in% names(labels)) unname(labels[method]) else "Other saved model"
 }
 
+logistic_drivers <- function(model, result, game = NULL) {
+  fit <- model$fit
+  factors <- result$factors
+  keys <- c("home", "rating_diff", "margin_diff", "rest_diff", "b2b_diff")
+  labels <- c("Prior rating difference", "Recent scoring margin difference", "Rest difference", "Back-to-back difference")
+  if (!isTRUE(result$available) || !identical(fit$method, "logistic") ||
+      !is.data.frame(factors) || !all(c("factor", "value") %in% names(factors)) ||
+      anyDuplicated(factors$factor) || !all(labels %in% factors$factor) ||
+      !is.numeric(factors$value) || !is.numeric(fit$scale) || !is.numeric(fit$coefficients) ||
+      !identical(names(fit$scale), keys) || length(fit$coefficients) != length(keys)) return(NULL)
+  values <- factors$value[match(labels, factors$factor)]
+  inputs <- c(as.numeric(!isTRUE(game$neutral_site)), values / c(400, 15, 7, 1))
+  if (!is.numeric(inputs) || any(!is.finite(inputs)) || any(!is.finite(fit$scale)) ||
+      any(fit$scale <= 0) || any(!is.finite(fit$coefficients))) return(NULL)
+  contribution <- inputs / fit$scale * fit$coefficients
+  reconstructed <- min(1 - 1e-6, max(1e-6, stats::plogis(sum(contribution))))
+  if (length(result$probability) != 1L || !is.finite(result$probability) ||
+      abs(reconstructed - result$probability) > 1e-8) return(NULL)
+  data.frame(signal = c("home court", "past results", "recent scoring margins", "rest between games", "back-to-back schedule"),
+    contribution = as.numeric(contribution))
+}
+
 team_badge <- function(game, side, fallback = TRUE) {
   logo <- if (!is.null(game)) game[[paste0(side, "_logo")]] else NULL
   label <- if (!is.null(game)) game[[paste0(side, "_abbreviation")]] else NULL
@@ -368,6 +390,20 @@ server <- function(input, output, session) {
     if (!isTRUE(result$available) || length(result$probability) != 1 || !is.finite(result$probability))
       return(tagList(team_score_rows(home, away, game = game, fallback_badges = fallback_badges), empty_message("Estimate unavailable", result$reason)))
     p <- min(1, max(0, result$probability))
+    drivers <- logistic_drivers(model(), result, game)
+    explanation <- if (!is.null(drivers)) {
+      order <- order(abs(drivers$contribution), decreasing = TRUE)
+      toward <- function(home_side) {
+        indices <- order[if (home_side) drivers$contribution[order] > 1e-10 else drivers$contribution[order] < -1e-10]
+        if (!length(indices)) return(NULL)
+        tags$p(class = "driver-summary", tags$strong(paste0("For ", if (home_side) home else away, ": ")),
+          paste0(paste(head(drivers$signal[indices], 2L), collapse = ", "), "."))
+      }
+      tags$div(class = "forecast-explanation", tags$p(class = "explanation-label", "The model’s strongest signals"),
+        if (p == .5) tags$p("The signals balance out; neither team has an edge."),
+        toward(p >= .5), toward(p < .5))
+    } else if (identical(model()$selected_model, "home_baseline"))
+      tags$p("This estimate uses the historical home-team win rate, rather than team-specific signals.") else NULL
     factor_rows <- if (is.data.frame(result$factors) && nrow(result$factors)) lapply(seq_len(nrow(result$factors)), function(i) {
       factor <- result$factors$factor[i]; value <- result$factors$value[i]
       unit <- switch(factor, "Prior rating difference" = "rating units", "Recent scoring margin difference" = "points",
@@ -385,17 +421,21 @@ server <- function(input, output, session) {
         tags$span(class = paste("probability-side", if (p > .5) "is-favored"), style = paste0("width:", 100*p, "%")),
         tags$span(class = paste("probability-side", if (p < .5) "is-favored"), style = paste0("width:", 100*(1-p), "%"))),
       if (p == .5) tags$p(class = "favorite-label", "Even matchup · 50.0% win chance each"),
-      tags$details(class = "estimate-details", tags$summary("Matchup context"),
-        if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Inputs through ", result$coverage$inputs_through),
+      tags$details(class = "estimate-details", tags$summary("Why this estimate"),
+        explanation,
         if (explain_chance) tags$p(class = "chance-meaning", paste0("About ", floor(100*max(p,1-p)+.5),
-          " wins in 100 similar games ", if (p == .5) "for each team" else "for the favorite", " — an estimate, not a guarantee.")),
+          " wins in 100 similar games ", if (p == .5) "for either team" else "for the favorite",
+          ", if these percentages prove reliable. Any one game can go either way.")),
+        tags$p(class = "estimate-note", "Player reports, lineups and news do not change this estimate."),
+        if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Inputs through ", result$coverage$inputs_through),
+        tags$details(class = "input-details", tags$summary("See all inputs"),
         if (!is.null(result$coverage)) tags$p(class = "input-coverage", "Earlier games this season: ",
           home, " ", result$coverage$home_games, " · ", away, " ", result$coverage$away_games),
         if (length(factor_rows)) tagList(tags$p(class = "factor-direction", "Factor differences · home − away"), tags$div(class = "factor-list", factor_rows),
           tags$details(class = "factor-definitions", tags$summary("Factor definitions"), tags$dl(lapply(seq_len(nrow(result$factors)), function(i)
             tagList(tags$dt(result$factors$factor[i]), tags$dd(result$factors$description[i],
-              if (result$factors$factor[i] == "Prior rating difference") " For scale: a 100-unit gap is about 64% versus 36% on ratings alone, before home court. The displayed forecast also uses other inputs.")))))),
-        tags$p(class = "estimate-note", reason_text)))
+              if (result$factors$factor[i] == "Prior rating difference") " Rating units describe team strength from earlier results, not scoring points. The fitted model learns how much this rating gap affects its win estimate.")))))),
+        tags$p(class = "estimate-note", reason_text))))
   }
   integrity_notice <- reactive({
     if (is.null(integrity_error())) return(NULL)
@@ -502,7 +542,7 @@ server <- function(input, output, session) {
         if (is.null(shared_reason)) tags$p(class = "withheld-note", "No pregame estimate: ", withheld_reason(i)), report_button(game)))
       tags$article(class = "game-row", `aria-label` = matchup_label, tags$h4(class = "visually-hidden", matchup_label), heading,
         if (isTRUE(game$neutral_site)) tags$p(class = "venue-note", "Neutral venue · home-court advantage suppressed"),
-        estimate_ui(result, game$home_team, game$away_team, compact = TRUE, explain_chance = i == which(available)[1], game = game), report_button(game))
+        estimate_ui(result, game$home_team, game$away_team, compact = TRUE, explain_chance = TRUE, game = game), report_button(game))
     }
     tagList(if (any(available)) tags$section(class = "slate-section", tags$h3("Upcoming pregame estimates"),
       tags$div(class = "game-list", lapply(which(available), render_game))),

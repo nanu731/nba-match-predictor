@@ -191,6 +191,13 @@ Team logos use provider-supplied URLs from the public
 [team catalogue](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams?limit=100),
 cached daily and refreshed manually with the other feeds. Missing images retain
 a readable abbreviation fallback; logo failures do not block forecasts.
+
+Each forecast's **Why this estimate** disclosure shows the strongest signals
+supporting either team. For the saved logistic model, these are calculated from
+its actual scaled inputs and fitted coefficients, and displayed only if their
+sum reconstructs the shown probability. They are model signals, not causal claims.
+Raw inputs and definitions remain under **See all inputs**. The app predicts win
+chance only; no score model or simulated final-score distribution is validated.
 These public endpoints are undocumented and can change. Public accessibility
 does not establish a redistribution license. This project is a personal local
 prototype; it links to original articles and does not copy full stories.

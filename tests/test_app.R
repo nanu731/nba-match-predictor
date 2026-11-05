@@ -243,6 +243,26 @@ stopifnot(app_environment$matchup_metadata(NULL, "1", "2", catalogue)$home_logo 
   is.null(app_environment$matchup_metadata(NULL, "1", "2", catalogue)$away_logo))
 cat("PASS: official logo markup retains full-name accessibility and a hidden image-failure fallback; catalogue works without a schedule\n")
 
+local({
+  keys <- c("home", "rating_diff", "margin_diff", "rest_diff", "b2b_diff")
+  model <- list(fit = list(method = "logistic", scale = stats::setNames(rep(1, 5), keys),
+    coefficients = c(.2, .1, .6, 0, -.4)))
+  result <- list(available = TRUE, probability = plogis(.5), factors = data.frame(
+    factor = c("Prior rating difference", "Recent scoring margin difference", "Rest difference", "Back-to-back difference"),
+    value = c(400, 15, 0, 1)))
+  drivers <- app_environment$logistic_drivers(model, result)
+  stopifnot(isTRUE(all.equal(drivers$contribution, c(.2, .1, .6, 0, -.4))),
+    drivers$signal[which.max(drivers$contribution)] == "recent scoring margins",
+    drivers$signal[which.min(drivers$contribution)] == "back-to-back schedule")
+  result$probability <- plogis(.3)
+  neutral <- app_environment$logistic_drivers(model, result, list(neutral_site = TRUE))
+  stopifnot(neutral$contribution[1] == 0,
+    is.null(app_environment$logistic_drivers(model, result)))
+  model$fit$method <- "neural_net"
+  stopifnot(is.null(app_environment$logistic_drivers(model, result)))
+})
+cat("PASS: explanations reconstruct the saved probability, rank fitted effects rather than raw values, respect neutral court and suppress incompatible models\n")
+
 home_favorite <- as.character(app_environment$team_score_rows("Home fixture", "Away fixture", .6))
 stopifnot(grepl("60.0%", home_favorite, fixed = TRUE), grepl("40.0%", home_favorite, fixed = TRUE),
   !grepl("0.6%", home_favorite, fixed = TRUE), !grepl("0.4%", home_favorite, fixed = TRUE))

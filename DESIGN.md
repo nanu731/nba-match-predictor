@@ -159,8 +159,15 @@ Compare matches catalogue logos by exact team ID, including teams absent from
 today's slate. Schedule metadata supplies abbreviations and colors; when identity
 is unknown, omit redundant fallback boxes. Full team names stay present.
 
-Collapsed Matchup context and Player reports share a scorecard footer row; opening
-context expands it across the card. Context contains the input-through date,
+Collapsed Why this estimate and Player reports share a scorecard footer row; opening
+the explanation expands it across the card. It starts with up to two strongest
+fitted signals for each side, ordered by absolute signed logistic contribution.
+Compute contributions from the saved coefficients and training scales, including
+zero home advantage on neutral courts. Suppress the explanation if it cannot
+reconstruct the displayed probability or the saved method is incompatible. These
+are model signals, not causes or percentage-point effects. Probability frequency
+wording is conditional on calibration; injury/lineup/news exclusions stay explicit.
+See all inputs retains the input-through date,
 team-specific earlier completed-game counts for the target season, methodology
 and factor comparisons. The first available game and custom result explain the
 win chance as an approximate frequency without promising an outcome.
@@ -175,8 +182,8 @@ Factor differences are explicitly home minus away. Keep their region within
 units. Align each named-team interpretation beneath its factor; do not place
 unrelated units on common-scale bars or imply causal contributions. A single nested
 Factor definitions disclosure holds descriptions. Rating units are distinct from scoring points and percentages;
-the 100-unit/about 64–36 reference applies to ratings alone before home court,
-separately from the full model's forecast.
+the fitted model learns the rating gap's weight. Do not substitute the rating
+system's reference probability for the model forecast.
 
 Unavailable games use compact rows with full matchup, time, status, withholding
 reason and Player reports access. Do not leave a blank probability area or invent
