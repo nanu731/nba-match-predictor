@@ -52,8 +52,9 @@ while visible and closes pregame estimates at tipoff.
 
 D1's first-per-target records are immutable. Result updates only write changed finals.
 Remote Cloudflare scheduled-handler tests passed for the launch slate and wrote
-independent win/score records. Actual production cron activation and ongoing CPU/query
-budgets still need observation; one remote test is not proof of future capacity. Keep Workers/D1 on Free;
+independent win/score records. The first automatic production availability due-check ran with outcome `ok` and
+no exceptions. Ongoing CPU/query budgets and later full-catalogue refreshes still
+need observation; the initial checks are not proof of future capacity. Keep Workers/D1 on Free;
 limits can interrupt service rather than authorize an upgrade or spending.
 
 ## Release checks and operation

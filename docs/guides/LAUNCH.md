@@ -41,9 +41,12 @@ four independent target forecasts across the two observed games. These were
 explicit launch tests through a private preview entry, not evidence that the new
 production cron scheduler had fired. No synthetic fixtures were imported.
 
-Initial cron activation may take up to 15 minutes. Automatic job execution and
-ongoing CPU/query budgets are checked separately; a single successful handler test
-does not establish future free-tier capacity. Sleeper's next full-catalogue
+The first automatic production availability due-check ran successfully on
+November 5 at 15:09 UTC (10:09 AM Eastern), with outcome `ok` and no exceptions.
+It retained the existing snapshot because another full Sleeper retrieval was not
+yet due. Schedule/results handlers were tested remotely as described above;
+ongoing CPU/query budgets and later full-catalogue refreshes remain operating checks,
+not guarantees established by this initial launch. Sleeper's next full-catalogue
 fetch is not forced before its 24-hour interval.
 
 ## Cost and remaining limits
