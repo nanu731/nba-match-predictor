@@ -34,7 +34,7 @@ and the simplest model the development evidence supports. No invented results.
 
 ## Required behavior
 
-November 5, 2026 outcome: [Basketball V2](BASKETBALL_V2_RESULTS.md) implemented the
+November 5, 2026 outcome: [Basketball V2](../experiments/BASKETBALL_V2_RESULTS.md) implemented the
 recommended basketball feature sequence and separate injury comparison under
 locked rules. Neither target qualified a replacement; the original win/score
 models remain active with their original identities. The new timestamped archive
@@ -107,7 +107,7 @@ measure, and chronological comparison against the unchanged baseline. Do not
 backfill today's injury statuses into old games or hand-assign arbitrary penalties.
 
 A separate conditional rotation calculator is now implemented, as documented in
-`ROTATION_EXPERIMENT.md`. Its measured game-level associations and inferred
+`docs/experiments/ROTATION_EXPERIMENT.md`. Its measured game-level associations and inferred
 replacement minutes can describe a relative team-strength scenario. They do not
 enter the frozen win model or the OLS score draft. Source statuses remain attributed
 facts about the report; uncertain/unlisted participation remains an explicit

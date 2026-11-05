@@ -6,7 +6,7 @@ implemented and compared efficiency/pace, Four Factors, workload, player history
 style interactions and timestamped injury/replacement proxies, but no challenger
 qualified: the shared development sample was 497 games against a predeclared
 500-game minimum, and injury coverage also failed its separate gate. We kept
-the rules and original forecasts. [The full results](BASKETBALL_V2_RESULTS.md)
+the rules and original forecasts. [The full results](../experiments/BASKETBALL_V2_RESULTS.md)
 distinguish matched comparisons, missing data and retrospective limitations.
 
 The score specification now also has a separately labelled reconstructed
@@ -154,7 +154,7 @@ the real game will be won.
 Ordinary least-squares linear regression predicts a numerical value by adding
 weighted inputs. Training chooses weights that minimize squared errors. It is
 small, inspectable and available in the existing R stack. Ten fixed candidates
-were compared before selecting this method; see [SCORE_EXPERIMENT.md](SCORE_EXPERIMENT.md).
+were compared before selecting this method; see [SCORE_EXPERIMENT.md](../experiments/SCORE_EXPERIMENT.md).
 
 The two fitted targets are:
 
@@ -221,12 +221,12 @@ injury uncertainty. Expected points and range endpoints need separate numerical
 stability checks. A narrow confidence interval around an average is not the
 predictive range for the actual game's score.
 
-The separate [score plan](SCORE_MODEL_PLAN.md) still requires a fixed future
+The separate [score plan](../experiments/SCORE_MODEL_PLAN.md) still requires a fixed future
 evaluation cohort before a validated release. Its planning
 range of 500–1,000 real games is not an established sample-size calculation.
 The fitted score draft has development errors only; no independent future accuracy
 result or simulated score distribution exists yet.
-The [injury-feed readiness contract](PRODUCT.md#shelved-work-and-injury-feed-readiness)
+The [injury-feed readiness contract](../product/PRODUCT.md#shelved-work-and-injury-feed-readiness)
 keeps possible new reports separate from both models until historical timing and
 predictive benefit can be evaluated.
 
@@ -275,4 +275,4 @@ Game-state and coaching choices influence actual minutes, and teammates are
 strongly correlated. The small selected diagnostic cohort is exploratory, not
 proof of future injury-aware accuracy. No conversion to Elo or win probability,
 and no addition to the expected score, is performed. Full methods and measured
-coverage are in [ROTATION_EXPERIMENT.md](ROTATION_EXPERIMENT.md).
+coverage are in [ROTATION_EXPERIMENT.md](../experiments/ROTATION_EXPERIMENT.md).

@@ -15,7 +15,7 @@
 
 # Statistical evidence
 
-- PRODUCT.md describes the requirements; README explains the implemented protocol
+- docs/product/PRODUCT.md describes the requirements; README explains the implemented protocol
   and its limitations. Preserve data/model_selection.json and the frozen experiment.
 - Never use final-test outcomes or review grades to tune/reselect models. A corrected
   method that changes historical predictions requires separately labelled evidence.

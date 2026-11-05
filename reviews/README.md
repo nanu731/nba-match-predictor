@@ -1,0 +1,21 @@
+# Review records
+
+These are independent contextual **AI** assessments and verification observations.
+They are not professional human credentials, human user studies, or evidence of
+future predictive accuracy. Original scores and subsequent corrections remain.
+
+| Collection | Start here | Contents |
+| --- | --- | --- |
+| Basketball/ML | [V2 summary](basketball-v2/basketball-v2-review-summary.md) | Five expert rubrics, original feedback, corrections, re-reviews, and browser evidence |
+| Methodology | [Source audit](methodology/independent-source-audit.md), [reliability follow-up](methodology/reliability-follow-up.md) | Original expert rounds and limitations |
+| Usability | [Final recorded round](usability/usability-round-4.json) | Four basketball-fan usability rounds |
+| Appearance | [Appearance summary](appearance/appearance-summary.md) | Design critiques, all rounds, references, and mechanical checks |
+
+At application revision `8e6a7ac`, the five unchanged-rubric technical re-review
+scores averaged **93.2/100**. Individual reports explain what each agent checked.
+
+Historical file/line citations describe the evaluated revision's layout. Their
+prose is preserved; navigable Markdown links point to current locations. Use the
+[documentation index](../docs/README.md) and [module map](../R/README.md) to find
+subjects in this checkout. Not all local screenshots under ignored `artifacts/`
+are distributed; a representative capture appears in the root [README](../README.md).

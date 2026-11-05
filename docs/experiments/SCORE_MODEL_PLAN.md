@@ -25,7 +25,7 @@ The 3,690 historical games and examined 2025–26 test are exploratory material 
 this new question, not fresh confirmation. Injuries, lineups, news, player impact
 and possession-based pace are excluded from v1. Live in-game probabilities are
 shelved at the user's request; no live model or recorder is part of this plan.
-Additional injury-feed readiness is recorded in [PRODUCT.md](PRODUCT.md).
+Additional injury-feed readiness is recorded in [PRODUCT.md](../product/PRODUCT.md).
 
 ## Proposed small experiment
 
@@ -58,7 +58,7 @@ predicted and actual totals/margins on training games. It predicts numerical
 points; the deployed logistic regression instead learns from win/loss outcomes.
 The score weights must be learned separately, not copied from the classifier.
 Training weighting and exact formulas are still design-freeze decisions. See
-[MODEL_GUIDE.md](MODEL_GUIDE.md) for the plain-language algorithm explanation.
+[MODEL_GUIDE.md](../guides/MODEL_GUIDE.md) for the plain-language algorithm explanation.
 
 Propose a previous-10-game current-season window and a minimum five earlier
 current-season games per team. Report the resulting early-season withholding.

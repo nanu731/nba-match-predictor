@@ -77,7 +77,7 @@ Post-study clarification: these are the earlier research proposals. The sealed
 V2 comparison actually tested an uncentered three-attempt-share × opponent
 allowed-three-accuracy product, not the centered attempt-allowance alternative
 suggested below. Neither version establishes defensive shot-quality control.
-See `BASKETBALL_V2_CORRECTIONS.md` for the saved schema and allocation limitations;
+See `docs/experiments/BASKETBALL_V2_CORRECTIONS.md` for the saved schema and allocation limitations;
 the original implementation, dictionaries and predictions remain unchanged.
 
 These are **project hypotheses**, not transferable published coefficients or promised accuracy improvements:

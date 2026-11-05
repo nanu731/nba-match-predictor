@@ -1,11 +1,11 @@
 # Basketball predictors and player availability: research notes
 
-Checked November 4, 2026. Research only; no model, matchup implementation, dependency, or frozen evidence changed. Read alongside `PRODUCT.md` and `MODEL_GUIDE.md`. Source statements below are distinguished from project recommendations; none establishes an accuracy gain for this application.
+Checked November 4, 2026. Research only; no model, matchup implementation, dependency, or frozen evidence changed. Read alongside `docs/product/PRODUCT.md` and `docs/guides/MODEL_GUIDE.md`. Source statements below are distinguished from project recommendations; none establishes an accuracy gain for this application.
 
 ## Recommended order
 
 November 5 implementation follow-up: the complete recommended sequence was
-implemented as a separate fixed comparison in [Basketball V2](BASKETBALL_V2_RESULTS.md).
+implemented as a separate fixed comparison in [Basketball V2](../experiments/BASKETBALL_V2_RESULTS.md).
 It audited boxes, evaluated efficiency/pace and workload, established timestamped
 availability, tested conservative replacement proxies, and bounded the final
 matchup step to three style interactions. No candidate qualified for deployment;
@@ -14,11 +14,11 @@ an evidence-based retention of the simpler originals, not a claim that every new
 input is useless. Own RAPM, tracking data and actual geographic travel remain
 deferred for missing reliable free inputs. The dated research priorities below
 record the reasoning before implementation. Earlier separate
-[rotation](ROTATION_EXPERIMENT.md) and [score](SCORE_EXPERIMENT.md) reports are preserved.
+[rotation](../experiments/ROTATION_EXPERIMENT.md) and [score](../experiments/SCORE_EXPERIMENT.md) reports are preserved.
 
 1. **Audit and cache historical player/team box scores first.** ESPN's existing game IDs can retrieve player minutes and ordinary team statistics without another package or paid feed. Three successful samples establish feasibility, not season-wide coverage.
 2. **Evaluate a small team-efficiency/pace extension separately.** Build strictly lagged offensive/defensive efficiency, possession estimates and four-factor summaries; compare against the unchanged team model in chronological development. This is a lower data burden than reconstructing lineups or a proprietary impact metric.
-3. **Establish historical availability timing before injury adjustments.** Official historical NBA PDFs exist in two tested years, but the archive, identity mapping and report cutoffs need an audit. Until then, availability remains display-only under `PRODUCT.md`.
+3. **Establish historical availability timing before injury adjustments.** Official historical NBA PDFs exist in two tested years, but the archive, identity mapping and report cutoffs need an audit. Until then, availability remains display-only under `docs/product/PRODUCT.md`.
 4. **If that gate passes, test one rotation-change feature.** Estimate expected minutes and the quality of the players receiving vacated minutes; measure change relative to the rotation already represented in the team baseline. Learn its contribution from development games. Do not assign fixed percentage-point penalties.
 5. **Defer own RAPM, tracking data and matchup interactions.** They require materially more data and validation. Published sophistication is a research lead, not a reason to implement every component.
 

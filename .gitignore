@@ -40,9 +40,6 @@ vignettes/*.pdf
 .Renviron
 .env
 
-# pkgdown site
-docs/
-
 # translation temp files
 po/*~
 
@@ -53,3 +50,6 @@ data/cache/
 data/*.sqlite*
 data/live_*.rds
 artifacts/
+
+# Preserved local duplicate files; never part of the published datasets.
+/data/local-backups/

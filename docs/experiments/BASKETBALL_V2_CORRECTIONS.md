@@ -13,7 +13,7 @@ changes fitted weights, or converts examined seasons into an untouched test.
   because first-window training had 198 games against the fixed 200 minimum.
   Use issued counts for evaluated losses. The JSON retains its original schema.
 - Feature dictionaries and source headers describe their pre-fit workstream
-  state. Final decisions and coverage are in `BASKETBALL_V2_RESULTS.md`; a
+  state. Final decisions and coverage are in `docs/experiments/BASKETBALL_V2_RESULTS.md`; a
   dictionary's historical "unfitted" wording does not mean the comparison was
   never executed or that a new model was promoted.
 - The tested three-point interaction is the uncentered product of a team's
@@ -77,8 +77,8 @@ local test environments. Cosmetic UI provenance does not reset cohort membership
 
 Five fresh AI experts independently chose their own weighted criteria at the same
 immutable revision `a4d4b41`. Original scores were **89, 91, 90, 87, 89**, averaging
-**89.2/100**. Their original reports are retained in `reviews/basketball-v2-expert-1.md`
-through `reviews/basketball-v2-expert-5.md`. A challenged finding or subsequent
+**89.2/100**. Their original reports are retained in `reviews/basketball-v2/basketball-v2-expert-1.md`
+through `reviews/basketball-v2/basketball-v2-expert-5.md`. A challenged finding or subsequent
 repair must be recorded as an explicit addendum rather than overwriting those
 scores. Reviews assess the artifact, not future predictive accuracy; the review
 threshold was not supplied in the review prompts.
@@ -95,6 +95,6 @@ denominator and joint-allocation findings still require the separate repairs.
 Those repairs were subsequently committed and verified at `8e6a7ac`. Using the
 same original rubrics, the five agents reassessed it at **93, 94, 93, 95 and 91**,
 averaging **93.2/100**. All five exceeded 90. See
-`reviews/basketball-v2-review-summary.md` for the complete score progression and
+`reviews/basketball-v2/basketball-v2-review-summary.md` for the complete score progression and
 links to their unchanged initial reviews and dated addenda. The frozen historical
 experiment and active model weights were not altered to obtain these grades.
