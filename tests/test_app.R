@@ -89,7 +89,7 @@ shiny::testServer(app_environment$server, {
   session$setInputs(home = "1", away = "1", matchup_date = as.character(fixture_day), compare = 1L)
   stopifnot(grepl("Choose two different teams", html_text(output$custom_result)))
   session$setInputs(home = "1", away = "2", compare = 2L)
-  stopifnot(grepl("Hypothetical comparison calculated", html_text(output$custom_result)), length(saved) == 1L)
+  stopifnot(grepl("Calculated:", html_text(output$custom_result)), length(saved) == 1L)
   session$setInputs(away = "3")
   stopifnot(grepl("Matchup changed", html_text(output$custom_result)))
   session$setInputs(home = "2")
@@ -187,7 +187,7 @@ shiny::testServer(app_environment$server, {
     grepl("You chose", html_text(output$custom_result)),
     grepl(app_environment$date_range_label(), html_text(output$custom_result), fixed = TRUE))
   session$setInputs(matchup_date = as.character(fixture_day), compare = 3L)
-  stopifnot(grepl("Hypothetical comparison calculated", html_text(output$custom_result)))
+  stopifnot(grepl("Calculated:", html_text(output$custom_result)))
   session$setInputs(availability_team = "__all__")
   availability_text <- html_text(output$availability)
   stopifnot(grepl("Out", availability_text), grepl("Questionable", availability_text),
@@ -218,6 +218,8 @@ source_badge <- app_environment$team_badge(data.frame(home_abbreviation = "ATL",
 stopifnot(grepl("ATL", as.character(source_badge)), identical(source_badge$attribs$style, "--team-color:#123456;--team-ink:#ffffff"),
   identical(app_environment$team_badge(data.frame(home_abbreviation = "ATL", home_color = "ffffff"), "home")$attribs$style,
     "--team-color:#ffffff;--team-ink:#000000"))
+stopifnot(grepl("is-long", app_environment$team_badge(data.frame(home_abbreviation = "UTAH"), "home")$attribs$class),
+  grepl("is-very-long", app_environment$team_badge(data.frame(home_abbreviation = "ABCDE"), "home")$attribs$class))
 bad_badge <- app_environment$team_badge(data.frame(home_abbreviation = "<script>", home_color = "red;display:none"), "home")
 stopifnot(is.null(bad_badge$attribs$style), identical(bad_badge$children[[1]], "H"),
   identical(app_environment$team_badge(NULL, "away")$children[[1]], "A"))
@@ -261,7 +263,17 @@ shiny::testServer(app_environment$server, {
     position("Upcoming pregame estimates") < position("Other games · no pregame estimate"),
     position("Chicago Bulls at New Orleans Pelicans") < position("Dallas Mavericks at Cleveland Cavaliers"),
     position("Dallas Mavericks at Cleveland Cavaliers") < position("Boston Celtics at Atlanta Hawks"),
-    grepl("No pregame estimate", text), grepl("Player reports", text))
+    grepl("no pregame estimate", text, ignore.case = TRUE), grepl("Player reports", text))
+  duplicate_started <- started_game; duplicate_started$game_id <- "second-started-fixture"
+  changed_feed <- schedule_feed(); changed_feed$data <- rbind(changed_feed$data, duplicate_started)
+  schedule_feed(changed_feed); session$flushReact()
+  shared_message <- app_environment$game_block_reason(started_game)
+  text <- html_text(output$schedule)
+  stopifnot(lengths(regmatches(text, gregexpr(shared_message, text, fixed = TRUE))) == 1L)
+  changed_feed$data$neutral_site[changed_feed$data$game_id == "second-started-fixture"] <- NA
+  schedule_feed(changed_feed); session$flushReact()
+  text <- html_text(output$schedule)
+  stopifnot(grepl(shared_message, text, fixed = TRUE), grepl("Venue is unconfirmed", text, fixed = TRUE))
   session$setInputs(availability_team = "__all__")
   stopifnot(!grepl('id="availability_all"', html_text(output$availability), fixed = TRUE))
 })

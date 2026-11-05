@@ -37,6 +37,8 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .game-status { color: var(--muted); font-size: .75rem; font-weight: 700; letter-spacing: .06em; }
 .team-score-row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .45rem 0; color: var(--muted); }
 .team-badge { --team-color: #15283f; --team-ink: #ffffff; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 2px; font-size: 1rem; font-weight: 850; letter-spacing: -.04em; color: var(--team-ink); background: var(--team-color); }
+.team-badge.is-long { font-size: .8rem; letter-spacing: -.02em; }
+.team-badge.is-very-long { font-size: .65rem; }
 .team-identity { min-width: 0; }
 .team-role { font-size: .75rem; display: block; font-weight: 650; letter-spacing: .04em; }
 .team-name { font-size: 1rem; display: block; font-weight: 550; line-height: 1.2; overflow-wrap: anywhere; }
@@ -45,8 +47,10 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .team-score-row.is-favored { color: var(--ink); }
 .is-favored .team-name { font-weight: 750; }
 .is-favored .team-chance { font-weight: 800; }
-.probability-labels { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-top: .55rem; }
-.probability-track { display: flex; height: 12px; gap: 3px; margin: .3rem 0 .35rem; overflow: hidden; }
+.probability-labels { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .35rem; font-size: .75rem; color: var(--muted); margin-top: .55rem; }
+.probability-labels > :last-child { text-align: right; }
+.probability-track { position: relative; display: flex; height: 12px; gap: 3px; margin: .3rem 0 .35rem; overflow: hidden; }
+.probability-track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid var(--surface); border-right: 1px solid var(--ink); pointer-events: none; }
 .probability-side { display: block; background: #b4bfca; min-width: 0; }
 .probability-side.is-favored { background: var(--ink); }
 .favorite-label { margin: 0 0 .2rem; font-size: .8rem; font-weight: 650; }
@@ -54,6 +58,8 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .input-coverage { margin: 0 0 .25rem; font-variant-numeric: tabular-nums; }
 .venue-note { margin-bottom: .25rem; }
 .estimate-details { margin: .15rem 0 0; font-size: .8rem; }
+.estimate-details[open] > summary { margin-bottom: .65rem; }
+.estimate-details > .estimate-note:last-child { margin: .75rem 0 0; max-width: 68ch; }
 .game-context-button { min-height: 44px; padding: .5rem 0; font-size: .8rem; text-decoration: underline; text-underline-offset: .2em; border: 0; background: transparent; }
 .game-context-button:hover { color: var(--accent); }
 .freshness-details { font-size: .85rem; margin: .5rem 0 1rem; }
@@ -103,6 +109,8 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .comparison-assumptions { font-size: .85rem; max-width: 56rem; }
 .comparison-scorecard { max-width: 56rem; margin: 1.5rem 0; padding: 1.5rem 2rem; border: 1px solid var(--line); border-top: 3px solid var(--ink); background: var(--surface); }
 .comparison-scorecard > h3 { margin-top: 0; font-family: var(--display); font-size: 1.5rem; }
+.comparison-metadata { display: flex; flex-wrap: wrap; gap: .2rem 1.25rem; margin-bottom: .75rem; color: var(--muted); font-size: .8rem; }
+.comparison-metadata p { margin: 0; }
 .comparison-scorecard .team-chance { font-size: 3rem; }
 #historical_summary, #prospective { border-top: 1px solid var(--line); padding: .25rem 0 1rem; margin-top: 1.25rem; }
 #historical_summary h3, #prospective h3 { font-family: var(--display); font-size: 1.3rem; margin: .6rem 0; }
@@ -166,7 +174,8 @@ input { caret-color: var(--accent); }
   .app-header { padding: .9rem 0 .7rem; gap: .5rem; }
   .app-header h1 { font-size: 1.25rem; }
   .masthead-wordmark { gap: .35rem; }
-  .brand-mark { flex-basis: 1.4rem; width: 1.4rem; height: 1.4rem; }
+  .brand-mark { flex-basis: 1.75rem; width: 1.75rem; height: 1.75rem; }
+  .brand-mark .court-detail { display: none; }
   .app-header p { display: none; }
   .refresh-button { padding: .5rem; font-size: .8rem; }
   .nav-tabs { flex-wrap: nowrap; gap: 0; }

@@ -81,7 +81,8 @@ At 850px and below, Players stacks and Compare uses two control columns. At 700p
 and below:
 
 - Outer padding becomes .9rem. The masthead keeps title, mark and Refresh together;
-  the title is 1.25rem, the mark 1.4rem and its supporting line is hidden.
+  the title is 1.25rem, the mark 1.75rem and its supporting line is hidden. The
+  mark omits fine basket/arc details at this size.
 - Tabs remain a single equal-width row. Section headings become 1.65rem. Today's
   filter fills the available width beside its label beneath the heading.
 - Scorecards become one column with .75rem gaps and .85rem by 1rem padding.
@@ -135,10 +136,14 @@ stronger navy text/segment styling regardless of its home/away role. An even res
 states 50.0% each. The decorative split bar always accompanies actual percentages
 and explicit home/away probability labels; it is hidden from assistive technology.
 Never create visual probability values for an unavailable estimate.
+The bar has a labeled, decorative 50% midpoint reference, independent of the
+forecast split. It helps compare close games without adding another metric.
 
 Today's badges use validated source abbreviations and source-color fills with
 contrast-selected black or white text. Missing or malformed abbreviations fall
 back to H/A; unknown colors use navy/white.
+Four- and five-letter abbreviations use smaller type to retain inset within the
+same tile; full names carry the accessible identity.
 Compare reuses metadata only for selected IDs found in the current schedule; when
 identity is unknown, omit redundant fallback boxes. Full team names stay present.
 
@@ -147,6 +152,11 @@ context expands it across the card. Context contains the input-through date,
 team-specific earlier completed-game counts for the target season, methodology
 and factor comparisons. The first available game and custom result explain the
 win chance as an approximate frequency without promising an outcome.
+Leave space below an expanded summary for its visible focus outline. Factor rows
+precede the complete methodology/provenance note, keeping interpretation close to
+its quantities. Compact result metadata retains both the hypothetical date and
+calculation date/time. If every unavailable game shares one reason, show that
+reason once above the supporting list; mixed reasons stay attached to each game.
 
 Factor differences are explicitly home minus away. Keep their region within
 40rem, with a two-column label/value grid and navy, weight-650 signed values and

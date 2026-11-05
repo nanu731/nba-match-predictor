@@ -1,0 +1,205 @@
+{
+  "artifact_commit": "b4136f3",
+  "panel": "Same five AI appearance critics with unchanged original rubrics",
+  "target_score_disclosed": false,
+  "average": 92.4,
+  "reviewers": [
+    {
+      "reviewer": "visual_design_1",
+      "score": 92,
+      "rubric": {
+        "sports_identity": [
+          18,
+          20
+        ],
+        "hierarchy": [
+          19,
+          20
+        ],
+        "typography": [
+          14,
+          15
+        ],
+        "density_composition": [
+          14,
+          15
+        ],
+        "graphics_encoding": [
+          13,
+          15
+        ],
+        "responsive_finish": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "More badge inset for four-letter abbreviations",
+        "Simplify mobile court mark",
+        "Calmer report metadata rhythm",
+        "Separate interpretation and provenance in context"
+      ]
+    },
+    {
+      "reviewer": "visual_design_2",
+      "score": 94,
+      "rubric": {
+        "appearance": [
+          19,
+          20
+        ],
+        "sports_editorial_identity": [
+          14,
+          15
+        ],
+        "composition_hierarchy": [
+          19,
+          20
+        ],
+        "typography_color": [
+          14,
+          15
+        ],
+        "data_presentation": [
+          19,
+          20
+        ],
+        "responsive_detail": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Compact result date/calculation metadata",
+        "Badge inset",
+        "Simpler small mark",
+        "Secondary metadata refinements"
+      ]
+    },
+    {
+      "reviewer": "visual_design_3",
+      "score": 93,
+      "rubric": {
+        "analytical_identity": [
+          18,
+          20
+        ],
+        "numerical_hierarchy": [
+          19,
+          20
+        ],
+        "density_rhythm": [
+          18,
+          20
+        ],
+        "type_color_surface": [
+          14,
+          15
+        ],
+        "mobile_composition": [
+          14,
+          15
+        ],
+        "cross_view_finish": [
+          10,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Compact mobile result metadata",
+        "Space below focused summary",
+        "Deliberate narrow factor wrapping",
+        "Simpler mobile mark"
+      ]
+    },
+    {
+      "reviewer": "visual_design_4",
+      "score": 93,
+      "rubric": {
+        "identity_appeal": [
+          14,
+          15
+        ],
+        "hierarchy_composition": [
+          18,
+          20
+        ],
+        "typography_detail": [
+          14,
+          15
+        ],
+        "scoreboard": [
+          19,
+          20
+        ],
+        "news_reports": [
+          14,
+          15
+        ],
+        "mobile_editorial": [
+          14,
+          15
+        ]
+      },
+      "remaining_improvements": [
+        "Space below focused summary",
+        "Four-letter badge inset",
+        "Compact result date"
+      ]
+    },
+    {
+      "reviewer": "visual_design_5",
+      "score": 90,
+      "rubric": {
+        "identity": [
+          17,
+          20
+        ],
+        "type_hierarchy": [
+          14,
+          15
+        ],
+        "composition_density": [
+          19,
+          20
+        ],
+        "probability_visualization": [
+          14,
+          15
+        ],
+        "basketball_appeal": [
+          8,
+          10
+        ],
+        "secondary_polish": [
+          9,
+          10
+        ],
+        "responsive": [
+          9,
+          10
+        ]
+      },
+      "remaining_improvements": [
+        "Four-letter badge fit",
+        "Share repeated unavailable reason",
+        "Simpler small mark",
+        "Optional50percent bar reference"
+      ]
+    }
+  ],
+  "scope": "All ten actual appearance-r6 screenshots including full continuous slate, mobile Guide and expanded mobile/desktop context. Screenshot-only; appearance graders did not independently measure hover contrast or checkbox targets.",
+  "strengths": [
+    "Balanced continuous slate restored",
+    "Source-color badge fills improve team identity",
+    "More individual half-court identity",
+    "Quieter report qualifiers",
+    "Readable darker/narrower factor values",
+    "Aligned compact Compare controls and date caption"
+  ],
+  "limits": [
+    "Subjective AI appearance judgment, not a human study or universal appeal guarantee",
+    "No fresh interactive testing by graders in this round",
+    "Predictive methodology is outside these appearance scores"
+  ]
+}
