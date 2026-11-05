@@ -70,6 +70,28 @@ stopifnot(!prospective_issue(lock, games[1, ], "win", win, source_info, path)$sa
 stopifnot(identical(prospective_read(lock, path)$observations, before_tipoff_rejection))
 prospective_observe(lock, games, source_info, path)
 stopifnot(nrow(prospective_read(lock, path)$cohort) == 1001L)
+# Resume is read-only and can keep coverage during a cold-session artifact outage.
+missing_db <- tempfile(fileext = ".sqlite")
+stopifnot(is.null(prospective_resume("test-retained-pipeline", missing_db)), !file.exists(missing_db),
+ is.null(prospective_resume("unknown-protocol", path)))
+prior_lock <- prospective_read(lock, path)$lock
+unlink(artifact)
+resumed <- prospective_resume("test-retained-pipeline", path)
+stopifnot(identical(resumed, prior_lock))
+future <- games[1, ]; future$game_id <- "outage-fixture"; future$tipoff_utc <- "2030-01-02T20:00:00Z"
+prospective_observe(resumed, future, list(coverage_verified = FALSE, reason = "artifact missing"), path)
+stopifnot(!prospective_issue(resumed, future, "win", win, list(coverage_verified = TRUE,
+ retrieved_at = prospective_stamp(clock)), path)$saved)
+stopifnot(!prospective_issue(resumed, future, "score", list(available = FALSE, reason = "artifact unavailable"),
+ list(coverage_verified = FALSE), path)$saved)
+after_outage <- prospective_read(resumed, path)
+stopifnot(nrow(after_outage$cohort) == 1002L, identical(after_outage$lock, prior_lock),
+ !any(after_outage$issuances$game_id == "outage-fixture"))
+writeLines("second deployment", artifact)
+second_lock <- prospective_lock(list(protocol_id = "test-retained-pipeline",
+ model_artifacts = list(win = artifact, score = artifact)), path)
+stopifnot(second_lock$lock_id != lock$lock_id,
+ inherits(try(prospective_resume("test-retained-pipeline", path), silent = TRUE), "try-error"))
 unlink(c(path, artifact))
 cat("PASS: immutable runtime lock/shared first1000 cohort, independent score issuance, horizons/withholding, source/model/tipoff guards and pure outcome metrics\n")
 })

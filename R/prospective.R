@@ -35,6 +35,25 @@ prospective_lock <- function(deployment, path = "data/predictor.sqlite") {
   DBI::dbGetQuery(con, "SELECT * FROM prospective_locks WHERE lock_id=?", params = list(lock_id))
 }
 
+# Resume coverage during an artifact outage without manufacturing a new lock.
+prospective_resume <- function(protocol_id, path = "data/predictor.sqlite") {
+  if (!is.character(protocol_id) || length(protocol_id) != 1L || is.na(protocol_id) ||
+      !nzchar(trimws(protocol_id))) stop("One nonempty protocol_id is required.")
+  if (!file.exists(path)) return(NULL)
+  con <- DBI::dbConnect(RSQLite::SQLite(), path)
+  on.exit(DBI::dbDisconnect(con))
+  if (!DBI::dbExistsTable(con, "prospective_locks")) return(NULL)
+  locks <- DBI::dbGetQuery(con, "SELECT * FROM prospective_locks")
+  matches <- vapply(locks$deployment, function(text) {
+    deployment <- jsonlite::fromJSON(text, simplifyVector = FALSE)
+    identical(deployment$protocol_id, protocol_id)
+  }, logical(1))
+  found <- locks[matches, , drop = FALSE]
+  if (nrow(found) > 1L) stop("Ambiguous prospective protocol: multiple deployments require explicit lock selection.")
+  if (!nrow(found)) return(NULL)
+  found
+}
+
 prospective_get_lock <- function(con, lock_id) {
   if (is.data.frame(lock_id)) lock_id <- lock_id$lock_id
   if (length(lock_id) != 1L || is.na(lock_id)) stop("One lock_id is required.")
