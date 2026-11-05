@@ -10,6 +10,7 @@ the [latest results](experiments/BASKETBALL_V2_RESULTS.md) for the fixed compari
 | --- | --- |
 | [Model guide](guides/MODEL_GUIDE.md) | Win/score equations, inputs, and limitations |
 | [Detailed project history](guides/PROJECT_HISTORY.md) | Complete earlier landing-page content and implementation history |
+| [Publication history](guides/PUBLICATION_HISTORY.md) | Email-private GitHub publication and original-to-published commit lookup |
 | [Product requirements](product/PRODUCT.md) | Scope, source contracts, and shelved work |
 | [Visual design](product/DESIGN.md) | Implemented layout, styling, and accessibility decisions |
 
