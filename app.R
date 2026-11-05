@@ -409,7 +409,7 @@ server <- function(input, output, session) {
   })
   output$schedule_status <- renderUI(feed_status(schedule_feed(), "ESPN schedule"))
   output$news_status <- renderUI(feed_status(news_feed(), "ESPN news"))
-  output$availability_status <- renderUI(feed_status(availability_feed(), "ESPN availability"))
+  output$availability_status <- renderUI(feed_status(availability_feed(), "ESPN reports"))
   output$history_status <- renderUI({
     h <- history()
     if (is.null(h)) return(tags$p(role = "status", "Historical results unavailable; estimates cannot be calculated."))
