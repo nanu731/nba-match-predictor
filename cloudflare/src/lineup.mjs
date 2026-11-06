@@ -1,0 +1,94 @@
+import {isFresh} from './store.mjs';
+import {timestamp} from './feeds.mjs';
+import injuryCandidate from '../../data/injury_win_shadow_candidate.json' with {type:'json'};
+
+const hours = 3600000;
+// 2,459 development games, 2023–25; points divided by estimated possessions.
+const leaguePointsPer100 = 112.0871563081;
+const sigmoid = z => 1 / (1 + Math.exp(-z));
+const isId = id => typeof id === 'string' && /^\d+$/.test(id);
+const darkoUnavailable = reason => ({available:false,reason,score:{available:false,reason}});
+
+export function withReportedInjuries(baseline, game, feed, now) {
+  const reports = new Map(), conflicts = new Set();
+  if (baseline.available && isFresh(feed, 24 * 3600, now) && Array.isArray(feed.data)) {
+    for (const row of feed.data) {
+      if (![game.home_id, game.away_id].includes(row.team_id) || !isId(row.provider_player_id) ||
+          typeof row.athlete !== 'string' || !row.athlete.trim() || row.athlete.startsWith('Unnamed player')) continue;
+      const key = row.athlete.normalize('NFKC').toLowerCase().trim();
+      if (reports.has(key)) conflicts.add(key);
+      reports.set(key, row);
+    }
+  }
+  const counts = {[game.home_id]:0, [game.away_id]:0};
+  let validUntil = Date.parse(feed?.retrieved_at) + 24 * hours;
+  for (const [id, row] of reports) {
+    const newsAt = Date.parse(row.news_updated_at);
+    // Sleeper supplies a news timestamp, so this remains a conditional estimate.
+    if (conflicts.has(id) || row.conflict || row.identity_conflict || row.normalized_status !== 'out' ||
+        !/^out$/i.test(row.reported_status ?? '') ||
+        !Number.isFinite(newsAt) || newsAt > Date.parse(feed.retrieved_at) || now - newsAt > 24 * hours ||
+        !row.detail || /\b(rest|personal|suspension|assignment|g[ -]league|not with team)\b/i.test(row.detail) ||
+        !(/^(achilles|ankle|back|calf|elbow|finger|foot|groin|hamstring|hand|hip|knee|leg|pectoral|quadriceps|ribs?|shoulder|thumb|toe|wrist)(\s*·|$)/i.test(row.detail) ||
+          /\b(injury|illness|surgery|sprain|strain|fracture|soreness|contusion|concussion|recovery)\b/i.test(row.detail))) continue;
+    counts[row.team_id]++;
+    validUntil = Math.min(validUntil, newsAt + 24 * hours);
+  }
+  const home = counts[game.home_id], away = counts[game.away_id];
+  if (!home && !away) return baseline;
+  const delta = injuryCandidate.log_odds_per_player * (away - home);
+  const p = baseline.probability;
+  return {...baseline, probability:sigmoid(Math.log(p / (1 - p)) + delta),
+    drivers:[...baseline.drivers, {signal:'recent injury reports', contribution:delta}],
+    injuries:{home,away,baseline_probability:p,observed_at:feed.retrieved_at,valid_until:validUntil}};
+}
+
+export function validateDarkoGame(row) {
+  if (!isId(row?.game_id) || !isId(row.home_id) || !isId(row.away_id) || row.home_id === row.away_id ||
+      !Number.isFinite(row.possessions) || row.possessions < 70 || row.possessions > 135) return false;
+  const all = ['home', 'away'].flatMap(side => row[side] ?? []);
+  if (new Set(all.map(player => player?.player_id)).size !== all.length) return false;
+  return ['home', 'away'].every(side => {
+    const players = row[side];
+    return Array.isArray(players) && players.length >= 5 && players.every(player =>
+      isId(player?.player_id) && Number.isFinite(player.minutes) && player.minutes >= 0 && player.minutes <= 48 &&
+      (player.minutes === 0 || [player.offense, player.defense].every(value => Number.isFinite(value) && Math.abs(value) <= 30))) &&
+      Math.abs(players.reduce((sum, player) => sum + player.minutes, 0) - 240) < 1e-6;
+  });
+}
+
+function timelyDarkoSnapshot(snapshot, now) {
+  const ratings = Date.parse(timestamp(snapshot?.ratings_as_of)), rotation = Date.parse(timestamp(snapshot?.rotation_as_of));
+  return snapshot?.source === 'DARKO' && Number.isFinite(ratings) && Number.isFinite(rotation) &&
+    ratings <= now && now - ratings <= 7 * 24 * hours && rotation <= now && now - rotation <= 24 * hours;
+}
+
+export function validDarkoSnapshot(snapshot, now) {
+  return timelyDarkoSnapshot(snapshot, now) && Array.isArray(snapshot.games) && snapshot.games.length <= 30 &&
+    snapshot.games.every(validateDarkoGame) && new Set(snapshot.games.map(game => game.game_id)).size === snapshot.games.length;
+}
+
+export function darkoPrediction(bundle, game, feed, now) {
+  const missing = 'A current DARKO rating snapshot and projected rotations for both teams are needed.';
+  if (!isFresh(feed, 24 * 3600, now) || feed.data.date !== game.game_date ||
+      !timelyDarkoSnapshot(feed.data, Date.parse(feed.retrieved_at)) || !timelyDarkoSnapshot(feed.data, now) ||
+      !Array.isArray(feed.data.games)) return darkoUnavailable(missing);
+  const rows = feed.data.games.filter(item => item?.game_id === game.game_id);
+  const row = rows[0];
+  if (rows.length !== 1 || row.home_id !== game.home_id || row.away_id !== game.away_id || !validateDarkoGame(row))
+    return darkoUnavailable(missing);
+  const rate = (side, key) => row[side].reduce((sum, player) =>
+    sum + (player.minutes > 0 ? player.minutes / 48 * player[key] : 0), 0);
+  const venue = game.neutral_site ? 0 : bundle.score.margin_coefficients[0] / bundle.score.difference_scale[0];
+  const k = row.possessions / 100;
+  const home = k * (leaguePointsPer100 + rate('home', 'offense') - rate('away', 'defense')) + venue / 2;
+  const away = k * (leaguePointsPer100 + rate('away', 'offense') - rate('home', 'defense')) - venue / 2;
+  if (![home, away].every(points => Number.isFinite(points) && points > 0))
+    return darkoUnavailable('Projected rotations returned an invalid score.');
+  const margin = home - away, slope = 0.12971116848;
+  return {available:true, model_id:'darko_rotation_preview_v1', probability:sigmoid(margin * slope),
+    valid_until:Math.min(Date.parse(feed.data.ratings_as_of) + 7 * 24 * hours, Date.parse(feed.data.rotation_as_of) + 24 * hours),
+    drivers:[{signal:'projected players and minutes',contribution:(margin - venue) * slope},
+      {signal:'home court',contribution:venue * slope}],
+    score:{available:true,home_points:home,away_points:away,margin,total:home+away}};
+}

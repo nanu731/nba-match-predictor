@@ -48,4 +48,29 @@ result <- darko_matchup_scenario(input, win_slope)
 result$scenario_win_log_odds_per_margin_point <- win_slope
 result$win_scale_games <- nrow(p)
 result$reference_errors <- list(home = input$home$reference_error, away = input$away$reference_error)
+if (result$ready && !is.null(input$game_id)) {
+  rating_time <- min(vapply(input[sides], function(team) {
+    snapshot <- team$ratings
+    if (!darko_snapshot_ok(snapshot, darko_time(input$cutoff), 168) ||
+        !identical(snapshot$source, "DARKO") || !is.data.frame(snapshot$players) ||
+        !all(c("player_id", "offense", "defense") %in% names(snapshot$players)) ||
+        anyDuplicated(snapshot$players$player_id))
+      stop("Worker export needs a timely DARKO snapshot for both teams")
+    as.numeric(darko_time(snapshot$as_of))
+  }, numeric(1)))
+  game <- list(game_id = input$game_id, home_id = input$home$team_id,
+    away_id = input$away$team_id, possessions = input$possessions)
+  for (side in sides) {
+    rotation <- result[[side]]$rotation
+    players <- input[[side]]$ratings$players
+    matched <- match(rotation$player_id, players$player_id)
+    game[[side]] <- data.frame(player_id = rotation$player_id, minutes = rotation$projected_minutes,
+      offense = players$offense[matched], defense = players$defense[matched])
+  }
+  result$worker_snapshot <- list(source = "DARKO",
+    date = as.character(as.Date(darko_time(input$tipoff), tz = "America/New_York")),
+    ratings_as_of = format(as.POSIXct(rating_time, origin = "1970-01-01", tz = "UTC"),
+      "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+    rotation_as_of = input$cutoff, games = list(game))
+}
 cat(jsonlite::toJSON(result, pretty = TRUE, auto_unbox = TRUE, digits = 10, null = "null"), "\n")

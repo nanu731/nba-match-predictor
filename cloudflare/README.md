@@ -13,7 +13,8 @@ Published November 5, 2026; see [launch verification](../docs/guides/LAUNCH.md).
 | `src/service.mjs` | Chronology, standings reconciliation, freshness and refresh jobs |
 | `src/store.mjs`, `migrations/` | Durable D1 caches, observed games and immutable forecast records |
 | `src/worker.mjs` | Public read-only requests and scheduled refresh entry points |
-| `public/` | Today, Players, Compare and Guide; existing editorial design and concise copy |
+| `public/` | Today, Players, Compare, Archive and Guide |
+| `src/lineup.mjs` | Conditional Sleeper win adjustment and standalone DARKO forecast |
 | `scripts/bootstrap.mjs` | Local validated preparation; ignored UPSERT-only seed for a new hosted database |
 | `tests/` | R parity fixtures, parsers, real SQLite storage and service checks |
 
@@ -33,7 +34,7 @@ and exports the already-selected artifacts. Independent R fixtures cover neutral
 courts, date batching, season transitions, incomplete history and invalid outputs.
 Only earlier New York game dates enter a scheduled prediction. Future hypothetical
 comparisons may use already-known finals from today, matching the R app. Both targets
-retain their own availability rules. Injury reports/news remain separate context.
+retain their own availability rules. Compare and the Archive use the original team model.
 
 The hosted ledger is a **new collection**, identified by `cloudflare-v1` plus the
 original artifact hashes. It does not import, merge, replace or extend the local
@@ -42,6 +43,32 @@ including withheld fixtures. Win and score are saved independently, once per gam
 model and early/final120 horizon. No public request writes forecasts. Overnight finals
 and known cancellations are reconciled against the original enrolled team identities.
 Original local databases and experimental replacement-minute scenarios remain local.
+
+## Today’s forecast models
+
+- **Team model** applies an experimental win adjustment from recent Sleeper medical Out reports. A player needs a recognized team, a distinct Sleeper identity, medical details and a news timestamp within 24 hours. Ambiguous, uncertain, nonmedical and stale entries are excluded. The news timestamp approximates freshness and does not establish game-specific report publication. The coefficient comes from the earlier medical-count screen. Sleeper is a different source from that screen and the display is an exploratory overlay. Team projected scores and archived team-only estimates keep their original definitions.
+- **DARKO Preview** computes expected scores from the current projected rotation, expected possessions, a league-wide baseline of 112.09 points per 100 estimated possessions from 2,459 regular-season games in 2023–25, and the existing home-court margin term. It uses no Elo, team form or team-specific scoring averages. Both teams need 240 projected minutes and offensive and defensive DPM for each expected participant. The generic score-to-win mapping comes from the prior local scenario study. These forecasts have no prospective validation.
+
+To provision DARKO, use a snapshot that you are permitted to use for this site. The
+Worker does not fetch DARKO or serve the source ratings. Keep snapshots and generated SQL
+out of Git. The importer at `scripts/import-darko.mjs` reads one or more JSON files and
+emits an upsert for the existing `cache` table. A file can be a `worker_snapshot` returned
+by the R scenario runner (provide string `game_id`, both `team_id`s and full rating
+snapshots) or a normalized snapshot with:
+
+- `source` equal to `DARKO`, Eastern `date`, and ISO timestamps `ratings_as_of` and
+  `rotation_as_of`.
+- `games` rows with ESPN string IDs `game_id`, `home_id` and `away_id`, expected
+  `possessions`, and `home` and `away` arrays of `player_id`, `minutes`, `offense`
+  and `defense`. Positive defensive values indicate points prevented.
+
+Import a complete slate together via Wrangler D1. Forecasts require matching scheduled
+teams, an unstarted regular-season game, ratings dated within seven days and rotations
+prepared within 24 hours. Missing or expired data shows an unavailable preview.
+
+The static page renders its first loading state before JavaScript. The browser reuses a
+recent slate while revalidating and reuses comparisons only for identical inputs.
+Saved forecasts still expire at source freshness limits and before tipoff.
 
 ## Hypothetical rest scenarios
 

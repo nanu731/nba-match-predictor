@@ -7,6 +7,7 @@
   <title>NBA Match Predictor</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="modulepreload" href="/archive.mjs">
   <script type="module" src="/app.mjs"></script>
 </head>
 <body>
@@ -28,7 +29,12 @@
     <section id="today" class="tab-pane" role="tabpanel" aria-labelledby="tab-today">
       <div class="slate-toolbar"><div class="section-heading"><h2>Today’s games</h2><p id="date-label"></p></div><div class="team-filter"><label for="schedule-team">Find a team’s games</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
       <p id="today-freshness" class="today-freshness"></p>
-      <div id="schedule"></div>
+      <fieldset id="forecast-model" class="forecast-model"><legend>Forecast model</legend><div class="model-options">
+        <label><input type="radio" name="forecast-model" value="team" checked><span>Team model</span></label>
+        <label><input type="radio" name="forecast-model" value="darko"><span>DARKO <small>Preview</small></span></label>
+      </div></fieldset>
+      <p id="forecast-model-note" class="feed-status" role="status">Team strength, recent results, rest, and reported injuries when available.</p>
+      <div id="schedule" aria-busy="true"><div class="game-list" aria-hidden="true"><div class="forecast-skeleton"></div><div class="forecast-skeleton"></div></div></div>
       <details class="freshness-details"><summary>Sources</summary><p>Games and news: ESPN. Player reports: Sleeper.</p></details>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
@@ -57,6 +63,7 @@
         <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Scoring margin (spread)</option><option value="total">Total points (over/under)</option></select></div>
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
+      <div id="archive-placeholder" class="forecast-skeleton is-chart" aria-hidden="true" hidden></div>
       <div id="archive-charts"></div>
       <h3 class="archive-games-heading">Game details</h3>
       <div id="archive-games">
@@ -67,12 +74,12 @@
           <button type="button" id="archive-next" class="btn">Next games</button>
         </div>
       </div>
-      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Each forecast is the most recent verified estimate saved before tipoff. ESPN finals include overtime. Errors are the final result minus the estimate. Spread uses home points minus away points. The totals and spreads shown are model estimates.</p></details>
+      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Each forecast comes from the archived team-only model and was saved before tipoff. ESPN finals include overtime. Errors are the final result minus the estimate. Spread uses home points minus away points. The totals and spreads shown are model estimates.</p></details>
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2><h3>Win chance</h3><p id="guide-win-chance">A win chance is the model’s estimate of how likely a team is to win before tipoff. A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. The two teams’ chances add up to 100%. A favorite can still lose, so this is a probability rather than a promise.</p>
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. One linear regression estimates the combined points, and another estimates the gap between the teams. Those two estimates are combined to give each team’s projected points. The displayed score is rounded, is not an exact-score prediction, and may favor a different team from the win chance.</p>
-      <h3>Why this pick?</h3><p id="guide-why-pick">Each pick combines team strength, recent scoring margins, home court and rest. The explanation highlights up to two signals supporting each team, ranked by their actual contribution to that game’s win estimate. A larger input difference is not automatically more important, because each input has its own learned weight. These signals describe the model’s reasoning, while current injury reports and news remain separate context.</p>
+      <h3>Why this pick?</h3><p id="guide-why-pick">Each pick combines team strength, recent scoring margins, home court and rest. The explanation highlights up to two signals supporting each team, ranked by their actual contribution to that game’s win estimate. A larger input difference is not automatically more important, because each input has its own learned weight. The Team model can also adjust the win chance when it has recent medical Out reports.</p>
       <details id="model-guide" class="model-guide">
         <summary>How the model works</summary>
         <h3>Win model: logistic regression</h3>
@@ -93,7 +100,9 @@
         <p><strong>Home points = (total + margin) ÷ 2.</strong><br><strong>Away points = (total − margin) ÷ 2.</strong> A margin contribution moves the two teams’ projected points in opposite directions by half that amount. A total-points contribution is split equally between them.</p>
         <h4>What the models can see</h4>
         <p>Scheduled predictions use completed regular-season games from strictly earlier New York game dates. Future hypothetical comparisons can also use today’s already-known finals. The win model needs at least five earlier games per team across seasons; the score model needs at least five earlier games per team in the current season.</p>
-        <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs. Current injuries, confirmed lineups, replacement players, matchups between playing styles and news do not change these predictions.</p>
+        <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs. On Today, recent medical Out reports can move the Team model’s win chance. The experimental adjustment adds 0.071 to home’s win evidence for each additional away-team Out compared with home. It uses recent Sleeper news timestamps as a freshness check. The projected score and the Archive’s baseline forecasts use game results.</p>
+        <h4>DARKO preview</h4>
+        <p>This separate forecast weighs each projected player’s offensive and defensive DARKO ratings by their expected minutes. If a player is out, the ratings of the players picking up those minutes determine the new team strength. Expected pace, league scoring and home court set the scoring scale. The preview uses its own projected scoring gap for win chance and leaves Elo and recent team form out of the calculation. It needs a current DARKO snapshot and projected minutes for both teams.</p>
         <h4>How the models were trained</h4>
         <p>Training started with 1,230 real regular-season games from 2023–24. For each game, we built inputs from earlier game dates and used the recorded winner and final score as the answers to learn from. The score model used games where both teams already had at least five games that season.</p>
         <p>We compared candidate models on later games in 2024–25. We then tested the selected win model on 2025–26 and later ran a separate historical replay for the score model on that season. The live site uses the selected methods refitted on eligible games across all three seasons.</p>

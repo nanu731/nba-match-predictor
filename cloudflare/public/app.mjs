@@ -10,7 +10,17 @@ const gameDateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York
 const dateLabel=date=>gameDateFormat.format(new Date(`${date}T12:00:00Z`));
 const empty=(title,detail='')=>`<div class="empty-state"><h3>${escape(title)}</h3>${detail?`<p>${escape(detail)}</p>`:''}</div>`;
 let slate=null,context=null,clockSkew=0,comparisonVersion=0,loading=false,contextAt=0,selectedMatchup=null,showReports=false,showNews=false;
+let forecastModel='team', panelMotion, compareRequest;
+const comparisonCache=new Map();
+const slateCacheKey='nba-slate-v2';
 const now=()=>Date.now()+clockSkew;
+const skeleton='<div class="forecast-skeleton is-compact" aria-hidden="true"></div>';
+function glide(element) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  panelMotion?.cancel();
+  panelMotion=element.animate([{opacity:.55,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],
+    {duration:210,easing:'cubic-bezier(.16,1,.3,1)'});
+}
 const teams=()=>context?.teams?.data??[];
 const team=id=>teams().find(row=>row.team_id===id);
 const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
@@ -55,7 +65,8 @@ function activate(panel,focus=false) {
     $(button.dataset.panel).hidden=!selected;
     if(selected&&focus) button.focus();
   }
-  window.scrollTo(0,0);
+  window.scrollTo({top:0,behavior:'instant'});
+  glide($(panel));
   if(panel==='archive') archive.refresh();
 }
 for(const [index,button] of [...document.querySelectorAll('[role="tab"]')].entries()) {
@@ -73,14 +84,14 @@ for(const [index,button] of [...document.querySelectorAll('[role="tab"]')].entri
 function logo(row,side) {
   const id=row[`${side}_id`],metadata=team(id),url=row[`${side}_logo`]??metadata?.logo;
   if(!safeLogo(url)) return '<span class="team-logo" aria-hidden="true"></span>';
-  return `<span class="team-logo"><img src="${escape(url)}" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer"></span>`;
+  return `<span class="team-logo is-loading"><img src="${escape(url)}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>`;
 }
 function score(result,home,away,p) {
   const value=result.score;
   if(!value?.available) return `<p class="score-unavailable">${escape(value?.reason??'Score unavailable.')}</p>`;
   const h=Math.floor(value.home_points+.5),a=Math.floor(value.away_points+.5);
   return `<div class="score-preview"><p class="score-label">Projected score</p><p class="expected-points">${escape(home)} <strong>${h}</strong> · ${escape(away)} <strong>${a}</strong></p>
-    <details class="score-explanation"><summary>Why this score?</summary><p>Recent scoring sets the total; team strength, home court and rest shape the gap.</p><p>Projected margin: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>An estimated average, including overtime, not an exact-score prediction.</p>${h===a?'<p>Rounded averages are level; an NBA game cannot finish tied.</p>':''}</details>
+    <details class="score-explanation"><summary>Why this score?</summary><p>${result.model_id?.startsWith('darko_')?'Projected players, expected pace and home court shape the score.':'Recent scoring sets the total; team strength, home court and rest shape the gap.'}</p><p>Projected margin: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>An estimated average, including overtime, not an exact-score prediction.</p>${h===a?'<p>Rounded averages are level; an NBA game cannot finish tied.</p>':''}</details>
     ${Number.isFinite(p)&&(p-.5)*value.margin<0?'<p class="score-disagreement">The win chance and projected score favor different teams; they are separate estimates.</p>':''}</div>`;
 }
 function estimate(result,row) {
@@ -96,6 +107,7 @@ function estimate(result,row) {
     return signals.length?`<p class="driver-summary"><strong>For ${escape(home?row.home_team:row.away_team)}:</strong> ${signals.map(item=>escape(item.signal)).join(', ')}.</p>`:'';
   }).join('');
   return `${side('home')}${side('away')}${known?`<div class="probability-labels"><span>Home win chance</span><span class="bar-midpoint-label" aria-hidden="true">50%</span><span>Away win chance</span></div><div class="probability-track" aria-hidden="true"><span class="probability-side ${p>.5?'is-favored':''}" style="width:${100*p}%"></span><span class="probability-side ${p<.5?'is-favored':''}" style="width:${100*(1-p)}%"></span></div>${p===.5?'<p class="favorite-label">Even matchup · 50.0% each</p>':''}`:empty('Win chance unavailable',result?.reason)}
+    ${result?.injuries? `<p class="injury-context-note">Injury adjustment · ${result.injuries.home} home / ${result.injuries.away} away recent medical Out reports. Home chance before adjustment ${(100*result.injuries.baseline_probability).toFixed(1)}%.</p>` : ''}
     ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>Why this pick?</summary>${explanation||'<p>An estimate from previous games.</p>'}</details>`:''}`;
 }
 function renderToday() {
@@ -103,20 +115,25 @@ function renderToday() {
   let rows=slate.schedule.data??[];
   $('date-label').textContent=`${dateLabel(slate.date)} · ${rows.length} games`;
   const stale=slate.schedule.stale||now()-Date.parse(slate.schedule.retrieved_at)>1200000;
-  $('today-freshness').textContent=[stale?'Showing saved games; updates unavailable':null,formatTime(slate.schedule.retrieved_at)?`Updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
+  $('today-freshness').textContent=[stale?'Showing saved games; updates unavailable':slate.refreshFailed?'Showing recent games while updates are unavailable':null,formatTime(slate.schedule.retrieved_at)?`Updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
   const filter=$('schedule-team').value;
   if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
   if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'No games are listed for today.':'Choose All teams or another team.');return;}
   rows=[...rows].sort((a,b)=>a.tipoff_utc.localeCompare(b.tipoff_utc));
   const available=[],other=[];
   for(const row of rows) {
-    const result=row.prediction,pregame=Date.parse(row.tipoff_utc)>now()&&row.status==='STATUS_SCHEDULED'&&!stale;
-    const playable=pregame&&(result?.available||result?.score?.available);
+    const injury=row.injury_prediction;
+    const result=forecastModel==='darko'?row.darko_prediction:
+      injury?.injuries?.valid_until>now()?injury:row.prediction;
+    const pregame=Date.parse(row.tipoff_utc)>now()&&row.status==='STATUS_SCHEDULED'&&!stale;
+    const validUntil=forecastModel==='darko'?result?.valid_until:slate.team_valid_until;
+    const fresh=validUntil==null||now()<validUntil;
+    const playable=pregame&&fresh&&(result?.available||result?.score?.available);
     const reports=`<button type="button" class="game-context-button" data-game="${escape(row.game_id)}" aria-label="Player reports for ${escape(row.away_team)} and ${escape(row.home_team)}">Player reports</button>`;
     const label=`${row.away_team} at ${row.home_team}`;
     const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' '))}</span></div>`;
     if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
-    else other.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${heading}<p class="withheld-note">${escape(!pregame?(stale?'Fresh pregame estimates are unavailable.':'Pregame estimates close at tipoff.'):result?.reason??'Prediction unavailable.')}</p>${reports}</article>`);
+    else other.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${heading}<p class="withheld-note">${escape(stale||!fresh?'Fresh pregame estimates are unavailable.':!pregame?'Pregame estimates close at tipoff.':result?.reason??'Prediction unavailable.')}</p>${reports}</article>`);
   }
   const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
   $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming pregame estimates</h3><div class="game-list">${available.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Other games · no pregame estimate</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
@@ -160,7 +177,7 @@ function setupTeams() {
   }
   $('compare-form').querySelector('[type="submit"]').disabled=!choices.length;
 }
-function invalidateComparison() {comparisonVersion++;$('custom-result').innerHTML=empty('Choose a matchup','Select two teams and a date, then compare.');}
+function invalidateComparison() {comparisonVersion++;compareRequest?.abort();$('custom-result').removeAttribute('aria-busy');$('custom-result').innerHTML=empty('Choose a matchup','Select two teams and a date, then compare.');}
 function updateRestControls(rest=null) {
   for(const side of ['home','away']) {
     $(`${side}-rest-team`).textContent=team($(side).value)?.team??`${side==='home'?'Home':'Away'} team`;
@@ -184,49 +201,82 @@ function restComparison(result,row) {
 }
 $('schedule-team').addEventListener('change',renderToday);
 $('availability-team').addEventListener('change',()=>{showReports=false;renderPlayers();});
-async function json(url) {
-  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+$('forecast-model').addEventListener('change',event=>{
+  forecastModel=event.target.value;
+  $('forecast-model-note').textContent=forecastModel==='darko'?
+    'Experimental player-based forecast. Uses projected rotations in place of Elo.':
+    'Team strength, recent results, rest, and reported injuries when available.';
+  if(slate) {renderToday();glide($('schedule'));}
+});
+async function json(url,signal) {
+  const timeout=AbortSignal.timeout(20000);
+  const response=await fetch(url,{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
   const data=await response.json();if(!response.ok) throw new Error(data.error??'Updates are unavailable. Try Refresh.');return data;
 }
 $('compare-form').addEventListener('submit',async event=>{
   event.preventDefault();const version=++comparisonVersion,home=$('home').value,away=$('away').value,date=$('matchup-date').value;
-  $('custom-result').innerHTML='<p class="loading-status" role="status">Calculating matchup…</p>';
+  compareRequest?.abort();compareRequest=new AbortController();
+  const target=$('custom-result');
+  const params=new URLSearchParams({home,away,date});
+  for(const side of ['home','away']) if($(`${side}-rest`).value) params.set(`${side}_rest`,$(`${side}-rest`).value);
+  const key=params.toString(),cached=comparisonCache.get(key);
+  const row={home_id:home,away_id:away,home_team:team(home)?.team??'Home team',away_team:team(away)?.team??'Away team'};
+  const card=result=>`<section class="comparison-scorecard" aria-label="Hypothetical matchup result"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
+  target.setAttribute('aria-busy','true');
+  target.innerHTML=`<p class="loading-status" role="status">${cached?'Checking for an updated comparison…':'Calculating matchup…'}</p>${cached?card(cached):skeleton}`;
   try {
-    const params=new URLSearchParams({home,away,date});
-    for(const side of ['home','away']) if($(`${side}-rest`).value) params.set(`${side}_rest`,$(`${side}-rest`).value);
-    const result=await json(`/api/compare?${params}`);
+    const result=await json(`/api/compare?${key}`,compareRequest.signal);
     if(version!==comparisonVersion) return;
+    comparisonCache.delete(key);
+    if(comparisonCache.size>=20) comparisonCache.delete(comparisonCache.keys().next().value);
+    comparisonCache.set(key,result);
     updateRestControls(result.rest);
-    const row={home_id:home,away_id:away,home_team:team(home)?.team??'Home team',away_team:team(away)?.team??'Away team'};
-    $('custom-result').innerHTML=`<section class="comparison-scorecard" aria-label="Hypothetical matchup result"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
-  } catch(error) {if(version===comparisonVersion) $('custom-result').innerHTML=empty('Comparison unavailable',error.message);}
+    target.innerHTML=card(result);
+    if(!$('compare').hidden) glide(target);
+  } catch(error) {
+    if(version===comparisonVersion) target.innerHTML=cached?
+      `<p class="feed-status" role="status">Showing your last comparison. Updates are unavailable.</p>${card(cached)}`:empty('Comparison unavailable',error.message);
+  } finally {
+    if(version===comparisonVersion) target.removeAttribute('aria-busy');
+  }
 });
 async function load({full=false}={}) {
-  if(loading) return;loading=true;$('refresh').disabled=true;$('page-status').textContent='Loading games and player reports…';
+  if(loading) return;loading=true;$('refresh').disabled=true;$('page-status').textContent=slate?'Checking for updates…':'Loading games and player reports…';
   const problems=[];
   const fetchContext=full||!context||Date.now()-contextAt>900000;
   const results=await Promise.allSettled([json('/api/today'),fetchContext?json('/api/context'):Promise.resolve(context)]);
   if(results[0].status==='fulfilled') {
-    if(slate&&slate.inputs_updated_at!==results[0].value.inputs_updated_at) invalidateComparison();
+    if(slate&&slate.inputs_updated_at!==results[0].value.inputs_updated_at) {comparisonCache.clear();invalidateComparison();}
     slate=results[0].value;clockSkew=Date.parse(slate.server_time)-Date.now();
+    try {sessionStorage.setItem(slateCacheKey,JSON.stringify({slate,clockSkew,saved:Date.now()}));} catch {}
     const input=$('matchup-date'),end=new Date(Date.parse(`${slate.date}T12:00:00Z`)+7*86400000).toISOString().slice(0,10);
     if(input.min!==slate.date) {input.min=slate.date;input.max=end;input.value=slate.date;clearRestAssumptions();invalidateComparison();}
     $('date-help').textContent=`Allowed: ${formatDate(`${slate.date}T12:00:00Z`)} – ${formatDate(`${end}T12:00:00Z`)}`;
-  } else {problems.push('Games could not be refreshed.');if(slate) slate.schedule.stale=true;}
+  } else {problems.push('Games could not be refreshed.');if(slate) slate.refreshFailed=true;}
   if(results[1].status==='fulfilled') {context=results[1].value;if(fetchContext) contextAt=Date.now();} else {
     problems.push('Player reports and news could not be refreshed.');
     if(context) for(const key of ['teams','availability','news']) context[key].stale=true;
   }
-  setupTeams();updateRestControls();renderToday();renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
+  setupTeams();updateRestControls();renderToday();$('schedule').removeAttribute('aria-busy');renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
   $('refresh').disabled=false;loading=false;
 }
 $('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();});
-document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement) event.target.hidden=true;},true);
+document.addEventListener('load',event=>{if(event.target.matches?.('.team-logo img')) event.target.parentElement.classList.remove('is-loading');},true);
+document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo img')) {event.target.hidden=true;event.target.parentElement.classList.remove('is-loading');}},true);
 setInterval(()=>{
   if(document.hidden||!slate) return;
   const visible=new Set([...$('schedule').querySelectorAll('[data-game-card]')].map(row=>row.dataset.gameCard));
-  if(slate.schedule.data.some(row=>visible.has(row.game_id)&&Date.parse(row.tipoff_utc)<=now())) renderToday();
+  if(slate.schedule.data.some(row=>visible.has(row.game_id)&&Math.min(
+    Date.parse(row.tipoff_utc), Date.parse(slate.schedule.retrieved_at)+1200000,
+    (forecastModel==='darko'?row.darko_prediction?.valid_until:slate.team_valid_until)??Infinity)<=now())) renderToday();
 },60000);
 setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
+try {
+  const cached=JSON.parse(sessionStorage.getItem(slateCacheKey));
+  const age=Date.now()-cached?.saved;
+  if(age>=0&&age<300000&&Array.isArray(cached.slate?.schedule?.data)) {
+    slate=cached.slate;clockSkew=cached.clockSkew;setupTeams();renderToday();$('schedule').removeAttribute('aria-busy');
+  }
+} catch {}
 load({full:true});

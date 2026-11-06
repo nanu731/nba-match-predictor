@@ -180,12 +180,14 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
   }
 
   async function refresh() {
+    const placeholder = $('archive-placeholder');
     const version = ++request;
     const selected = range.value;
     const query = selected && selected !== SEASON && selected !== latestMonth ? `?month=${encodeURIComponent(selected)}` : '';
     if (!data || selected !== data.month) {
       status.textContent = 'Loading the archive…';
       charts.hidden = gameSection.hidden = true;
+      placeholder.hidden = false;
     }
     try {
       const snapshot = await json(`/api/archive${query}`);
@@ -213,6 +215,8 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
         range.value = data.month;
         charts.hidden = gameSection.hidden = false;
       }
+    } finally {
+      if (version === request) placeholder.hidden = true;
     }
   }
 

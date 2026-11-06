@@ -2,7 +2,8 @@ import bundle from '../model.json' with {type:'json'};
 import {nyDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
 import {archiveMonth,readArchive} from './archive.mjs';
-import {readState,inferGame,refreshJob,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
+import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
+import {readState,inferGame,blockReason,refreshJob,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
 const JOBS={'*/15 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -28,10 +29,15 @@ export default {
         return response({status:state.ready?'ready':'waiting-for-data',date:today});
       }
       if(url.pathname==='/api/today') {
-        const [schedule,state]=await Promise.all([readCache(env.DB,`schedule:${today}`),readState(env.DB,bundle,today,now)]);
+        const [schedule,state,availability,darko]=await Promise.all([readCache(env.DB,`schedule:${today}`),readState(env.DB,bundle,today,now),readCache(env.DB,'availability'),readCache(env.DB,`darko:${today}`)]);
         const ready=isFresh(schedule,1200,now)&&state.ready;
-        const games=(schedule?.data??[]).map(game=>({...game,prediction:inferGame(bundle,state.cached?.data,game,{now,ready,reason:state.reason})}));
-        return response({date:today,inputs_updated_at:state.cached?.retrieved_at??null,server_time:new Date(now).toISOString(),schedule:{...publicFeed(schedule,1200,now),data:games},predictions_ready:ready});
+        const validUntil=ready?Math.min(...[state.cached.retrieved_at,...Object.values(state.cached.data.source_times)].map(Date.parse))+1200000:null;
+        const games=(schedule?.data??[]).map(game=>{
+          const prediction=inferGame(bundle,state.cached?.data,game,{now,ready,reason:state.reason});
+          const lineup=isFresh(schedule,1200,now)&&!blockReason(game,now)?darkoPrediction(bundle,game,darko,now):null;
+          return {...game,prediction,injury_prediction:withReportedInjuries(prediction,game,availability,now),darko_prediction:lineup};
+        });
+        return response({date:today,inputs_updated_at:state.cached?.retrieved_at??null,team_valid_until:validUntil,server_time:new Date(now).toISOString(),schedule:{...publicFeed(schedule,1200,now),data:games},predictions_ready:ready});
       }
       if(url.pathname==='/api/context') {
         const [teams,availability,news]=await Promise.all(['teams','availability','news'].map(key=>readCache(env.DB,key)));
