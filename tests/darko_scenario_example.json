@@ -1,0 +1,151 @@
+{
+  "input_kind": "Illustrative inputs with invented ratings, minutes and matchup",
+  "cutoff": "2026-11-06T22:00:00Z",
+  "tipoff": "2026-11-07T00:00:00Z",
+  "possessions": 100,
+  "baseline": {
+    "home_win": 0.55,
+    "home_points": 114,
+    "away_points": 112,
+    "observed_at": "2026-11-06T21:55:00Z"
+  },
+  "home": {
+    "reference": [
+      {
+        "player_id": "H1",
+        "position": "G",
+        "minutes": 32
+      },
+      {
+        "player_id": "H2",
+        "position": "G",
+        "minutes": 32
+      },
+      {
+        "player_id": "H3",
+        "position": "G",
+        "minutes": 16
+      },
+      {
+        "player_id": "H4",
+        "position": "G",
+        "minutes": 16
+      },
+      {
+        "player_id": "H5",
+        "position": "F",
+        "minutes": 32
+      },
+      {
+        "player_id": "H6",
+        "position": "F",
+        "minutes": 24
+      },
+      {
+        "player_id": "H7",
+        "position": "F",
+        "minutes": 24
+      },
+      {
+        "player_id": "H8",
+        "position": "C",
+        "minutes": 32
+      },
+      {
+        "player_id": "H9",
+        "position": "C",
+        "minutes": 32
+      }
+    ],
+    "availability": {
+      "source": "Illustrative fixture",
+      "as_of": "2026-11-06T21:00:00Z",
+      "observed_at": "2026-11-06T21:30:00Z",
+      "team_listed": true,
+      "players": [
+        {
+          "player_id": "H5",
+          "status": "out"
+        }
+      ]
+    },
+    "ratings": {
+      "source": "Illustrative fixture",
+      "as_of": "2026-11-06T17:00:00Z",
+      "observed_at": "2026-11-06T18:00:00Z",
+      "players": [
+        {
+          "player_id": "H5",
+          "offense": 4,
+          "defense": 1
+        },
+        {
+          "player_id": "H6",
+          "offense": -1,
+          "defense": 0
+        },
+        {
+          "player_id": "H7",
+          "offense": 1,
+          "defense": -1
+        }
+      ]
+    }
+  },
+  "away": {
+    "reference": [
+      {
+        "player_id": "A1",
+        "position": "G",
+        "minutes": 32
+      },
+      {
+        "player_id": "A2",
+        "position": "G",
+        "minutes": 32
+      },
+      {
+        "player_id": "A3",
+        "position": "G",
+        "minutes": 16
+      },
+      {
+        "player_id": "A4",
+        "position": "G",
+        "minutes": 16
+      },
+      {
+        "player_id": "A5",
+        "position": "F",
+        "minutes": 32
+      },
+      {
+        "player_id": "A6",
+        "position": "F",
+        "minutes": 24
+      },
+      {
+        "player_id": "A7",
+        "position": "F",
+        "minutes": 24
+      },
+      {
+        "player_id": "A8",
+        "position": "C",
+        "minutes": 32
+      },
+      {
+        "player_id": "A9",
+        "position": "C",
+        "minutes": 32
+      }
+    ],
+    "availability": {
+      "source": "Illustrative fixture",
+      "as_of": "2026-11-06T21:00:00Z",
+      "observed_at": "2026-11-06T21:30:00Z",
+      "team_listed": true,
+      "players": []
+    }
+  }
+}
