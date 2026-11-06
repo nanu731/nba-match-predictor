@@ -1,6 +1,7 @@
 import {advanceDate,predictMatchup} from './model.mjs';
 import {nyDate,validDate,fetchSchedule,fetchTeams,fetchNews,fetchAvailability,fetchStandings,fetchResults} from './feeds.mjs';
 import {readCache,writeCache,failCache,refreshCache,isFresh,saveResults,allResults,recordForecasts} from './store.mjs';
+import {saveOutsideModelFinals} from './archive.mjs';
 
 export const seasonFor=date=>Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0);
 export const addDays=(date,n)=>new Date(Date.parse(`${date}T12:00:00Z`)+n*86400000).toISOString().slice(0,10);
@@ -64,10 +65,13 @@ export async function rebuildStates(db,bundle,today,fetcher=fetch,now=Date.now()
   for (const month of months) {
     const fresh=month>=(months.at(-2)??current)?840:86400;
     const cached=await refreshCache(db,`results:${month}`,fresh,async previous=>{
-      const games=await fetchResults(month,{fetcher});
+      const finals=await fetchResults(month,{fetcher,includeOutsideModel:true});
+      const games=finals.filter(game=>game.season_type===2&&!game.cup_final);
       if (previous?.some(old=>!games.some(game=>game.game_id===old.game_id))) throw new Error('Completed results disappeared; saved results retained.');
       const old=new Map((previous??[]).map(game=>[game.game_id,JSON.stringify(game)]));
       await saveResults(db,games.filter(game=>game.game_date>bundle.historyThrough&&game.game_date<=today&&old.get(game.game_id)!==JSON.stringify(game)));
+      try { await saveOutsideModelFinals(db,month,finals.filter(game=>game.season_type!==2||game.cup_final),today,now); }
+      catch (error) { console.error('Could not save out-of-model Archive finals:',error.message); }
       return games;
     },{now});
     if (!isFresh(cached,fresh+300,now)) problem='Recent results could not be refreshed.';

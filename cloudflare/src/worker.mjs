@@ -1,6 +1,7 @@
 import bundle from '../model.json' with {type:'json'};
 import {nyDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
+import {archiveMonth,readArchive} from './archive.mjs';
 import {readState,inferGame,refreshJob,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
 const JOBS={'*/15 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
@@ -35,6 +36,11 @@ export default {
       if(url.pathname==='/api/context') {
         const [teams,availability,news]=await Promise.all(['teams','availability','news'].map(key=>readCache(env.DB,key)));
         return response({teams:publicFeed(teams,90000,now),availability:publicFeed(availability,90000,now),news:publicFeed(news,1200,now)});
+      }
+      if(url.pathname==='/api/archive') {
+        const month=archiveMonth(url.searchParams.get('month'),today);
+        if(!month) return response({error:'Choose an archive month from November 2026 onward.'},400);
+        return response(await readArchive(env.DB,month,today));
       }
       if(url.pathname==='/api/compare') {
         const home=url.searchParams.get('home'),away=url.searchParams.get('away'),date=url.searchParams.get('date');

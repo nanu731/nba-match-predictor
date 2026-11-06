@@ -1,3 +1,5 @@
+import {setupArchive} from './archive.mjs';
+
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const safeLogo=url=>typeof url==='string'&&/^https:\/\/a\.espncdn\.com\/(i\/teamlogos\/nba\/|guid\/)[A-Za-z0-9/_-]+\.png$/.test(url);
@@ -11,6 +13,7 @@ const now=()=>Date.now()+clockSkew;
 const teams=()=>context?.teams?.data??[];
 const team=id=>teams().find(row=>row.team_id===id);
 const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
+const archive=setupArchive({json,team,escape,empty,dateLabel});
 
 let guideLoaded=false,guideLoading=false;
 $('model-guide').addEventListener('toggle',async()=>{
@@ -52,6 +55,7 @@ function activate(panel,focus=false) {
     if(selected&&focus) button.focus();
   }
   window.scrollTo(0,0);
+  if(panel==='archive') archive.refresh();
 }
 for(const [index,button] of [...document.querySelectorAll('[role="tab"]')].entries()) {
   button.addEventListener('click',()=>activate(button.dataset.panel));
@@ -215,13 +219,13 @@ async function load({full=false}={}) {
   setupTeams();updateRestControls();renderToday();renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
   $('refresh').disabled=false;loading=false;
 }
-$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});});
+$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();});
 document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement) event.target.hidden=true;},true);
 setInterval(()=>{
   if(document.hidden||!slate) return;
   const visible=new Set([...$('schedule').querySelectorAll('[data-game-card]')].map(row=>row.dataset.gameCard));
   if(slate.schedule.data.some(row=>visible.has(row.game_id)&&Date.parse(row.tipoff_utc)<=now())) renderToday();
 },60000);
-setInterval(()=>{if(!document.hidden) load();},300000);
+setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
 load({full:true});

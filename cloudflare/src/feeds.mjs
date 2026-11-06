@@ -177,13 +177,14 @@ export async function fetchSchedule(date, {fetcher = fetch} = {}) {
   if (!validDate(date)) throw new Error('Supply one valid schedule date');
   return parseSchedule(await requestJson(`${ESPN}scoreboard?dates=${date.replaceAll('-', '')}&limit=1000`, fetcher)).filter(row => row.game_date === date);
 }
-export async function fetchResults(month, {fetcher = fetch} = {}) {
+export async function fetchResults(month, {fetcher = fetch, includeOutsideModel = false} = {}) {
   if (typeof month !== 'string' || !/^\d{6}$/u.test(month) || !validDate(`${month.slice(0, 4)}-${month.slice(4)}-01`)) throw new Error('Supply one valid results month');
   const payload = await requestJson(`${ESPN}scoreboard?dates=${month}&limit=1000`, fetcher);
   if (Array.isArray(payload?.events) && payload.events.length >= 1000) throw new Error('Results may be truncated');
-  const rows = parseSchedule(payload).filter(row => row.completed && row.status === 'STATUS_FINAL' && row.season_type === 2 && !row.cup_final);
+  const finals = parseSchedule(payload).filter(row => row.completed && row.status === 'STATUS_FINAL');
+  const rows = finals.filter(row => row.season_type === 2 && !row.cup_final);
   if (rows.some(row => row.home_score <= 0 || row.away_score <= 0)) throw new Error('Completed results have invalid scores');
-  return rows;
+  return includeOutsideModel ? finals.filter(row => row.home_score > 0 && row.away_score > 0) : rows;
 }
 export async function fetchTeams({fetcher = fetch} = {}) {
   return parseTeams(await requestJson(`${ESPN}teams?limit=100`, fetcher));

@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {readCache, writeCache, failCache, refreshCache, isFresh, saveResults, allResults, recordForecasts} from '../src/store.mjs';
 import {initialState} from '../src/model.mjs';
+import {archiveMonth,readArchive,saveOutsideModelFinals} from '../src/archive.mjs';
 import {nyDate, parseSchedule} from '../src/feeds.mjs';
 import {addDays, seasonFor, rebuildStates, refreshJob} from '../src/service.mjs';
 
@@ -249,4 +250,70 @@ test('prior schedule reconciliation cannot overwrite a final or resolve a mismat
   assert.equal(priorCalls,2); assert.deepEqual(rows(raw,'observed_games').find(row=>row.game_id===final.game_id),originalFinal);
   stillPending=rows(raw,'observed_games').find(row=>row.game_id===pending.game_id);
   assert.equal(stillPending.status,'STATUS_SCHEDULED'); assert.equal(stillPending.result,null,'stale cancellation must not resolve an enrollment');
+});
+
+test('Archive joins ESPN finals to the latest eligible forecasts and includes games without a forecast', async t => {
+  const {db,raw} = memory(t);
+  const final = (id,date='2026-11-06') => parseSchedule({events:[finalEvent(id,date)]})[0];
+  const matchup = final('archive-match');
+  const scheduled = {...matchup,completed:false,status:'STATUS_SCHEDULED'};
+  const canceled = {...final('archive-canceled'),completed:false,status:'STATUS_CANCELED'};
+  const noForecast = final('archive-missed');
+  const corrected = {...matchup,home_score:101,away_score:107};
+  const outside = {...final('archive-cup'),cup_final:true};
+  const rescheduled = {...scheduled,game_id:'archive-moved'};
+  const past = final('archive-before','2026-11-05');
+  await writeCache(db,'schedule:2026-11-06',[scheduled,canceled,rescheduled]);
+  await saveResults(db,[past,corrected,noForecast,final(rescheduled.game_id,'2026-12-02')]);
+  await saveOutsideModelFinals(db,'202611',[outside],'2026-11-07',Date.parse('2026-11-07T15:00:00Z'));
+  const insert = raw.prepare('INSERT INTO forecasts VALUES(?,?,?,?,?,?,?,?,?,?)');
+  const add = (id, target, horizon, issued, value, {verified=true,home='1'}={}) => {
+    insert.run(id,matchup.game_id,target,horizon,issued,matchup.tipoff_utc,home,'2',JSON.stringify(value),JSON.stringify({coverage_verified:verified}));
+  };
+  add('model','win','early','2026-11-06T15:00:00Z',{probability:.7});
+  add('model','win','final120','2026-11-06T19:00:00Z',{probability:.6});
+  add('late','win','final120','2026-11-06T20:00:00Z',{probability:.9});
+  add('unverified','win','final120','2026-11-06T19:30:00Z',{probability:.9},{verified:false});
+  add('mismatched','win','final120','2026-11-06T19:45:00Z',{probability:.9},{home:'3'});
+  add('model','score','early','2026-11-06T15:00:00Z',estimate().score);
+  const before = rows(raw,'forecasts');
+  const archive = await readArchive(db,'2026-11','2026-11-07');
+  assert.deepEqual(archive.games.map(game=>game.game_id),['archive-canceled','archive-cup','archive-match','archive-missed']);
+  const paired = archive.games.find(game=>game.game_id===matchup.game_id);
+  assert.deepEqual(paired.final,{home:101,away:107});
+  assert.deepEqual(paired.win,{probability:.6,issued:'2026-11-06T19:00:00Z'});
+  assert.deepEqual(paired.score,{home:112.25,away:109.75,total:222,margin:2.5,issued:'2026-11-06T15:00:00Z'});
+  assert.equal(archive.games.find(game=>game.game_id===canceled.game_id).final,null);
+  assert.ok(archive.games.find(game=>game.game_id===outside.game_id).final);
+  assert.equal(archive.games.find(game=>game.game_id===noForecast.game_id).win,null);
+  assert.deepEqual(rows(raw,'forecasts'),before);
+  assert.deepEqual((await readArchive(db,'2026-11','2026-11-05')).games,[]);
+});
+
+test('Archive month selection uses Eastern today and rejects prelaunch, future and invalid months', () => {
+  assert.equal(archiveMonth(null,'2026-11-05'),'2026-11');
+  assert.equal(archiveMonth(null,'2027-01-01'),'2027-01');
+  assert.equal(archiveMonth('2026-11','2027-01-01'),'2026-11');
+  for (const month of ['2026-10','2027-02','2026-13','2026-11-01','2026-1','']) {
+    assert.equal(archiveMonth(month,'2027-01-01'),null);
+  }
+});
+
+test('ESPN refresh archives out-of-model finals without using them to update ratings', async t => {
+  const {db} = memory(t);
+  const today = '2026-11-07', now = Date.parse('2026-11-07T15:00:00Z');
+  const model = integrationBundle(today);
+  const regular = finalEvent('regular-result','2026-11-06');
+  const cup = finalEvent('cup-result','2026-11-06','3','4');
+  cup.competitions[0].notes = [{headline:'NBA Cup Championship'}];
+  const events = [regular,cup];
+  const records = standingsPayload(parseSchedule({events:[regular]}),seasonFor(today));
+  const fetcher = async url => jsonResponse(new URL(url).pathname.endsWith('/standings') ? records : {events});
+  await rebuildStates(db,model,today,fetcher,now);
+  assert.equal((await readCache(db,'states')).error,null);
+  assert.deepEqual((await allResults(db)).map(game=>game.game_id),['regular-result']);
+  const {games} = await readArchive(db,'2026-11',today);
+  assert.deepEqual(games.map(game=>[game.game_id,game.final.home,game.final.away]),[
+    ['cup-result',112,110],['regular-result',112,110]
+  ]);
 });
