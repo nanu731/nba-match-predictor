@@ -111,8 +111,18 @@ function estimate(result,row) {
     ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>Why this pick?</summary>${explanation||'<p>An estimate from previous games.</p>'}</details>`:''}`;
 }
 function renderToday() {
+  const darko=forecastModel==='darko';
+  const slateRows=slate?.schedule.data??[];
+  const pregameRow=row=>Date.parse(row.tipoff_utc)>now()&&row.status==='STATUS_SCHEDULED';
+  const darkoMissing=darko&&slateRows.some(pregameRow)&&!slateRows.some(row=>
+    pregameRow(row)&&row.darko_prediction?.available&&row.darko_prediction.valid_until>now());
+  $('forecast-model-note').textContent=darkoMissing?
+    'DARKO forecasts are unavailable for today’s games. The Team model uses the latest available injury reports.':
+    darko?'Experimental player-based forecast. Uses projected rotations in place of Elo.':
+    'Team strength, recent results, rest, and reported injuries when available.';
+  $('use-team-forecast').hidden=!darkoMissing;
   if(!slate) {$('schedule').innerHTML=empty('Games unavailable','Try Refresh.');return;}
-  let rows=slate.schedule.data??[];
+  let rows=slateRows;
   $('date-label').textContent=`${dateLabel(slate.date)} · ${rows.length} games`;
   const stale=slate.schedule.stale||now()-Date.parse(slate.schedule.retrieved_at)>1200000;
   $('today-freshness').textContent=[stale?'Showing saved games; updates unavailable':slate.refreshFailed?'Showing recent games while updates are unavailable':null,formatTime(slate.schedule.retrieved_at)?`Updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
@@ -125,7 +135,7 @@ function renderToday() {
     const injury=row.injury_prediction;
     const result=forecastModel==='darko'?row.darko_prediction:
       injury?.injuries?.valid_until>now()?injury:row.prediction;
-    const pregame=Date.parse(row.tipoff_utc)>now()&&row.status==='STATUS_SCHEDULED'&&!stale;
+    const pregame=pregameRow(row)&&!stale;
     const validUntil=forecastModel==='darko'?result?.valid_until:slate.team_valid_until;
     const fresh=validUntil==null||now()<validUntil;
     const playable=pregame&&fresh&&(result?.available||result?.score?.available);
@@ -133,7 +143,11 @@ function renderToday() {
     const label=`${row.away_team} at ${row.home_team}`;
     const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' '))}</span></div>`;
     if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
-    else other.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${heading}<p class="withheld-note">${escape(stale||!fresh?'Fresh pregame estimates are unavailable.':!pregame?'Pregame estimates close at tipoff.':result?.reason??'Prediction unavailable.')}</p>${reports}</article>`);
+    else {
+      const reason=darkoMissing&&pregame?'':stale||!fresh?'Fresh pregame estimates are unavailable.':
+        !pregame?'Pregame estimates close at tipoff.':result?.reason??'Prediction unavailable.';
+      other.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${heading}${reason?`<p class="withheld-note">${escape(reason)}</p>`:''}${reports}</article>`);
+    }
   }
   const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
   $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming pregame estimates</h3><div class="game-list">${available.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Other games · no pregame estimate</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
@@ -203,10 +217,11 @@ $('schedule-team').addEventListener('change',renderToday);
 $('availability-team').addEventListener('change',()=>{showReports=false;renderPlayers();});
 $('forecast-model').addEventListener('change',event=>{
   forecastModel=event.target.value;
-  $('forecast-model-note').textContent=forecastModel==='darko'?
-    'Experimental player-based forecast. Uses projected rotations in place of Elo.':
-    'Team strength, recent results, rest, and reported injuries when available.';
   if(slate) {renderToday();glide($('schedule'));}
+});
+$('use-team-forecast').addEventListener('click',()=>{
+  $('team-model-option').click();
+  $('team-model-option').focus();
 });
 async function json(url,signal) {
   const timeout=AbortSignal.timeout(20000);
