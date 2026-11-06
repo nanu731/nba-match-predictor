@@ -36,3 +36,12 @@ report snapshots and player boxes. The previous studies and live model stay inta
 
 The trial script writes local results for review. Candidate forecasts are research
 outputs with separate provenance and never enter the public Archive.
+
+## Roster integrity correction
+
+An audit of the first run exposed a 2025-02-20 fixture with two traded players
+present in both teams' prior-five rotations. The corrected trial withholds a
+rotation when a positive-minute player's latest earlier box identifies them
+with another team. This source-only rule applies to all windows and every
+candidate. The original comparison was exploratory and this correction is
+not a fresh test. Earlier box membership remains a proxy for a dated roster.
