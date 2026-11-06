@@ -52,14 +52,21 @@
       <h2>Game archive</h2>
       <p>Saved pregame picks and projected scores, compared with ESPN finals. Coverage starts November 6, 2026.</p>
       <div class="archive-controls">
-        <div><label for="archive-month">Month</label><select id="archive-month" disabled></select></div>
-        <div><label for="archive-search">Find a game in this month</label><input id="archive-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
+        <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
+        <div><label for="archive-search">Find a game</label><input id="archive-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
         <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Scoring margin (spread)</option><option value="total">Total points (over/under)</option></select></div>
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
       <div id="archive-charts"></div>
       <h3 class="archive-games-heading">Game details</h3>
-      <div id="archive-games"></div>
+      <div id="archive-games">
+        <div id="archive-game-list"></div>
+        <div class="archive-pages" id="archive-pages" hidden>
+          <button type="button" id="archive-prev" class="btn">Previous games</button>
+          <span id="archive-page-count" class="feed-status" role="status"></span>
+          <button type="button" id="archive-next" class="btn">Next games</button>
+        </div>
+      </div>
       <details class="comparison-assumptions"><summary>How games are compared</summary><p>Each forecast is the most recent verified estimate saved before tipoff. ESPN finals include overtime. Errors are the final result minus the estimate. Spread uses home points minus away points. The totals and spreads shown are model estimates.</p></details>
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>

@@ -6,7 +6,8 @@ const safeLogo=url=>typeof url==='string'&&/^https:\/\/a\.espncdn\.com\/(i\/team
 const safeNews=url=>typeof url==='string'&&/^https:\/\/([A-Za-z0-9-]+\.)*espn\.com\//.test(url)&&!/[\s\\]/.test(url);
 const formatTime=value=>Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(value)):'';
 const formatDate=value=>Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'2-digit',year:'numeric'}).format(new Date(value)):'';
-const dateLabel=date=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'2-digit'}).format(new Date(`${date}T12:00:00Z`));
+const gameDateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'2-digit'});
+const dateLabel=date=>gameDateFormat.format(new Date(`${date}T12:00:00Z`));
 const empty=(title,detail='')=>`<div class="empty-state"><h3>${escape(title)}</h3>${detail?`<p>${escape(detail)}</p>`:''}</div>`;
 let slate=null,context=null,clockSkew=0,comparisonVersion=0,loading=false,contextAt=0,selectedMatchup=null,showReports=false,showNews=false;
 const now=()=>Date.now()+clockSkew;

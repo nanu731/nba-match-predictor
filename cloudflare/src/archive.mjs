@@ -2,6 +2,8 @@ import {nyDate,validDate} from './feeds.mjs';
 import {readCache,writeCache} from './store.mjs';
 
 export const ARCHIVE_START = '2026-11-06';
+// Final regular-season date in the NBA's 2026–27 schedule release.
+const REGULAR_SEASON_END = '2027-04-11';
 const firstMonth = ARCHIVE_START.slice(0,7);
 const outsideKey = month => `archive-finals:${month.replace('-','')}`;
 
@@ -43,7 +45,7 @@ function compactGame(game) {
 export async function readArchive(db,month,today) {
   const from = month === firstMonth ? ARCHIVE_START : `${month}-01`;
   const through = today.slice(0,7) === month ? today : `${month}-31`;
-  const output = {start:ARCHIVE_START, today, month, games:[]};
+  const output = {start:ARCHIVE_START, regular_season_end:REGULAR_SEASON_END, today, month, games:[]};
   if (today < from) return output;
 
   const {results:snapshots} = await db.prepare(`

@@ -351,3 +351,5 @@ polyline.archive-actual { stroke-dasharray: 4 3; }
   .archive-figure { padding-inline: .8rem; }
   .archive-game-body dl { grid-template-columns: 1fr; gap: .5rem; }
 }
+.archive-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin: .75rem 0; }
+.archive-pages[hidden] { display: none; }
