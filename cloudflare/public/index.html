@@ -94,6 +94,9 @@
         <h4>What the models can see</h4>
         <p>Scheduled predictions use completed regular-season games from strictly earlier New York game dates. Future hypothetical comparisons can also use today’s already-known finals. The win model needs at least five earlier games per team across seasons; the score model needs at least five earlier games per team in the current season.</p>
         <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs. Current injuries, confirmed lineups, replacement players, matchups between playing styles and news do not change these predictions.</p>
+        <h4>How the models were trained</h4>
+        <p>Training started with 1,230 real regular-season games from 2023–24. For each game, we built inputs from earlier game dates and used the recorded winner and final score as the answers to learn from. The score model used games where both teams already had at least five games that season.</p>
+        <p>We compared candidate models on later games in 2024–25. We then tested the selected win model on 2025–26 and later ran a separate historical replay for the score model on that season. The live site uses the selected methods refitted on eligible games across all three seasons.</p>
       </details>
       <h3>Player reports</h3><p>Injuries and news are separate context for these team-based predictions. Reports do not confirm a starting lineup; missing information means unknown.</p>
       <p>Games and news come from ESPN. Injury reports come from Sleeper and refresh daily.</p>
