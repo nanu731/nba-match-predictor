@@ -49,10 +49,17 @@ Original local databases and experimental replacement-minute scenarios remain lo
 - **Team model** applies an experimental win adjustment from recent Sleeper medical Out reports. A player needs a recognized team, a distinct Sleeper identity, medical details and a news timestamp within 24 hours. Ambiguous, uncertain, nonmedical and stale entries are excluded. The news timestamp approximates freshness and does not establish game-specific report publication. The coefficient comes from the earlier medical-count screen. Sleeper is a different source from that screen and the display is an exploratory overlay. Team projected scores and archived team-only estimates keep their original definitions.
 - **DARKO Preview** computes expected scores from the current projected rotation, expected possessions, a league-wide baseline of 112.09 points per 100 estimated possessions from 2,459 regular-season games in 2023–25, and the existing home-court margin term. It uses no Elo, team form or team-specific scoring averages. Both teams need 240 projected minutes and offensive and defensive DPM for each expected participant. The generic score-to-win mapping comes from the prior local scenario study. These forecasts have no prospective validation.
 
-To provision DARKO, use a snapshot that you are permitted to use for this site. The
-Worker does not fetch DARKO or serve the source ratings. Keep snapshots and generated SQL
-out of Git. The importer at `scripts/import-darko.mjs` reads one or more JSON files and
-emits an upsert for the existing `cache` table. A file can be a `worker_snapshot` returned
+The current-slate preparer at `../scripts/prepare_darko_slate.R` takes the official
+[DARKO leaderboard](https://www.darko.app/) CSV and the date displayed after
+“Ratings through”. It verifies the current schedule and ESPN matchup reports,
+excludes reported Out players, and allocates 240 minutes in proportion to DARKO’s
+workload estimates across the ten highest-minute available players, up to 42 minutes
+per player. Uncertain players are assumed to play. The average of the two
+minutes-weighted pace estimates sets expected possessions.
+
+Keep the raw CSV, normalized snapshots and generated SQL out of Git. The importer at
+`scripts/import-darko.mjs` verifies complete rotations and emits a D1 upsert with
+aggregate team strengths only. A file can be a `worker_snapshot` returned
 by the R scenario runner (provide string `game_id`, both `team_id`s and full rating
 snapshots) or a normalized snapshot with:
 
@@ -64,7 +71,8 @@ snapshots) or a normalized snapshot with:
 
 Import a complete slate together via Wrangler D1. Forecasts require matching scheduled
 teams, an unstarted regular-season game, ratings dated within seven days and rotations
-prepared within 24 hours. Missing or expired data shows an unavailable preview.
+prepared within 24 hours. The official CSV download is a manual refresh input.
+Missing or expired data shows an unavailable preview.
 
 The static page renders its first loading state before JavaScript. The browser reuses a
 recent slate while revalidating and reuses comparisons only for identical inputs.

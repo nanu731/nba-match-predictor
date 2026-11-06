@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import bundle from '../model.json' with {type:'json'};
-import {withReportedInjuries,darkoPrediction,validDarkoSnapshot} from '../src/lineup.mjs';
+import {withReportedInjuries,darkoPrediction,darkoTeamRatings,validDarkoSnapshot} from '../src/lineup.mjs';
 
 const now = Date.parse('2026-11-06T21:00:00Z'), stamp = new Date(now).toISOString();
 const game = {game_date:'2026-11-06',game_id:'10',home_id:'1',away_id:'2',neutral_site:true};
@@ -32,6 +32,12 @@ test('DARKO uses replacement minutes for score and winner with no dependence on 
   assert.equal(validDarkoSnapshot(data,now),true);
   const full = darkoPrediction(bundle,game,cache(data),now);
   close(full.score.margin,8);
+  const aggregate = structuredClone(data);
+  const matchup = aggregate.games[0];
+  matchup.ratings = darkoTeamRatings(matchup);
+  delete matchup.home;
+  delete matchup.away;
+  assert.deepEqual(darkoPrediction(bundle,game,cache(aggregate),now),full);
   home[0].minutes = 0; home[5].minutes = 48; home[5].offense = -2; home[5].defense = -1;
   const unavailable = darkoPrediction(bundle,game,cache(data),now);
   close(unavailable.score.margin,-3);

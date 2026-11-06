@@ -63,6 +63,12 @@ function timelyDarkoSnapshot(snapshot, now) {
     ratings <= now && now - ratings <= 7 * 24 * hours && rotation <= now && now - rotation <= 24 * hours;
 }
 
+export function darkoTeamRatings(game) {
+  return Object.fromEntries(['home', 'away'].map(side => [side,
+    Object.fromEntries(['offense', 'defense'].map(key => [key, game[side].reduce((sum, player) =>
+      sum + (player.minutes > 0 ? player.minutes / 48 * player[key] : 0), 0)]))]));
+}
+
 export function validDarkoSnapshot(snapshot, now) {
   return timelyDarkoSnapshot(snapshot, now) && Array.isArray(snapshot.games) && snapshot.games.length <= 30 &&
     snapshot.games.every(validateDarkoGame) && new Set(snapshot.games.map(game => game.game_id)).size === snapshot.games.length;
@@ -75,18 +81,22 @@ export function darkoPrediction(bundle, game, feed, now) {
       !Array.isArray(feed.data.games)) return darkoUnavailable(missing);
   const rows = feed.data.games.filter(item => item?.game_id === game.game_id);
   const row = rows[0];
-  if (rows.length !== 1 || row.home_id !== game.home_id || row.away_id !== game.away_id || !validateDarkoGame(row))
+  if (rows.length !== 1 || row.home_id !== game.home_id || row.away_id !== game.away_id ||
+      !Number.isFinite(row.possessions) || row.possessions < 70 || row.possessions > 135)
     return darkoUnavailable(missing);
-  const rate = (side, key) => row[side].reduce((sum, player) =>
-    sum + (player.minutes > 0 ? player.minutes / 48 * player[key] : 0), 0);
+  const ratings = row.ratings ?? (validateDarkoGame(row) ? darkoTeamRatings(row) : null);
+  if (!['home', 'away'].every(side => ['offense', 'defense'].every(key =>
+    Number.isFinite(ratings?.[side]?.[key]) && Math.abs(ratings[side][key]) <= 150)))
+    return darkoUnavailable(missing);
   const venue = game.neutral_site ? 0 : bundle.score.margin_coefficients[0] / bundle.score.difference_scale[0];
   const k = row.possessions / 100;
-  const home = k * (leaguePointsPer100 + rate('home', 'offense') - rate('away', 'defense')) + venue / 2;
-  const away = k * (leaguePointsPer100 + rate('away', 'offense') - rate('home', 'defense')) - venue / 2;
+  const home = k * (leaguePointsPer100 + ratings.home.offense - ratings.away.defense) + venue / 2;
+  const away = k * (leaguePointsPer100 + ratings.away.offense - ratings.home.defense) - venue / 2;
   if (![home, away].every(points => Number.isFinite(points) && points > 0))
     return darkoUnavailable('Projected rotations returned an invalid score.');
   const margin = home - away, slope = 0.12971116848;
   return {available:true, model_id:'darko_rotation_preview_v1', probability:sigmoid(margin * slope),
+    ratings_through:feed.data.ratings_through ?? null,
     valid_until:Math.min(Date.parse(feed.data.ratings_as_of) + 7 * 24 * hours, Date.parse(feed.data.rotation_as_of) + 24 * hours),
     drivers:[{signal:'projected players and minutes',contribution:(margin - venue) * slope},
       {signal:'home court',contribution:venue * slope}],

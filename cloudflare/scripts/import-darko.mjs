@@ -1,7 +1,7 @@
 // Emit a validated D1 upsert from a permitted and locally prepared snapshot.
 import {readFile} from 'node:fs/promises';
 import {validDate,nyDate} from '../src/feeds.mjs';
-import {validDarkoSnapshot} from '../src/lineup.mjs';
+import {darkoTeamRatings,validDarkoSnapshot} from '../src/lineup.mjs';
 
 const files = process.argv.slice(2);
 if (!files.length) throw new Error('A permitted DARKO snapshot JSON file is required.');
@@ -17,6 +17,10 @@ const earliest = key => new Date(Math.min(...snapshots.map(snapshot => Date.pars
 const snapshot = {source:'DARKO',date:snapshots[0].date,ratings_as_of:earliest('ratings_as_of'),
   rotation_as_of:earliest('rotation_as_of'),games:snapshots.flatMap(value => value.games)};
 if (!validDarkoSnapshot(snapshot, now.getTime())) throw new Error('The combined snapshot needs unique games and valid rotations.');
+const through = snapshots.map(value => value.ratings_through);
+if (through.every(validDate)) snapshot.ratings_through = through.sort()[0];
+snapshot.games = snapshot.games.map(({game_id,home_id,away_id,possessions,home,away}) =>
+  ({game_id,home_id,away_id,possessions,ratings:darkoTeamRatings({home,away})}));
 const key = `darko:${snapshot.date}`;
 const payload = JSON.stringify(snapshot).replaceAll("'", "''");
 console.log(`INSERT INTO cache (key,payload,retrieved_at,attempted_at,error) VALUES ('${key}','${payload}','${stamp}','${stamp}',NULL)

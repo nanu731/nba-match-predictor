@@ -106,9 +106,10 @@ function estimate(result,row) {
     const signals=drivers.filter(item=>home?item.contribution>1e-10:item.contribution< -1e-10).slice(0,2);
     return signals.length?`<p class="driver-summary"><strong>For ${escape(home?row.home_team:row.away_team)}:</strong> ${signals.map(item=>escape(item.signal)).join(', ')}.</p>`:'';
   }).join('');
+  const ratingDate=result?.ratings_through?formatDate(`${result.ratings_through}T12:00:00Z`):'';
   return `${side('home')}${side('away')}${known?`<div class="probability-labels"><span>Home win chance</span><span class="bar-midpoint-label" aria-hidden="true">50%</span><span>Away win chance</span></div><div class="probability-track" aria-hidden="true"><span class="probability-side ${p>.5?'is-favored':''}" style="width:${100*p}%"></span><span class="probability-side ${p<.5?'is-favored':''}" style="width:${100*(1-p)}%"></span></div>${p===.5?'<p class="favorite-label">Even matchup · 50.0% each</p>':''}`:empty('Win chance unavailable',result?.reason)}
     ${result?.injuries? `<p class="injury-context-note">Injury adjustment · ${result.injuries.home} home / ${result.injuries.away} away recent medical Out reports. Home chance before adjustment ${(100*result.injuries.baseline_probability).toFixed(1)}%.</p>` : ''}
-    ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>Why this pick?</summary>${explanation||'<p>An estimate from previous games.</p>'}</details>`:''}`;
+    ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>Why this pick?</summary>${explanation||'<p>An estimate from previous games.</p>'}${ratingDate?`<p class="feed-status">DARKO ratings through ${escape(ratingDate)} · ESPN player reports</p>`:''}</details>`:''}`;
 }
 function renderToday() {
   const darko=forecastModel==='darko';
