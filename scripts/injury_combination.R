@@ -4,14 +4,19 @@ source("R/historical_availability.R")
 source("R/rotation_allocation.R")
 
 args <- commandArgs(trailingOnly = TRUE)
-stopifnot(length(args) == 1L, args %in% c("audit", "compare"))
-out <- "artifacts/injury-combination"
+stopifnot(length(args) %in% c(1L, 2L), args[1] %in% c("audit", "compare"),
+  length(args) == 1L || args[2] %in% c("relative", "medical"))
+relative <- length(args) == 2L
+medical <- relative && args[2] == "medical"
+out <- if (relative) paste0("artifacts/injury-combination-", args[2]) else "artifacts/injury-combination"
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 inputs <- c("data/history.csv", "data/basketball_player_boxes.csv", "data/availability_history.csv",
   "data/availability_history_audit.json", "data/model_selection.json", "R/model.R",
   "R/score_model.R", "R/historical_availability.R", "R/rotation.R", "R/rotation_allocation.R",
   "scripts/injury_combination.R", "docs/experiments/INJURY_COMBINATION_PLAN.md")
 hashes <- tools::md5sum(inputs)
+if (relative) hashes <- c(hashes, tools::md5sum("docs/experiments/INJURY_COUNT_DEVIATION_PLAN.md"))
+if (medical) hashes <- c(hashes, tools::md5sum("docs/experiments/INJURY_MEDICAL_COUNT_PLAN.md"))
 stopifnot(!anyNA(hashes))
 read_games <- function(outcomes = FALSE) {
   classes <- c(game_id = "character", home_id = "character", away_id = "character")
@@ -21,8 +26,10 @@ read_games <- function(outcomes = FALSE) {
   g[order(g$game_date, g$game_id), ]
 }
 
-signals <- c("Out count", "Lost minutes", "Lost usage", "Lost points share", "Replacement scoring rate")
-workload <- signals[2:4]
+base_signals <- c("Out count", "Lost minutes", "Lost usage", "Lost points share", "Replacement scoring rate",
+  if (medical) "Medical Out count")
+signals <- if (relative) c(base_signals, "Relative Out count") else base_signals
+workload <- base_signals[2:4]
 
 validated_box <- function(box) {
   if (is.null(box) || !nrow(box) || anyNA(box[c("player_id", "minutes", "did_not_play")]) ||
@@ -38,7 +45,7 @@ validated_box <- function(box) {
 }
 
 team_signal <- function(rows, prior, boxes, observed_team, team_id) {
-  values <- setNames(rep(NA_real_, length(signals)), signals)
+  values <- setNames(rep(NA_real_, length(base_signals)), base_signals)
   reply <- function(reason, n = 0L) list(values = values, boxes = n, reason = reason)
   if (!nrow(rows) || anyNA(rows$coverage_state) || any(rows$coverage_state != "listed") ||
       anyNA(rows$report_player_name) || any(!nzchar(rows$report_player_name)) ||
@@ -47,6 +54,11 @@ team_signal <- function(rows, prior, boxes, observed_team, team_id) {
     return(reply("Report incomplete or ambiguous"))
   out <- rows$espn_player_id[rows$status == "Out"]
   values["Out count"] <- length(out)
+  if (medical) {
+    reasons <- tolower(trimws(rows$reason[rows$status == "Out"]))
+    if (!anyNA(reasons) && all(nzchar(reasons)))
+      values["Medical Out count"] <- sum(startsWith(reasons, "injury/illness"))
+  }
   if (anyNA(out) || anyDuplicated(out) || !isTRUE(all(observed_team[out] == team_id)))
     return(reply("Out identity or team unresolved"))
   if (length(prior) != 5L) return(reply("Fewer than five indexed prior games"))
@@ -77,7 +89,7 @@ team_signal <- function(rows, prior, boxes, observed_team, team_id) {
   reply("Ready", n)
 }
 
-if (args == "audit") {
+if (args[1] == "audit") {
   games <- read_games()
   players <- read.csv("data/basketball_player_boxes.csv", colClasses = c(game_id = "character",
     player_id = "character", team_id = "character", home_score = "NULL", away_score = "NULL", margin = "NULL"))
@@ -98,6 +110,7 @@ if (args == "audit") {
   last_row <- 0L
   observed_team <- setNames(character(), character())
   team_games <- lapply(split(rep(seq_len(nrow(games)), 2L), c(games$home_id, games$away_id)), sort)
+  reported_counts <- setNames(numeric(), character())
   features <- vector("list", nrow(games))
   for (i in seq_len(nrow(games))) {
     g <- games[i, ]
@@ -112,7 +125,16 @@ if (args == "audit") {
       previous <- team_games[[team]]
       prior <- previous[games$game_date[previous] < g$game_date & games$season[previous] == g$season]
       rows <- snap$rows[snap$rows$espn_team_id == team, ]
-      team_signal(rows, games$game_id[tail(prior, 5L)], box_index, observed_team, team)
+      prior_ids <- games$game_id[tail(prior, 5L)]
+      estimate <- team_signal(rows, prior_ids, box_index, observed_team, team)
+      if (relative) {
+        current <- estimate$values[["Out count"]]
+        previous_counts <- reported_counts[paste(prior_ids, team, sep = "|")]
+        known <- is.finite(previous_counts)
+        estimate$values["Relative Out count"] <- if (sum(known) >= 4L) current - mean(previous_counts[known]) else NA_real_
+        reported_counts[paste(g$game_id, team, sep = "|")] <<- current
+      }
+      estimate
     })
     row <- data.frame(game_id = g$game_id, date = g$game_date, season = g$season,
       cutoff = snap$cutoff_utc, report_at = snap$report_at_utc,
@@ -188,7 +210,8 @@ for (i in seq_len(nrow(blocks))) {
   b <- blocks[i, ]
   train <- features[features$game_date < b$from, ]
   test <- features[features$game_date >= b$from & features$game_date <= b$through, ]
-  base_win <- predict_candidate(fit_candidate("logistic", train), test)
+  win_fit <- fit_candidate("logistic", train)
+  base_win <- predict_candidate(win_fit, test)
   pair <- predict_score_candidate(fit_score_candidate("ols", train[train$score_eligible, ]), test)
   pair[!test$score_eligible, ] <- NA_real_
   row <- data.frame(game_id = test$game_id, date = test$game_date, fold = b$fold,
@@ -198,17 +221,25 @@ for (i in seq_len(nrow(blocks))) {
   if (b$fold > 0L) {
     previous <- do.call(rbind, calibration)
     stopifnot(max(previous$date) < min(row$date))
+    terms <- sweep(model_matrix(test, "logistic"), 2, win_fit$coefficients / win_fit$scale, "*")
+    stopifnot(all(abs(rowSums(terms) - qlogis(row$base_win)) < 1e-8))
+    colnames(terms) <- paste0("win_", colnames(terms))
+    evaluation <- cbind(row, terms)
     offsets <- setNames(lapply(signals, function(signal) {
       fit <- fit_offset(previous, signal)
       data.frame(win = row[[signal]] * fit["win"], margin = row[[signal]] * fit["margin"],
         n = fit["n"], route = signal, row.names = NULL)
     }), signals)
-    for (name in signals) predictions[[length(predictions) + 1L]] <- make_policy(row, name, offsets, name)
+    for (name in signals) predictions[[length(predictions) + 1L]] <- make_policy(evaluation, name, offsets, name)
     usage <- c("Lost usage", "Lost minutes")
-    predictions[[length(predictions) + 1L]] <- make_policy(row, "Minutes + usage", offsets, usage)
-    predictions[[length(predictions) + 1L]] <- make_policy(row, "Usage + replacement", offsets,
+    predictions[[length(predictions) + 1L]] <- make_policy(evaluation, "Minutes + usage", offsets, usage)
+    predictions[[length(predictions) + 1L]] <- make_policy(evaluation, "Usage + replacement", offsets,
       c("Lost usage", "Replacement scoring rate"))
-    predictions[[length(predictions) + 1L]] <- make_policy(row, "Workload + count fallback", offsets, usage, "Out count")
+    predictions[[length(predictions) + 1L]] <- make_policy(evaluation, "Workload + count fallback", offsets, usage, "Out count")
+    if (relative) predictions[[length(predictions) + 1L]] <- make_policy(evaluation, "Workload + relative count fallback", offsets,
+      usage, "Relative Out count")
+    if (medical) predictions[[length(predictions) + 1L]] <- make_policy(evaluation, "Workload + medical count fallback", offsets,
+      usage, "Medical Out count")
   }
   calibration[[i]] <- row
 }
@@ -260,5 +291,14 @@ report <- lapply(policies, function(r) {
 })
 jsonlite::write_json(list(common_games = length(common), policies = report), file.path(out, "comparison.json"),
   auto_unbox = TRUE, pretty = TRUE, digits = 10, na = "null")
+if (medical && report[["Medical Out count"]]$historical_win) {
+  selected <- fit_offset(do.call(rbind, calibration), "Medical Out count")
+  stopifnot(is.finite(selected["win"]), selected["win"] > 0)
+  candidate <- list(kind = "research_shadow_only", target = "win", signal = "away_medical_out_count_minus_home_medical_out_count",
+    cutoff_minutes = 120L, source_max_age_hours = 24L, log_odds_per_player = unname(selected["win"]),
+    calibration_games = unname(selected["n"]), calibration_through = max(audit$features$date),
+    team_bundle_md5 = unname(tools::md5sum("cloudflare/model.json")), public_promotion = FALSE)
+  jsonlite::write_json(candidate, file.path(out, "shadow-candidate.json"), auto_unbox = TRUE, pretty = TRUE, digits = 14)
+}
 print(do.call(rbind, lapply(report, function(x) c(n = x$paired, unlist(x$paired_delta),
   coverage = x$coverage, win_gate = x$historical_win, score_gate = x$historical_score))))

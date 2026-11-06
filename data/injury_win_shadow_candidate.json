@@ -1,0 +1,12 @@
+{
+  "kind": "research_shadow_only",
+  "target": "win",
+  "signal": "away_medical_out_count_minus_home_medical_out_count",
+  "cutoff_minutes": 120,
+  "source_max_age_hours": 24,
+  "log_odds_per_player": 0.0708760149558434,
+  "calibration_games": 2083,
+  "calibration_through": "2025-04-13",
+  "team_bundle_md5": "9b872368646a68ac38e48781996f3795",
+  "public_promotion": false
+}
