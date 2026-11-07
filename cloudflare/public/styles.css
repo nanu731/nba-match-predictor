@@ -288,6 +288,7 @@ h2 { font-weight: 500; }
 .model-guide .input-meaning { display: block; margin-top: .3rem; font-size: var(--type-meta); font-weight: 400; color: var(--muted); }
 .model-weight-table { width: 100%; border-collapse: collapse; margin-bottom: .75rem; }
 .model-weight-table th { text-align: left; }
+.historical-accuracy th { white-space: nowrap; }
 .model-weight-table td, .model-weight-table thead th:last-child { text-align: right; white-space: nowrap; }
 .model-weight-table td, .model-weight-table th { border-bottom: 1px solid var(--line); }
 .model-guide .weight-effect { display: block; font-weight: 650; }
@@ -296,7 +297,7 @@ h2 { font-weight: 500; }
 /* Forecast archive */
 .archive-controls {
   display: grid;
-  grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) minmax(10rem, 1.25fr) minmax(7rem, .8fr);
+  grid-template-columns: minmax(9rem, 1fr) minmax(12rem, 1.6fr) minmax(12rem, 1.25fr);
   gap: 1rem;
   max-width: 68rem;
   margin: 1.25rem 0 .65rem;

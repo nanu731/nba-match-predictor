@@ -41,3 +41,32 @@ test('each requested introductory Guide explanation has exactly four sentences',
   }
   assert.match(html,/<details id="model-guide"[^>]*>\s*<summary>How the model works<\/summary>/);
 });
+
+test('Guide season accuracy agrees with saved selected-model predictions and excludes even picks',async()=>{
+  const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+  const selection=JSON.parse(await readFile(new URL('../../data/model_selection.json',import.meta.url),'utf8'));
+  const csv=await readFile(new URL('../../data/benchmark_predictions.csv',import.meta.url),'utf8');
+  // These artifact columns contain no embedded commas or escaped quotes.
+  const [header,...rows]=csv.trim().split(/\r?\n/).map(line=>line.split(',').map(value=>value.replace(/^"|"$/g,'')));
+  const predictions=rows.map(values=>{
+    assert.equal(values.length,header.length);
+    return Object.fromEntries(header.map((key,i)=>[key,values[i]]));
+  }).filter(row=>row.model===selection.selected_model);
+  for(const season of ['2024','2025']) {
+    const games=predictions.filter(row=>row.season===season);
+    assert.ok(games.length>0);
+    for(const game of games) {
+      assert.ok(Number.isFinite(Number(game.probability)));
+      assert.ok(['0','1'].includes(game.home_win));
+    }
+    const picks=games.filter(row=>Number(row.probability)!==.5);
+    const correct=picks.filter(row=>(Number(row.probability)>.5)===(row.home_win==='1')).length;
+    const row=html.match(new RegExp(`<tr data-accuracy-season="${season}">(.+?)</tr>`))?.[1];
+    assert.ok(row);
+    assert.ok(row.includes(`${correct.toLocaleString('en-US')} / ${picks.length.toLocaleString('en-US')}`));
+    assert.ok(row.includes(`${(100*correct/picks.length).toFixed(1)}%`));
+    assert.ok(games.every(game=>game.split===(season==='2024'?'validation':'holdout')));
+  }
+  assert.equal(predictions.filter(row=>row.season==='2023').length,0);
+  assert.match(html,/<tr data-accuracy-season="2023">.*Training season<\/td><\/tr>/);
+});

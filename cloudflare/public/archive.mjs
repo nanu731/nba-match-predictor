@@ -92,7 +92,7 @@ function drawChart(points, metric, error, width, escape, season) {
       const point = points[i];
       const label = pickChart?tickLabel(getValue(point)):metric==='win'&&key==='actual'?(getValue(point)===100?'Win':'Loss'):
         error ? `${signed(getValue(point))} ${metrics[metric].errorUnit}` : number(getValue(point))+metrics[metric].unit;
-      return `<circle class="archive-dot archive-${key}" cx="${cx}" cy="${cy}" r="${Math.min(3.5,hitWidth)}"/><ellipse class="archive-hit" cx="${cx}" cy="${cy}" rx="${hitWidth}" ry="8" data-game="${i}"><title>${escape(point.label)} · ${label}</title></ellipse>`;
+      return `<circle class="archive-dot archive-${key}" cx="${cx}" cy="${cy}" r="${Math.min(3.5,hitWidth)}"/><ellipse class="archive-hit" cx="${cx}" cy="${cy}" rx="${hitWidth}" ry="8" data-game="${point.index}"><title>${escape(point.label)} · ${label}</title></ellipse>`;
     }).join('');
     return line+dots;
   };
@@ -101,17 +101,17 @@ function drawChart(points, metric, error, width, escape, season) {
 
 export function setupArchive({json,team,escape,empty,dateLabel}) {
   const $ = id => document.getElementById(id);
-  const range = $('archive-range'), search = $('archive-search'), metric = $('archive-metric'), model = $('archive-model');
+  const range = $('archive-range'), search = $('archive-search'), metric = $('archive-metric');
   const status = $('archive-status'), charts = $('archive-charts'), gameSection = $('archive-games');
   const list = $('archive-game-list'), pager = $('archive-pages'), previous = $('archive-prev'), nextPage = $('archive-next');
   const monthLabel = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
   const dateRangeLabel = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
-  let data, request = 0, chartPoints = [], latestMonth, renderedWidth, page = 0, shownGames = [];
+  let data, request = 0, latestMonth, renderedWidth, page = 0, shownGames = [];
 
   function displayGame(game) {
     const home = game.home ?? team(game.home_id)?.team ?? `Team ${game.home_id}`;
     const away = game.away ?? team(game.away_id)?.team ?? `Team ${game.away_id}`;
-    return {...game,home,away,label:`${away} at ${home}`,values:comparisons(game,model.value)};
+    return {...game,home,away,label:`${away} at ${home}`};
   }
 
   function gameDetails(game,index) {
@@ -155,31 +155,31 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
     shownGames = games;
     const key = metric.value;
     const selected = metrics[key];
-    const modelName=model.value==='darko'?'DARKO':'Team model';
     const season = data.month === SEASON;
     const coverage = season ? `${dateRangeLabel.format(new Date(data.start))} – ${dateRangeLabel.format(new Date(data.regular_season_end))} · ` : '';
-    chartPoints = games.flatMap((game,index) => {
-      const [estimate,actual] = game.values[key];
-      return estimate == null || actual == null ? [] : [{index,label:game.label,date:game.date,estimate,actual}];
-    });
     status.textContent = status.dataset.error ? 'Could not refresh the archive. Showing the last loaded games.' :
-      `${coverage}${games.length} ${games.length === 1 ? 'game' : 'games'} · ${chartPoints.length} with both a saved estimate and final result`;
-    if (chartPoints.length) {
-      const availableWidth = Math.max(220,renderedWidth-40);
-      const width = Math.max(availableWidth,68+chartPoints.length*(season ? 8 : 15));
-      const meanError = chartPoints.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/chartPoints.length;
-      const picks = key === 'win' ? chartPoints.filter(p=>p.estimate !== 50) : [];
-      const accuracy = picks.length ? `${picks.filter(p=>(p.estimate>50)===(p.actual===100)).length} of ${picks.length} picks correct` : '';
-      charts.innerHTML = `<figure class="archive-figure"><figcaption><h3>${modelName} · ${selected.title} vs. actual</h3><p>${key==='win'?(accuracy||'Even picks'): `Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong>`}</p></figcaption>
+      `${coverage}${games.length} ${games.length === 1 ? 'game' : 'games'} · ${games.filter(game=>game.final).length} finals`;
+    charts.innerHTML=['team','darko'].map(model=>{
+      const modelName=model==='darko'?'DARKO':'Team model';
+      const points=games.flatMap((game,index)=>{
+        const [estimate,actual]=comparisons(game,model)[key];
+        return estimate==null||actual==null?[]:[{index,label:game.label,date:game.date,estimate,actual}];
+      });
+      if(!points.length) return `<section class="archive-figure"><h3>${modelName} · ${selected.title} vs. actual</h3><p class="archive-chart-empty">Charts appear once a game has both a saved estimate for this measure and an ESPN final.</p></section>`;
+      const availableWidth=Math.max(220,renderedWidth-40);
+      const width=Math.max(availableWidth,68+points.length*(season?8:15));
+      const meanError=points.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/points.length;
+      const picks=key==='win'?points.filter(p=>p.estimate!==50):[];
+      const correct=picks.filter(p=>(p.estimate>50)===(p.actual===100)).length;
+      const accuracy=picks.length?`${correct} of ${picks.length} picks correct · ${number(100*correct/picks.length)}%`:'Even picks';
+      return `<figure class="archive-figure"><figcaption><h3>${modelName} · ${selected.title} vs. actual</h3><p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong>`}</p></figcaption>
         <div class="archive-legend"><span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
-        <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="Charts in game order. Individual values are listed in Game details.">
-          ${drawChart(chartPoints,key,false,width,escape,season)}
+        <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="${modelName} charts in game order. Individual values are listed in Game details.">
+          ${drawChart(points,key,false,width,escape,season)}
           <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is marked correct, incorrect or even.':'Actual minus estimate. Zero is an exact match.'}</p></div>
-          ${drawChart(chartPoints,key,true,width,escape,season)}
-        </div><p class="feed-status archive-chart-hint">Select a dot to open the game, or browse the details below.${width > availableWidth ? ' Scroll the chart for more games.' : ''}</p></figure>`;
-    } else {
-      charts.innerHTML = '<p class="archive-chart-empty">Charts appear once a game has both a saved estimate for this measure and an ESPN final.</p>';
-    }
+          ${drawChart(points,key,true,width,escape,season)}
+        </div><p class="feed-status archive-chart-hint">Select a dot to open the game, or browse the details below.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
+    }).join('');
     renderGamePage();
   }
 
@@ -251,14 +251,13 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
   previous.addEventListener('click',()=>{page--;renderGamePage();});
   nextPage.addEventListener('click',()=>{page++;renderGamePage();});
   metric.addEventListener('change',render);
-  model.addEventListener('change',render);
   window.addEventListener('resize',()=>{
     if (charts.clientWidth && charts.clientWidth !== renderedWidth) render();
   });
   charts.addEventListener('click',event=>{
     const dot = event.target.closest('[data-game]');
     if (!dot) return;
-    const index = chartPoints[Number(dot.dataset.game)].index;
+    const index = Number(dot.dataset.game);
     const targetPage = Math.floor(index/PAGE_SIZE);
     if (page !== targetPage) {
       page = targetPage;

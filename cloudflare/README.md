@@ -146,8 +146,11 @@ The Archive stores Team and DARKO win and score forecasts under separate model I
 The schedule and results jobs save DARKO when a fresh slate snapshot exists, with
 the same pregame and immutable issuance checks as the Team model. Each game shows
 both estimates against the ESPN final. Win results use a check or cross for a
-correct or incorrect favorite, and exact 50% estimates are even picks. The chart
-model selector applies to the month and full-season views.
+correct or incorrect favorite, and exact 50% estimates are even picks. Team and
+DARKO charts appear together in both the month and full-season views, each with
+its own correct-pick count and percentage. The Guide reports historical Team
+accuracy from the saved validation and holdout predictions, separately from the
+training season and current injury adjustment.
 
 The November 6 preview saved its DARKO inputs before tipoff without saving a
 forecast ledger entry. The Archive reproduces those deterministic estimates from
