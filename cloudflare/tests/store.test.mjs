@@ -356,6 +356,7 @@ test('scheduled saves record DARKO independently when team history is unavailabl
   const {db,raw}=memory(t),now=Date.now();
   const scheduled={...game('scheduled-darko'),neutral_site:false};
   const date=nyDate(scheduled.tipoff_utc),stamp=new Date(now).toISOString();
+  scheduled.game_date=date;
   const model={...bundle,score:{...bundle.score,margin_coefficients:[3],difference_scale:[1]}};
   await writeCache(db,`schedule:${date}`,[scheduled],stamp);
   await writeCache(db,`darko:${date}`,{source:'DARKO',date,ratings_as_of:stamp,rotation_as_of:stamp,

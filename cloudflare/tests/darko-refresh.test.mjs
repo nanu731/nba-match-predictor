@@ -24,7 +24,11 @@ test('only the main repository workflow and a valid GitHub signature authorize a
     {aud:'other'},{exp:seconds-1},{iat:seconds-900},{iss:'https://other.test'}])
     assert.equal(await verifyRefreshIdentity(await request({...claims,...overrides}),now,fetcher),false);
   const unsigned=await request();
-  const token=unsigned.headers.get('Authorization').replace(/.$/,'Z');
+  const parts=unsigned.headers.get('Authorization').split('.');
+  const signature=Buffer.from(parts[2],'base64url');
+  signature[0]^=1;
+  parts[2]=signature.toString('base64url');
+  const token=parts.join('.');
   assert.equal(await verifyRefreshIdentity(new Request(unsigned.url,{headers:{Authorization:token}}),now,fetcher),false);
 });
 
