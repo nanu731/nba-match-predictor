@@ -6,7 +6,6 @@ import {fanduelArticle,impliedProbability,fairProbability,parseFanduel,refreshVe
 import {comparisonStats} from '../public/vegas.mjs';
 import {writeCache} from '../src/store.mjs';
 import {nyDate} from '../src/feeds.mjs';
-import {refreshJob,seasonFor} from '../src/service.mjs';
 
 function memory(t) {
   const raw=new DatabaseSync(':memory:');
@@ -141,18 +140,19 @@ test('comparison summaries use matched completed games, keep even picks separate
   assert.equal(comparisonStats([]).darko.brier,null);
 });
 
-test('results work before the odds fetch also counts toward the tipoff boundary',async t=>{
+test('workflow article uploads require a recent acquisition and preserve the last valid pair on rejection',async t=>{
   const db=memory(t),now=Date.now(),date=nyDate(new Date(now).toISOString());
-  await prepare(db,date,now,{...matchup(date,now),tipoff_utc:new Date(now+20).toISOString()});
-  const model=JSON.parse(readFileSync(new URL('../model.json',import.meta.url),'utf8'));
-  const records=model.initialState.season===seasonFor(date)?model.initialRecords:{};
-  const entries=Array.from({length:30},(_,i)=>({team:{id:String(i+1),displayName:`Team ${i+1}`},stats:[
-    {name:'wins',value:records[String(i+1)]?.wins??0},{name:'losses',value:records[String(i+1)]?.losses??0}]}));
-  await refreshJob(db,model,'results',{now,fetcher:async url=>{
-    if(url.includes('fanduel.com')) return new Response(html(date,now));
-    if(url.includes('standings')) return Response.json({season:{year:seasonFor(date)+1},children:[{standings:{entries}}]});
-    await new Promise(resolve=>setTimeout(resolve,35));return Response.json({events:[]});
-  }});
-  const saved=db.raw.prepare('SELECT payload FROM cache WHERE key=?').get(`vegas:${date}`);
-  assert.equal(JSON.parse(saved.payload).games[0].kind,'retrospective');
+  await prepare(db,date,now);
+  const document=html(date,now).match(/>([\s\S]*?)<\/script>/)[1];
+  const article=JSON.parse(document).props.pageProps.article;
+  const good=await refreshVegas(db,bundle,date,{now,article,retrievedAt:new Date(now-1000).toISOString(),
+    fetcher:()=>assert.fail('Uploaded articles must not download again from Cloudflare')});
+  assert.equal(good.error,null);assert.ok(good.data.games[0].darko_probability>.5);
+  for(const bad of [{retrievedAt:new Date(now-301000).toISOString()},
+    {retrievedAt:new Date(now+1000).toISOString()},
+    {article:{...article,slug:'other'}},
+    {article:{...article,body:'x'.repeat(150001)}}]) {
+    const failed=await refreshVegas(db,bundle,date,{now,article,retrievedAt:new Date(now-1000).toISOString(),...bad});
+    assert.ok(failed.error);assert.deepEqual(failed.data,good.data);
+  }
 });

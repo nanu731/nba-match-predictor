@@ -63,7 +63,7 @@ export function setupVegas({json,escape,dateLabel}) {
         ${game.final?`<p>DARKO ${pickResult(p,game.final)} · FanDuel ${pickResult(q,game.final)}</p>`:''}
         ${paired?'':'<p>DARKO was unavailable at this capture. No comparison is graded.</p>'}
         <details><summary>Prices and source</summary><p>${away}: ${quote.away_moneyline>0?'+':''}${quote.away_moneyline} · ${home}: ${quote.home_moneyline>0?'+':''}${quote.home_moneyline}</p>
-        <p>Article updated ${time(quote.updated_at)}. Retrieved ${time(quote.captured_at)}. The price itself has no separate timestamp.</p>
+        <p>Article updated ${time(quote.updated_at)}. Retrieved ${time(quote.source_retrieved_at??quote.captured_at)}. Comparison captured ${time(quote.captured_at)}. The price itself has no separate timestamp.</p>
         ${/^https:\/\/www\.fanduel\.com\/research\/nba-predictions-odds-\d+-\d+-\d{4}$/.test(quote.source_url)?`<a href="${escape(quote.source_url)}">FanDuel source</a>`:''}
         ${game.darko?.reconstructed&&quote.kind==='retrospective'?'<p>DARKO estimate reproduced from inputs saved before tipoff.</p>':''}</details>`:
         '<p>FanDuel article odds are not available for this game yet.</p>';
@@ -83,7 +83,7 @@ export function setupVegas({json,escape,dateLabel}) {
       range.innerHTML='<option value="season">Full regular season</option>'+months.map(month=>`<option value="${month}">${escape(new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01')))}</option>`).join('');
       range.value=next.month;range.disabled=false;
       data=next;
-      status.textContent=`${next.games.filter(game=>game.market).length} of ${next.games.length} games with published FanDuel prices · Checks every 15 minutes`;
+      status.textContent=`${next.games.filter(game=>game.market).length} of ${next.games.length} games with published FanDuel prices · Checks hourly`;
       render();
     } catch {if(data) range.value=data.month;status.textContent=data?'Could not refresh. Showing the last loaded comparisons.':'Comparisons are unavailable. Try Refresh.';}
     finally {loading=false;range.disabled=!data;list.removeAttribute('aria-busy');}

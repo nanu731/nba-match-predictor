@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {validRatingSnapshot} from '../src/darko-refresh.mjs';
+import {fanduelArticle} from '../src/vegas.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const work=new URL('../.wrangler/darko-refresh/',import.meta.url);
@@ -86,9 +87,21 @@ if(prepared.status!==0) throw new Error('DARKO slate validation failed. The publ
 const snapshot=JSON.parse(prepared.stdout);
 if(!validRatingSnapshot(snapshot.rating_snapshot)) throw new Error('Prepared ratings did not pass publication validation.');
 if(validCached&&snapshot.rating_snapshot.ratings_through<cached.ratings_through) throw new Error('DARKO source date regressed.');
+try {
+  const response=await fetch(fanduelArticle(snapshot.date),{signal:AbortSignal.timeout(15000)});
+  if(!response.ok) throw new Error(`Article returned ${response.status}.`);
+  const html=await response.text();
+  if(html.length>1500000) throw new Error('Article is too large.');
+  const embedded=html.match(/<script\b(?=[^>]*\bid=["']__NEXT_DATA__["'])[^>]*>([\s\S]*?)<\/script>/i)?.[1];
+  const article=embedded&&JSON.parse(embedded)?.props?.pageProps?.article;
+  if(!article) throw new Error('Article layout changed.');
+  snapshot.fanduel_article={slug:article.slug,firstPublishedAt:article.firstPublishedAt,publishedDate:article.publishedDate,body:article.body};
+  snapshot.fanduel_retrieved_at=clock();
+} catch(error) {log(`::warning::FanDuel comparison not refreshed: ${error.message}`);}
 const result=await automation('POST',snapshot);
 log(JSON.stringify(result));
 if(process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY,
   `DARKO source through ${result.ratings_through}. Prepared ${result.prepared}/${result.scheduled} pregame matchups, retained ${result.retained}.\n`);
 if(result.prepared<result.scheduled) log('::warning::Some matchups failed validation. Their earlier valid forecasts were retained.');
+if(result.vegas?.status==='unavailable') log('::warning::FanDuel comparison validation failed. Earlier valid comparisons were retained.');
 if(acquisitionFailed) process.exitCode=1;

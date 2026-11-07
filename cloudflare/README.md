@@ -164,9 +164,13 @@ produce an archived prediction.
 ## FanDuel comparisons
 
 Vegas compares DARKO with the paired moneylines in FanDuel Research's dated NBA
-roundup, fetched by the existing results job every 15 minutes while games remain.
-The authenticated DARKO publication path also requests a refresh; both paths
-share the existing 14-minute attempt limit to prevent duplicate downloads.
+roundup, collected by the existing hourly GitHub update job while games remain.
+FanDuel rejected direct Cloudflare requests with HTTP 403, so the workflow sends
+the article body and acquisition time through the existing authenticated DARKO
+publication route. The server validates the date, shape, team identities and
+acquisition age before pairing the newly published DARKO inputs with the prices.
+Article acquisition must be within five minutes; normal hourly captures are
+marked delayed after 70 minutes. Missing articles retain earlier valid pairs.
 It does not use ESPN's default DraftKings feed. Each American moneyline becomes
 an implied probability; dividing each by their sum proportionally removes the
 book margin. Differences are percentage points, not percentages or a promised edge.

@@ -146,3 +146,14 @@ returned HTTP 403 in a direct account-free request; web extraction only saw a
 JavaScript-required shell. No bypass was attempted. A stable public FanDuel
 sportsbook JSON API was not established, and none is required for the bounded
 article route above.
+
+## Hosted collection adjustment
+
+A production request on November 7 returned HTTP 403 for the Research article
+from Cloudflare, although the same public article loaded from the development
+machine. Direct Worker retrieval therefore was not a working hosted source.
+The existing hourly GitHub DARKO updater now collects the public article and
+passes its limited body fields and acquisition timestamp through the existing
+workflow-authenticated publication route. The server repeats all article,
+team, price and timing validation; acquisition older than five minutes is
+rejected. There is no new schedule, dependency, credential or paid feed.

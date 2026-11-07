@@ -32,8 +32,9 @@ export default {
         const input=JSON.parse(new TextDecoder().decode(bytes));
         const result=await publishDarkoRefresh(env.DB,input,now);
         await saveScheduledPredictions(env.DB,bundle,today,Date.now());
-        await refreshVegas(env.DB,bundle,today);
-        return response(result);
+        const vegas=input.fanduel_article?await refreshVegas(env.DB,bundle,today,
+          {article:input.fanduel_article,retrievedAt:input.fanduel_retrieved_at}):null;
+        return response({...result,vegas:vegas?{status:vegas.error?'unavailable':'updated',games:vegas.data?.games?.length??0}:null});
       } catch(error) {
         console.error('DARKO refresh failed:',error.message);
         return response({error:'Refresh rejected. The last valid forecasts remain available.'},409);

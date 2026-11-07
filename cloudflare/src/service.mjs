@@ -1,9 +1,8 @@
 import {advanceDate,predictMatchup} from './model.mjs';
 import {nyDate,validDate,fetchSchedule,fetchTeams,fetchNews,fetchAvailability,fetchStandings,fetchResults} from './feeds.mjs';
 import {readCache,writeCache,failCache,refreshCache,isFresh,saveResults,allResults,recordForecasts} from './store.mjs';
-import {ARCHIVE_START,saveOutsideModelFinals} from './archive.mjs';
+import {saveOutsideModelFinals} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
-import {refreshVegas} from './vegas.mjs';
 
 export const seasonFor=date=>Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0);
 export const addDays=(date,n)=>new Date(Date.parse(`${date}T12:00:00Z`)+n*86400000).toISOString().slice(0,10);
@@ -113,7 +112,6 @@ export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
     rotation_as_of:darko.data.rotation_as_of,coverage_verified:isFresh(feed,1200,now)},now);
 }
 export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={}) {
-  const started=Date.now();
   const today=nyDate(new Date(now).toISOString());
   if (kind==='schedule') {
     await refreshCache(db,`schedule:${today}`,840,()=>fetchSchedule(today,{fetcher}),{now});
@@ -131,9 +129,6 @@ export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={
   } else if (kind==='results') {
     await rebuildStates(db,bundle,today,fetcher,now);
     await saveScheduledPredictions(db,bundle,today,now);
-    await refreshVegas(db,bundle,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
-    if(!(await readCache(db,`vegas:${ARCHIVE_START}`))?.data)
-      await refreshVegas(db,bundle,ARCHIVE_START,{fetcher,now:now+Math.max(0,Date.now()-started)});
   } else if (kind==='news') await refreshCache(db,'news',840,()=>fetchNews({fetcher}),{now});
   else if (kind==='teams') await refreshCache(db,'teams',82800,()=>fetchTeams({fetcher}),{now});
   else if (kind==='availability') await refreshCache(db,'availability',86400,()=>fetchAvailability({fetcher}),{now});
