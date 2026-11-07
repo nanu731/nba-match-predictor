@@ -21,6 +21,7 @@ the [latest results](experiments/BASKETBALL_V2_RESULTS.md) for the fixed compari
 | --- | --- |
 | [Basketball inputs](research/BASKETBALL_RESEARCH.md) | Published methods and the improvement sequence |
 | [Availability audit](research/BASKETBALL_V2_AVAILABILITY.md) | Report timing, identity, source reconciliation, and conditional proxies |
+| [Underdog research](research/UNDERDOG_RESEARCH.md) | Upset mechanisms, candidate signals, and a separate evaluation roadmap |
 
 ## Experiments
 
