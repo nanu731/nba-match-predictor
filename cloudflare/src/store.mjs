@@ -75,7 +75,7 @@ export async function recordForecasts(db,bundle,games,infer,source,now=Date.now(
       const value=target==='win'?result:result.score;
       const identity=darko?result.model_id??'darko_rotation_preview_v1':
         target==='win'?bundle.win.model_id:bundle.score.model_id;
-      const provenance=JSON.stringify({...source,model_id:identity,features:result.features,inputs:value?.inputs});
+      const provenance=JSON.stringify({...source,...(darko?result.input_source:{}),model_id:identity,features:result.features,inputs:value?.inputs});
       observations.push([deployment,game.game_id,target,horizon,stamp,value?.available?'eligible':value?.reason??'unavailable',provenance]);
       if(value?.available&&Date.now()<tip) forecasts.push([deployment,game.game_id,target,horizon,stamp,game.tipoff_utc,game.home_id,game.away_id,
         JSON.stringify(target==='win'?{probability:result.probability}:value),provenance]);

@@ -77,12 +77,15 @@ export function validDarkoSnapshot(snapshot, now) {
 export function darkoPrediction(bundle, game, feed, now) {
   const missing = 'A current DARKO rating snapshot and projected rotations for both teams are needed.';
   if (!isFresh(feed, 24 * 3600, now) || feed.data.date !== game.game_date ||
-      !timelyDarkoSnapshot(feed.data, Date.parse(feed.retrieved_at)) || !timelyDarkoSnapshot(feed.data, now) ||
       !Array.isArray(feed.data.games)) return darkoUnavailable(missing);
   const rows = feed.data.games.filter(item => item?.game_id === game.game_id);
   const row = rows[0];
   if (rows.length !== 1 || row.home_id !== game.home_id || row.away_id !== game.away_id ||
       !Number.isFinite(row.possessions) || row.possessions < 70 || row.possessions > 135)
+    return darkoUnavailable(missing);
+  const source={...feed.data,...row.source};
+  const observed=Date.parse(row.source?.observed_at??feed.retrieved_at);
+  if(!Number.isFinite(observed)||observed>now||!timelyDarkoSnapshot(source,observed)||!timelyDarkoSnapshot(source,now))
     return darkoUnavailable(missing);
   const ratings = row.ratings ?? (validateDarkoGame(row) ? darkoTeamRatings(row) : null);
   if (!['home', 'away'].every(side => ['offense', 'defense'].every(key =>
@@ -96,8 +99,10 @@ export function darkoPrediction(bundle, game, feed, now) {
     return darkoUnavailable('Projected rotations returned an invalid score.');
   const margin = home - away, slope = 0.12971116848;
   return {available:true, model_id:'darko_rotation_preview_v1', probability:sigmoid(margin * slope),
-    ratings_through:feed.data.ratings_through ?? null,
-    valid_until:Math.min(Date.parse(feed.data.ratings_as_of) + 7 * 24 * hours, Date.parse(feed.data.rotation_as_of) + 24 * hours),
+    input_source:{ratings_retrieved_at:new Date(observed).toISOString(),
+      ratings_as_of:source.ratings_as_of,rotation_as_of:source.rotation_as_of,ratings_through:source.ratings_through??null},
+    ratings_through:source.ratings_through ?? null,
+    valid_until:Math.min(Date.parse(source.ratings_as_of) + 7 * 24 * hours, Date.parse(source.rotation_as_of) + 24 * hours),
     drivers:[{signal:'projected players and minutes',contribution:(margin - venue) * slope},
       {signal:'home court',contribution:venue * slope}],
     score:{available:true,home_points:home,away_points:away,margin,total:home+away}};

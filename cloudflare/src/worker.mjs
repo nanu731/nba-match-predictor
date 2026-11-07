@@ -1,9 +1,10 @@
 import bundle from '../model.json' with {type:'json'};
 import {nyDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
+import {verifyRefreshIdentity,publishDarkoRefresh} from './darko-refresh.mjs';
 import {archiveMonth,readArchive} from './archive.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
-import {readState,inferGame,blockReason,refreshJob,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
+import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
 const JOBS={'*/15 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -12,6 +13,30 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url),now=Date.now(),today=nyDate(new Date(now).toISOString());
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if(url.pathname==='/api/automation/darko') {
+      if(!['GET','POST'].includes(request.method)) return response({error:'Method not allowed.'},405);
+      if(!await verifyRefreshIdentity(request,now)) return response({error:'Workflow authentication required.'},401);
+      if(request.method==='GET') return response({rating_snapshot:(await readCache(env.DB,'darko-ratings'))?.data??null});
+      try {
+        let size=0;
+        const chunks=[];
+        for await(const chunk of request.body??[]) {
+          size+=chunk.byteLength;
+          if(size>524288) return response({error:'Refresh payload is too large.'},413);
+          chunks.push(chunk);
+        }
+        const bytes=new Uint8Array(size);
+        let offset=0;
+        for(const chunk of chunks) {bytes.set(chunk,offset);offset+=chunk.byteLength;}
+        const input=JSON.parse(new TextDecoder().decode(bytes));
+        const result=await publishDarkoRefresh(env.DB,input,now);
+        await saveScheduledPredictions(env.DB,bundle,today,Date.now());
+        return response(result);
+      } catch(error) {
+        console.error('DARKO refresh failed:',error.message);
+        return response({error:'Refresh rejected. The last valid forecasts remain available.'},409);
+      }
+    }
     if(request.method!=='GET') return response({error:'Method not allowed.'},405);
     try {
       if(url.pathname==='/api/model') {

@@ -9,6 +9,7 @@ import {initialState} from '../src/model.mjs';
 import {archiveMonth,readArchive,saveOutsideModelFinals} from '../src/archive.mjs';
 import {nyDate, parseSchedule} from '../src/feeds.mjs';
 import {addDays, seasonFor, rebuildStates, refreshJob, saveScheduledPredictions} from '../src/service.mjs';
+import {publishDarkoRefresh} from '../src/darko-refresh.mjs';
 
 const schema = readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8');
 // Exercise the production SQL against SQLite, rather than mirroring storage in a Map.
@@ -365,4 +366,33 @@ test('scheduled saves record DARKO independently when team history is unavailabl
   assert.equal(saved.length,2);
   assert.ok(saved.every(row=>row.model_id.startsWith('cloudflare-darko-v1:')));
   assert.deepEqual(saved.map(row=>row.target).sort(),['score','win']);
+});
+
+test('automated DARKO publication validates source, preserves partial games and rejects concurrent or older updates',async t=>{
+  const {db,raw}=memory(t),now=Date.now(),stamp=new Date(now).toISOString(),date=nyDate(stamp);
+  const scheduled=[{...game('123'),game_date:date,neutral_site:false},{...game('124'),game_date:date,neutral_site:false}];
+  await writeCache(db,`schedule:${date}`,scheduled,stamp);
+  const players=Array.from({length:300},(_,i)=>({player_id:String(i+1),name:`Fixture ${i}`,team:'Fixture team',
+    offense:0,defense:0,mpg:24,pace:100}));
+  const rotation=start=>players.slice(start,start+6).map(player=>({player_id:player.player_id,minutes:40,offense:0,defense:0}));
+  const input={source:'DARKO',date,ratings_through:date,ratings_as_of:`${date}T00:00:00Z`,rotation_as_of:stamp,
+    rating_snapshot:{source:'DARKO',ratings_through:date,acquired_at:stamp,sha256:'a'.repeat(64),players},
+    games:scheduled.map(row=>({game_id:row.game_id,home_id:row.home_id,away_id:row.away_id,possessions:100,home:rotation(0),away:rotation(6)}))};
+  assert.equal((await publishDarkoRefresh(db,input,now)).prepared,2);
+  const initial=await readCache(db,`darko:${date}`);
+  const partial={...input,rotation_as_of:new Date(now+1000).toISOString(),games:input.games.slice(0,1)};
+  const result=await publishDarkoRefresh(db,partial,now+1000);
+  assert.equal(result.retained,1);
+  const saved=await readCache(db,`darko:${date}`);
+  assert.equal(saved.data.games[1].source.rotation_as_of,stamp);
+  await assert.rejects(publishDarkoRefresh(db,{...partial,rotation_as_of:new Date(now-1000).toISOString()},now+2000));
+  const before=rows(raw,'cache');
+  const conflicting={prepare(sql){
+    if(sql.startsWith('WITH allowed')) raw.prepare("UPDATE cache SET retrieved_at='concurrent' WHERE key='darko-ratings'").run();
+    return db.prepare(sql);
+  }};
+  await assert.rejects(publishDarkoRefresh(conflicting,partial,now+3000),/concurrent refresh/);
+  assert.equal((await readCache(db,`darko:${date}`)).payload,saved.payload);
+  assert.equal((await readCache(db,'darko-ratings')).retrieved_at,'concurrent');
+  assert.ok(before.length>=initial.data.games.length);
 });
