@@ -1,4 +1,4 @@
-import {setupArchive,loadArchiveSeason,archiveAccuracy} from './archive.mjs';
+import {setupArchive,loadArchiveSeason,archiveAccuracy,roundedScore} from './archive.mjs';
 import {setupVegas} from './vegas.mjs';
 
 const $=id=>document.getElementById(id);
@@ -112,9 +112,9 @@ function logo(row,side) {
 function score(result,home,away,p) {
   const value=result.score;
   if(!value?.available) return `<p class="score-unavailable">${escape(value?.reason??'Score unavailable.')}</p>`;
-  const h=Math.floor(value.home_points+.5),a=Math.floor(value.away_points+.5);
-  return `<div class="score-preview"><p class="score-label">Projected score</p><p class="expected-points">${escape(home)} <strong>${h}</strong> · ${escape(away)} <strong>${a}</strong></p>
-    <details class="score-explanation"><summary>Why this score?</summary><p>${result.model_id?.startsWith('darko_')?'Projected players, expected pace and home court shape the score.':'Recent scoring sets the total; team strength, home court and rest shape the gap.'}</p><p>Projected margin: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>An estimated average, including overtime, not an exact-score prediction.</p>${h===a?'<p>Rounded averages are level; an NBA game cannot finish tied.</p>':''}</details>
+  const {home:h,away:a}=roundedScore(value.home_points,value.away_points);
+  return `<div class="score-preview"><p class="score-label">Projected score</p><p class="expected-points">${h===a?'Even scoring projection':`${escape(home)} <strong>${h}</strong> · ${escape(away)} <strong>${a}</strong>`}</p>
+    <details class="score-explanation"><summary>Why this score?</summary><p>${result.model_id?.startsWith('darko_')?'Projected players, expected pace and home court shape the score.':'Recent scoring sets the total; team strength, home court and rest shape the gap.'}</p><p>Projected margin: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>An estimated average, including overtime, not an exact-score prediction.</p></details>
     ${Number.isFinite(p)&&(p-.5)*value.margin<0?'<p class="score-disagreement">The win chance and projected score favor different teams; they are separate estimates.</p>':''}</div>`;
 }
 function estimate(result,row) {
@@ -234,7 +234,8 @@ function restComparison(result,row) {
   const delta=(value,unit)=>Math.abs(value)<1e-10?'unchanged from game history':Math.abs(value)<.005?`less than 0.01 ${unit} ${value>0?'higher':'lower'} than game history`:`${Math.abs(value).toFixed(2)} ${unit} ${value>0?'higher':'lower'} than game history`;
   const assumptions=['home','away'].map(side=>`${escape(side==='home'?row.home_team:row.away_team)}: ${result.rest[side].days===7?'7+':result.rest[side].days} ${result.rest[side].days===1?'day':'days'}${result.rest[side].overridden?' (your choice)':result.rest[side].known?' (game history)':' (unknown; 7-day fallback)'}`).join(' · ');
   const chance=base.available?`${escape(row.home_team)} ${(100*base.probability).toFixed(1)}% · ${escape(row.away_team)} ${(100*(1-base.probability)).toFixed(1)}%`:'Win chance unavailable';
-  const score=base.score.available?`${escape(row.away_team)} ${Math.round(base.score.away_points)} – ${escape(row.home_team)} ${Math.round(base.score.home_points)}`:'Projected score unavailable';
+  const display=base.score.available?roundedScore(base.score.home_points,base.score.away_points):null;
+  const score=display?(display.home===display.away?'Even scoring projection':`${escape(row.away_team)} ${display.away} – ${escape(row.home_team)} ${display.home}`):'Projected score unavailable';
   return `<div class="rest-baseline"><h4>Game-history estimate</h4><p>${chance}</p><p>${score}</p></div><p class="scenario-label">With your rest assumptions</p><p class="feed-status">${assumptions}</p>${base.available&&scenario.available?`<p class="feed-status">Home win chance: ${delta((scenario.probability-base.probability)*100,'percentage points')}.</p>`:''}${base.score.available&&scenario.score.available?`<p class="feed-status">Home scoring margin: ${delta(scenario.score.margin-base.score.margin,'points')}.</p>`:''}`;
 }
 $('schedule-team').addEventListener('change',renderToday);

@@ -10,6 +10,15 @@ const marginLabel = (value,home,away,escape) => Math.abs(value) < .05
 const SEASON = 'season';
 const PAGE_SIZE = 30;
 
+export function roundedScore(home,away) {
+  let h=Math.round(home),a=Math.round(away);
+  if(h===a&&home!==away) {
+    if(home>away) h++;
+    else a++;
+  }
+  return {home:h,away:a};
+}
+
 export function pickResult(probability,final) {
   if (!Number.isFinite(probability)) return '—';
   if (!final) return 'Pending';
@@ -133,7 +142,8 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
     const modelSummary=estimate=>{
       const win=estimate?.win, score=estimate?.score;
       const chance=win?`${escape(home)} ${number(win.probability*100)}% · ${escape(away)} ${number((1-win.probability)*100)}%`:'No saved win estimate';
-      const projected=score?`${escape(away)} ${number(score.away)} · ${escape(home)} ${number(score.home)}<br>${marginLabel(score.margin,home,away,escape)}`:'No saved score estimate';
+      const display=score?roundedScore(score.home,score.away):null;
+      const projected=display?(display.home===display.away?'Even scoring projection':`${escape(away)} ${display.away} · ${escape(home)} ${display.home}<br>${marginLabel(score.margin,home,away,escape)}`):'No saved score estimate';
       return `${chance}<br>${projected}`;
     };
     const source = /^\d+$/.test(game.game_id) ? `<a href="https://www.espn.com/nba/game/_/gameId/${game.game_id}">View on ESPN</a>` : '';

@@ -1,9 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadArchiveSeason,archiveAccuracy} from '../public/archive.mjs';
+import {loadArchiveSeason,archiveAccuracy,roundedScore} from '../public/archive.mjs';
 
 const season = {start:'2026-11-06',regular_season_end:'2027-04-11'};
 const game = (game_id,date) => ({game_id,date,tipoff:`${date}T22:00:00Z`});
+
+test('rounded score adds one point to the projected winner only when rounding erases its lead',()=>{
+  assert.deepEqual(roundedScore(111.8,112.3),{home:112,away:113});
+  assert.deepEqual(roundedScore(112.3,111.8),{home:113,away:112});
+  assert.deepEqual(roundedScore(112,112.01),{home:112,away:113});
+  assert.deepEqual(roundedScore(112.6,112.4),{home:113,away:112});
+  assert.deepEqual(roundedScore(108.2,115.7),{home:108,away:116});
+  assert.deepEqual(roundedScore(112,112),{home:112,away:112});
+});
 
 test('model accuracy counts each model’s completed directional picks independently',()=>{
   const row=(team,darko,final)=>({win:{probability:team},darko:{win:{probability:darko}},final});
