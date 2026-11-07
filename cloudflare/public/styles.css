@@ -289,6 +289,12 @@ h2 { font-weight: 500; }
 .model-weight-table { width: 100%; border-collapse: collapse; margin-bottom: .75rem; }
 .model-weight-table th { text-align: left; }
 .historical-accuracy th { white-space: nowrap; }
+.vegas-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap: 1.5rem; margin-block: 1.5rem; }
+.vegas-summary > section { border-top: 2px solid var(--ink); padding-top: .5rem; }
+.vegas-table { min-width: 36rem; }
+.vegas-comparison, .vegas-tag { display: block; margin-top: .4rem; font-size: var(--type-detail); font-variant-numeric: tabular-nums; }
+.vegas-tag { color: var(--accent); }
+@media (max-width:700px) { .nav-tabs { overflow-x: auto; } }
 .model-weight-table td, .model-weight-table thead th:last-child { text-align: right; white-space: nowrap; }
 .model-weight-table td, .model-weight-table th { border-bottom: 1px solid var(--line); }
 .model-guide .weight-effect { display: block; font-weight: 650; }
@@ -302,7 +308,7 @@ h2 { font-weight: 500; }
   max-width: 68rem;
   margin: 1.25rem 0 .65rem;
 }
-#archive-search {
+#archive-search, #vegas-search {
   width: 100%;
   border: 1px solid var(--control-line);
   border-radius: 3px;

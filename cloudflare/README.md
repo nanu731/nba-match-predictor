@@ -13,7 +13,8 @@ Published November 5, 2026; see [launch verification](../docs/guides/LAUNCH.md).
 | `src/service.mjs` | Chronology, standings reconciliation, freshness and refresh jobs |
 | `src/store.mjs`, `migrations/` | Durable D1 caches, observed games and immutable forecast records |
 | `src/worker.mjs` | Public read-only requests and scheduled refresh entry points |
-| `public/` | Today, Players, Compare, Archive and Guide |
+| `public/` | Today, Players, Compare, Archive, Vegas and Guide |
+| `src/vegas.mjs`, `public/vegas.mjs` | FanDuel article parsing, paired DARKO captures and market comparisons |
 | `src/lineup.mjs` | Conditional Sleeper win adjustment and standalone DARKO forecast |
 | `scripts/bootstrap.mjs` | Local validated preparation; ignored UPSERT-only seed for a new hosted database |
 | `tests/` | R parity fixtures, parsers, real SQLite storage and service checks |
@@ -159,3 +160,35 @@ The November 6 preview saved its DARKO inputs before tipoff without saving a
 forecast ledger entry. The Archive reproduces those deterministic estimates from
 the saved snapshot and labels them as such. Inputs first saved after tipoff cannot
 produce an archived prediction.
+
+## FanDuel comparisons
+
+Vegas compares DARKO with the paired moneylines in FanDuel Research's dated NBA
+roundup, fetched by the existing results job every 15 minutes while games remain.
+The authenticated DARKO publication path also requests a refresh; both paths
+share the existing 14-minute attempt limit to prevent duplicate downloads.
+It does not use ESPN's default DraftKings feed. Each American moneyline becomes
+an implied probability; dividing each by their sum proportionally removes the
+book margin. Differences are percentage points, not percentages or a promised edge.
+
+The source is a published article snapshot, not a live sportsbook feed or a
+verified closing line. Source first-publication, last-update and retrieval times
+are retained; a price has no independent timestamp. Team names and date match
+ESPN identities without relying on heading or moneyline order. Unrecognized
+article layouts preserve the previous successful capture rather than guess.
+
+Before tipoff, a valid paired capture stores the current DARKO probability and
+FanDuel quote together. Further pregame refreshes can replace that pair; a missing
+DARKO forecast preserves the previous complete pair. Captures freeze when the
+listed game starts. A revised tipoff requires a new valid capture. Retrospective
+prices never enter the paired pregame evaluation. No betting odds enter either
+prediction model, and no historical model artifacts are changed.
+
+The first nine games are backfilled from the November 6 article and their saved
+DARKO estimates, explicitly labeled retrospective because the article was updated
+after some games began. Both groups report correctness and probability error
+(Brier score) on their own matched completed games. Even picks contribute to
+probability error but are excluded from correct-pick percentages. Missing
+forecasts, missing prices and pending games do not contribute to those results.
+The API reads the same monthly Archive and durable comparison cache; visitors
+cannot write either. No database migration or dependency is needed.

@@ -51,10 +51,10 @@ function archiveMonths(start,through) {
   return months;
 }
 
-export async function loadArchiveSeason(json,latest) {
+export async function loadArchiveSeason(json,latest,path='/api/archive') {
   const through = latest.today < latest.regular_season_end ? latest.today : latest.regular_season_end;
   const months = archiveMonths(latest.start,through);
-  const parts = await Promise.all(months.map(month => month === latest.month ? latest : json(`/api/archive?month=${month}`)));
+  const parts = await Promise.all(months.map(month => month === latest.month ? latest : json(`${path}?month=${month}`)));
   // Later records take precedence if ESPN reschedules an event into another month.
   const byId = new Map(parts.flatMap(part => part.games.map(game => [game.game_id,game])));
   const games = [...byId.values()].filter(game => game.date >= latest.start && game.date <= through)

@@ -3,6 +3,7 @@ import {nyDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
 import {verifyRefreshIdentity,publishDarkoRefresh} from './darko-refresh.mjs';
 import {archiveMonth,readArchive} from './archive.mjs';
+import {readVegas,refreshVegas} from './vegas.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
 import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
@@ -31,6 +32,7 @@ export default {
         const input=JSON.parse(new TextDecoder().decode(bytes));
         const result=await publishDarkoRefresh(env.DB,input,now);
         await saveScheduledPredictions(env.DB,bundle,today,Date.now());
+        await refreshVegas(env.DB,bundle,today);
         return response(result);
       } catch(error) {
         console.error('DARKO refresh failed:',error.message);
@@ -68,10 +70,10 @@ export default {
         const [teams,availability,news]=await Promise.all(['teams','availability','news'].map(key=>readCache(env.DB,key)));
         return response({teams:publicFeed(teams,90000,now),availability:publicFeed(availability,90000,now),news:publicFeed(news,1200,now)});
       }
-      if(url.pathname==='/api/archive') {
+      if(url.pathname==='/api/archive'||url.pathname==='/api/vegas') {
         const month=archiveMonth(url.searchParams.get('month'),today);
         if(!month) return response({error:'Choose an archive month from November 2026 onward.'},400);
-        return response(await readArchive(env.DB,month,today,bundle));
+        return response(await (url.pathname==='/api/vegas'?readVegas:readArchive)(env.DB,month,today,bundle));
       }
       if(url.pathname==='/api/compare') {
         const home=url.searchParams.get('home'),away=url.searchParams.get('away'),date=url.searchParams.get('date');
