@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {fanduelArticle,impliedProbability,fairProbability,parseFanduel,refreshVegas,readVegas} from '../src/vegas.mjs';
+import {fanduelArticle,impliedProbability,fairProbability,parseFanduel,refreshVegas,readVegas,captureMarket,parseClosingMarket} from '../src/vegas.mjs';
 import {comparisonStats} from '../public/vegas.mjs';
 import {writeCache} from '../src/store.mjs';
-import {nyDate} from '../src/feeds.mjs';
+import {nyDate,parseMarketOdds} from '../src/feeds.mjs';
 
 function memory(t) {
   const raw=new DatabaseSync(':memory:');
@@ -134,7 +134,7 @@ test('comparison summaries use matched completed games, keep even picks separate
   const row=(p,q,won=true)=>({comparison_probability:p,market:{home_probability:q},final:won?{home:110,away:100}:{home:100,away:110}});
   const stats=comparisonStats([row(.6,.4),row(.4,.6,false),row(.5,.5),row(null,.6),{...row(.7,.6),final:null}]);
   assert.equal(stats.games,3);assert.equal(stats.darko.correct,2);assert.equal(stats.darko.picks,2);
-  assert.equal(stats.fanduel.correct,0);assert.equal(stats.fanduel.picks,2);
+  assert.equal(stats.market.correct,0);assert.equal(stats.market.picks,2);
   assert.ok(Math.abs(stats.darko.brier-.19)<1e-12);
   assert.equal(stats.disagreements,2);assert.equal(stats.darko_disagreements_correct,2);
   assert.equal(comparisonStats([]).darko.brier,null);
@@ -155,4 +155,108 @@ test('workflow article uploads require a recent acquisition and preserve the las
     const failed=await refreshVegas(db,bundle,date,{now,article,retrievedAt:new Date(now-1000).toISOString(),...bad});
     assert.ok(failed.error);assert.deepEqual(failed.data,good.data);
   }
+});
+
+const bookRow=(home='-150',away='+130')=>({provider:{id:'100',name:'DraftKings'},homeTeamOdds:{teamId:'1'},awayTeamOdds:{teamId:'27'},
+  moneyline:{home:{close:{odds:home},live:{odds:'-9000'}},away:{close:{odds:away},live:{odds:'+4000'}}}});
+
+test('sportsbook parser requires the named provider and correct sides and never substitutes live prices',()=>{
+  assert.deepEqual(parseMarketOdds([bookRow()],'1','27'),{bookmaker:'DraftKings',home_moneyline:-150,away_moneyline:130});
+  assert.equal(parseMarketOdds([{...bookRow(),provider:{id:'100',name:'Other'}}],'1','27'),null);
+  assert.equal(parseMarketOdds([bookRow(),bookRow()],'1','27'),null);
+  assert.equal(parseMarketOdds([bookRow()],'27','1'),null);
+  const liveOnly=bookRow();delete liveOnly.moneyline.home.close;delete liveOnly.moneyline.away.close;
+  assert.equal(parseMarketOdds([liveOnly],'1','27'),null);
+  assert.equal(parseMarketOdds([bookRow('0','+130')],'1','27'),null);
+});
+
+test('market captures update before tipoff, keep the latest pair after tipoff, and prefer the primary book',async t=>{
+  const db=memory(t),now=Date.now(),date=nyDate(new Date(now).toISOString());
+  const game=await prepare(db,date,now);
+  await refreshVegas(db,bundle,date,{fetcher:async()=>new Response(html(date,now)),now});
+  game.market=parseMarketOdds([bookRow()],'1','27');
+  await writeCache(db,`schedule:${date}`,[game],new Date(now).toISOString());
+  await captureMarket(db,bundle,date,now);
+  let data=await readVegas(db,date.slice(0,7),date,bundle,now);
+  assert.equal(data.games[0].market.bookmaker,'DraftKings');assert.equal(data.games[0].comparable,true);
+  const later=now+300000;game.market=parseMarketOdds([bookRow('-200','+170')],'1','27');
+  await writeCache(db,`schedule:${date}`,[game],new Date(later).toISOString());
+  await captureMarket(db,bundle,date,later);
+  data=await readVegas(db,date.slice(0,7),date,bundle,later);
+  const frozen=data.games[0].market;
+  assert.equal(frozen.home_moneyline,-200);
+  const after=Date.parse(game.tipoff_utc)+1;game.market=parseMarketOdds([bookRow('-9000','+4000')],'1','27');
+  await writeCache(db,`schedule:${date}`,[game],new Date(after).toISOString());
+  await captureMarket(db,bundle,date,after);
+  assert.equal((await readVegas(db,date.slice(0,7),date,bundle,after)).games[0].market.home_moneyline,-200);
+});
+
+test('reported closing lines require a matching completed game and do not replace the saved DARKO probability',async t=>{
+  const db=memory(t),now=Date.now(),date=nyDate(new Date(now).toISOString());
+  const game=await prepare(db,date,now);
+  game.market=parseMarketOdds([bookRow()],'1','27');
+  await writeCache(db,`schedule:${date}`,[game],new Date(now).toISOString());
+  await captureMarket(db,bundle,date,now);
+  const before=(await readVegas(db,date.slice(0,7),date,bundle,now)).games[0];
+  const summary={header:{id:'123',competitions:[{date:game.tipoff_utc,status:{type:{name:'STATUS_FINAL',completed:true}},
+    competitors:[{homeAway:'home',team:{id:'1'}},{homeAway:'away',team:{id:'27'}}]}]},pickcenter:[bookRow('-250','+210')]};
+  const closing=parseClosingMarket(summary,{...game,tipoff:game.tipoff_utc},now);
+  const after=Date.parse(game.tipoff_utc)+1000;
+  await writeCache(db,`schedule:${date}`,[{...game,status:'STATUS_FINAL',completed:true,home_score:110,away_score:100}],new Date(after).toISOString());
+  await writeCache(db,`market-close:${date}:123`,closing,new Date(after).toISOString());
+  const result=(await readVegas(db,date.slice(0,7),date,bundle,after)).games[0];
+  assert.equal(result.comparison_probability,before.comparison_probability);
+  assert.equal(result.market.home_moneyline,-250);assert.equal(result.market.closing,true);assert.equal(result.comparable,true);
+  assert.throws(()=>parseClosingMarket({...summary,header:{...summary.header,id:'other'}},{...game,tipoff:game.tipoff_utc}));
+  const live=structuredClone(summary);live.header.competitions[0].status.type={name:'STATUS_IN_PROGRESS',completed:false};
+  assert.throws(()=>parseClosingMarket(live,{...game,tipoff:game.tipoff_utc}));
+});
+
+test('closing collection is bounded and skips already accepted closing lines',async t=>{
+  const {refreshClosingMarkets}=await import('../src/vegas.mjs');
+  const db=memory(t),now=Date.now(),date=nyDate(new Date(now).toISOString());
+  const games=Array.from({length:4},(_,i)=>({...matchup(date,now),game_id:String(123+i),tipoff_utc:new Date(now-60000).toISOString(),
+    status:'STATUS_FINAL',completed:true,home_score:110,away_score:100}));
+  await writeCache(db,`schedule:${date}`,games,new Date(now).toISOString());
+  const calls=[];
+  const fetcher=async url=>{
+    const id=new URL(url).searchParams.get('event');calls.push(id);
+    return Response.json({header:{id,competitions:[{date:games[0].tipoff_utc,status:{type:{name:'STATUS_FINAL',completed:true}},
+      competitors:[{homeAway:'home',team:{id:'1'}},{homeAway:'away',team:{id:'27'}}]}]},pickcenter:[bookRow()]});
+  };
+  await refreshClosingMarkets(db,bundle,date,{now,fetcher});
+  assert.equal(calls.length,3);
+  await refreshClosingMarkets(db,bundle,date,{now,fetcher});
+  assert.equal(calls.length,4);assert.equal(new Set(calls).size,4);
+});
+
+test('invalid primary captures cannot hide a valid fallback or inherit its old identities through closing data',async t=>{
+  const db=memory(t),now=Date.now(),date=nyDate(new Date(now).toISOString());
+  const game=await prepare(db,date,now);
+  await refreshVegas(db,bundle,date,{now,fetcher:async()=>new Response(html(date,now))});
+  const base=(await readVegas(db,date.slice(0,7),date,bundle,now)).games[0].market;
+  await writeCache(db,`vegas-market:${date}`,{date,games:[{...base,bookmaker:'DraftKings',home_id:'99',darko_probability:.99}]});
+  const valid=(await readVegas(db,date.slice(0,7),date,bundle,now)).games[0];
+  assert.equal(valid.market.bookmaker,'FanDuel');assert.notEqual(valid.comparison_probability,.99);
+  const after=Date.parse(game.tipoff_utc)+1;
+  await writeCache(db,`schedule:${date}`,[{...game,status:'STATUS_FINAL',completed:true,home_score:110,away_score:100}]);
+  await writeCache(db,`vegas:${date}`,{date,games:[{...base,tipoff:new Date(after+60000).toISOString(),darko_probability:.98}]});
+  await writeCache(db,`market-close:${date}:123`,{game_id:'123',home_id:'1',away_id:'27',tipoff:game.tipoff_utc,
+    bookmaker:'DraftKings',home_moneyline:-150,away_moneyline:130,home_probability:69/119,closing:true,source_retrieved_at:new Date(after).toISOString()});
+  const result=(await readVegas(db,date.slice(0,7),date,bundle,after)).games[0];
+  assert.equal(result.comparable,false);assert.equal(result.market.kind,'retrospective');
+  assert.notEqual(result.comparison_probability,.99);assert.notEqual(result.comparison_probability,.98);
+});
+
+test('closing recovery includes games finalized across a month boundary',async t=>{
+  const {refreshClosingMarkets}=await import('../src/vegas.mjs');
+  const db=memory(t),date='2026-11-30',today='2026-12-01',tipoff='2026-12-01T03:00:00Z',now=Date.parse('2026-12-01T06:00:00Z');
+  await writeCache(db,`schedule:${date}`,[{...matchup(date,now),tipoff_utc:tipoff,status:'STATUS_FINAL',completed:true,home_score:110,away_score:100}]);
+  let calls=0;
+  await refreshClosingMarkets(db,bundle,today,{now,fetcher:async()=>{
+    calls++;return Response.json({header:{id:'123',competitions:[{date:tipoff,status:{type:{name:'STATUS_FINAL',completed:true}},
+      competitors:[{homeAway:'home',team:{id:'1'}},{homeAway:'away',team:{id:'27'}}]}]},pickcenter:[bookRow()]});
+  }});
+  assert.equal(calls,1);
+  assert.ok(db.raw.prepare('SELECT payload FROM cache WHERE key=?').get(`market-close:${date}:123`).payload);
 });

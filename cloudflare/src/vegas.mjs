@@ -1,5 +1,5 @@
-import {nyDate,timestamp,validDate} from './feeds.mjs';
-import {readCache,refreshCache,isFresh} from './store.mjs';
+import {nyDate,timestamp,validDate,parseMarketOdds} from './feeds.mjs';
+import {readCache,writeCache,refreshCache,isFresh} from './store.mjs';
 import {ARCHIVE_START,readArchive} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
 
@@ -108,14 +108,85 @@ export async function readVegas(db,month,today,bundle,now=Date.now()) {
     .bind(`vegas:${month}-01`,`vegas:${month}-31`).all();
   const quotes=new Map(results.flatMap(row=>JSON.parse(row.payload).games.map(quote=>[quote.game_id,{...quote,
     stale:!isFresh({data:quote,retrieved_at:quote.captured_at,error:row.error},4200,now)}])));
+  const [current,closed]=await Promise.all([
+    db.prepare('SELECT payload FROM cache WHERE key BETWEEN ? AND ? AND payload IS NOT NULL').bind(`vegas-market:${month}-01`,`vegas-market:${month}-31`).all(),
+    db.prepare('SELECT payload FROM cache WHERE key BETWEEN ? AND ? AND payload IS NOT NULL').bind(`market-close:${month}-01:`,`market-close:${month}-31:~`).all()
+  ]);
+  const captures=new Map(current.results.flatMap(row=>JSON.parse(row.payload).games.map(quote=>[quote.game_id,quote])));
+  const closings=new Map(closed.results.map(row=>JSON.parse(row.payload)).map(quote=>[quote.game_id,quote]));
   archive.games=archive.games.map(game=>{
-    const quote=quotes.get(game.game_id);
+    let quote=[captures.get(game.game_id),quotes.get(game.game_id)].find(row=>row&&
+      row.home_id===game.home_id&&row.away_id===game.away_id&&row.tipoff===game.tipoff);
+    const close=game.final?closings.get(game.game_id):null;
+    if(close&&close.home_id===game.home_id&&close.away_id===game.away_id&&close.tipoff===game.tipoff) {
+      const paired=quote?.kind==='pregame'&&Number.isFinite(quote.darko_probability)&&Date.parse(quote.captured_at)<Date.parse(game.tipoff);
+      quote={...quote,...close,kind:paired?'pregame':'retrospective',captured_at:paired?quote.captured_at:close.source_retrieved_at,
+        darko_probability:paired?quote.darko_probability:null};
+    }
     if(!quote||quote.home_id!==game.home_id||quote.away_id!==game.away_id||quote.tipoff!==game.tipoff) return {...game,market:null};
     const retrospective=quote.kind==='retrospective';
-    // Only a same-time pregame capture is used for the prospective market comparison.
     const probability=retrospective?game.darko?.win?.probability:quote.darko_probability;
-    return {...game,market:quote,comparison_probability:Number.isFinite(probability)?probability:null,
+    return {...game,market:{...quote,bookmaker:quote.bookmaker??'FanDuel',
+      stale:!game.final&&(quote.stale||now-Date.parse(quote.source_retrieved_at??quote.captured_at)>(quote.bookmaker==='DraftKings'?600000:4200000))},
+      comparison_probability:Number.isFinite(probability)?probability:null,
       comparable:!retrospective&&Number.isFinite(probability)&&Date.parse(quote.captured_at)<Date.parse(game.tipoff)};
   });
   return archive;
+}
+
+export async function captureMarket(db,bundle,date,now=Date.now()) {
+  const started=Date.now();
+  const schedule=await readCache(db,`schedule:${date}`),feed=await readCache(db,`darko:${date}`);
+  if(!isFresh(schedule,600,now)) return;
+  const key=`vegas-market:${date}`,previous=await readCache(db,key);
+  const rows=new Map((previous?.data?.games??[]).map(row=>[row.game_id,row]));
+  for(const game of schedule.data) {
+    const observed=now+Math.max(0,Date.now()-started);
+    if(!game.market||game.status!=='STATUS_SCHEDULED'||game.completed||game.season_type!==2||game.cup_final!==false||
+      typeof game.neutral_site!=='boolean'||Date.parse(game.tipoff_utc)<=observed) continue;
+    const prior=rows.get(game.game_id);
+    if(prior&&(prior.home_id!==game.home_id||prior.away_id!==game.away_id)) continue;
+    const prediction=darkoPrediction(bundle,game,feed,observed);
+    if(!prediction.available) continue;
+    rows.set(game.game_id,{...game.market,game_id:game.game_id,home_id:game.home_id,away_id:game.away_id,tipoff:game.tipoff_utc,
+      home_probability:fairProbability(game.market.home_moneyline,game.market.away_moneyline),kind:'pregame',
+      captured_at:new Date(observed).toISOString(),source_retrieved_at:schedule.retrieved_at,
+      source_url:`https://www.espn.com/nba/game/_/gameId/${game.game_id}`,darko_probability:prediction.probability,
+      darko_inputs:prediction.input_source});
+  }
+  if(rows.size) await writeCache(db,key,{date,games:[...rows.values()]},new Date(now).toISOString());
+}
+
+export function parseClosingMarket(payload,game,now=Date.now()) {
+  const sides=payload?.header?.competitions?.[0]?.competitors;
+  const status=payload?.header?.competitions?.[0]?.status?.type;
+  if(String(payload?.header?.id)!==game.game_id||!Array.isArray(sides)||
+    status?.completed!==true||status.name!=='STATUS_FINAL'||
+    timestamp(payload.header.competitions[0].date)!==timestamp(game.tipoff)||
+    ![['home',game.home_id],['away',game.away_id]].every(([side,id])=>sides.filter(row=>row.homeAway===side&&String(row.team?.id)===id).length===1))
+    throw new Error('Closing-line game identity does not match.');
+  const quote=parseMarketOdds(payload.pickcenter,game.home_id,game.away_id,true);
+  if(!quote) throw new Error('No supported paired closing moneyline.');
+  return {...quote,game_id:game.game_id,home_id:game.home_id,away_id:game.away_id,tipoff:game.tipoff,
+    home_probability:fairProbability(quote.home_moneyline,quote.away_moneyline),closing:true,
+    source_url:`https://www.espn.com/nba/game/_/gameId/${game.game_id}`,source_retrieved_at:new Date(now).toISOString()};
+}
+
+export async function refreshClosingMarkets(db,bundle,today,{fetcher=fetch,now=Date.now()}={}) {
+  const started=Date.now();
+  const previous=new Date(Date.parse(today.slice(0,7)+'-01T00:00:00Z')-86400000).toISOString().slice(0,7);
+  const months=[previous,today.slice(0,7)].filter(month=>month>=ARCHIVE_START.slice(0,7));
+  const archives=await Promise.all(months.map(month=>readArchive(db,month,today,bundle)));
+  const saved=await db.prepare('SELECT key,payload,attempted_at FROM cache WHERE key BETWEEN ? AND ?')
+    .bind(`market-close:${months[0]}-01:`,`market-close:${today.slice(0,7)}-31:~`).all();
+  const known=new Map(saved.results.map(row=>[row.key,row]));
+  const pending=archives.flatMap(archive=>archive.games).filter(game=>{
+    const row=known.get(`market-close:${game.date}:${game.game_id}`);
+    return game.final&&!row?.payload&&!(now-Date.parse(row?.attempted_at)<3600000);
+  }).slice(0,3);
+  for(const game of pending) await refreshCache(db,`market-close:${game.date}:${game.game_id}`,3600,async()=>{
+    const response=await fetcher(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=${game.game_id}`,{signal:AbortSignal.timeout(15000)});
+    if(!response.ok) throw new Error('Closing odds are unavailable.');
+    return parseClosingMarket(await response.json(),game,now+Math.max(0,Date.now()-started));
+  },{now});
 }

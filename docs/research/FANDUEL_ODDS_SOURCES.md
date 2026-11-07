@@ -147,6 +147,113 @@ JavaScript-required shell. No bypass was attempted. A stable public FanDuel
 sportsbook JSON API was not established, and none is required for the bounded
 article route above.
 
+## Follow-up: DraftKings via ESPN, after broader sportsbook approval
+
+The user subsequently permitted DraftKings, Caesars, Fanatics, or equivalent
+books and prioritized the most recently available pregame odds. The earlier
+DraftKings exclusion above records the original FanDuel-only scope; it does
+not disqualify DraftKings under this expanded instruction. The verified free
+route is ESPN's explicitly provider-labeled data, retaining **DraftKings via
+ESPN** attribution. No direct DraftKings API contract was established.
+
+### November 6: nine ESPN-reported closing pairs
+
+Nine bounded summary requests completed successfully at approximately
+**2026-11-07T22:55:16Z**. Every summary had a matching `header.id` and competition
+ID, `STATUS_FINAL` with `completed: true`, exactly one home and one away
+competitor, and a `pickcenter` row explicitly identifying
+`provider.id == "100"` and `provider.name == "DraftKings"`.
+
+For each row the selected fields are
+`pickcenter[].moneyline.home.close.odds` and
+`pickcenter[].moneyline.away.close.odds`, parsed as signed American integers.
+Both were present in **all nine games**. A separate assert check verified each
+side's `homeTeamOdds.teamId` / `awayTeamOdds.teamId` against the competition
+competitor with that `homeAway` value. Their numeric `moneyLine` values also
+agreed with the corresponding explicit `close.odds` fields in all nine.
+
+| ESPN summary | Away | Away close | Home | Home close |
+| --- | --- | ---: | --- | ---: |
+| [401909287](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909287) | WSH | +261 | ATL | -324 |
+| [401909288](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909288) | BOS | -424 | CHA | +331 |
+| [401909289](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909289) | PHI | -152 | CLE | +128 |
+| [401909290](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909290) | UTAH | +211 | DAL | -257 |
+| [401909291](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909291) | OKC | -174 | MEM | +146 |
+| [401909292](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909292) | TOR | -162 | MIL | +136 |
+| [401909293](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909293) | MIN | -166 | NO | +140 |
+| [401909294](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909294) | POR | +130 | LAL | -154 |
+| [401909295](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909295) | SA | -1340 | SAC | +810 |
+
+These are **ESPN-reported DraftKings closing odds, retrieved after the games**.
+The inspected quote fields supplied no exact closing observation timestamp or
+certification that this was the final executable price at DraftKings. Do not
+invent such a timestamp, call this the application's own pregame capture, or
+claim independent verification of the sportsbook's final transaction prices.
+Keep the historical backfill retrospective even when the source labels its
+field `close`. Previously captured pregame forecast/odds pairs should retain
+their original timestamps and identities; a later reported closing benchmark
+needs its own source/provenance rather than rewriting that capture.
+
+### Current scheduled prices use the same `close`-shaped fields
+
+The [November 7 scoreboard](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261107&limit=100),
+read at approximately **2026-11-07T22:55:33Z**, exposed six scheduled games with
+DraftKings provider 100 and both
+`events[].competitions[].odds[].moneyline.{home,away}.close.odds` values:
+
+| ESPN event | Home | Home published price | Away | Away published price |
+| --- | --- | ---: | --- | ---: |
+| 401909939 | ATL | -283 | BKN | +231 |
+| 401909940 | CLE | +164 | NY | -197 |
+| 401909941 | OKC | -546 | WSH | +411 |
+| 401909942 | GS | -284 | ORL | +231 |
+| 401909943 | PHX | +217 | HOU | -264 |
+| 401909944 | POR | +171 | SA | -205 |
+
+All six had `STATUS_SCHEDULED`, state `pre`, `completed: false`, and scheduled
+starts later than retrieval. These are current published pregame snapshots;
+the word `close` in their JSON path does **not** mean they were already final
+closing prices. The scoreboard's `homeTeamOdds.team` / `awayTeamOdds.team`
+objects contain matching ESPN IDs. Unlike the completed-game summaries, these
+scoreboard team-odds objects did not themselves contain numeric `moneyLine`
+fields, so use the explicit two-sided `moneyline` fields and validate the IDs.
+
+At that retrieval, DEN–IND (401909938) was already in progress and its
+scoreboard competition had no odds array. Do not infer that summaries are safe
+pregame sources simply because that particular scoreboard omitted prices.
+
+### Explicit evidence that live and closing fields are distinct
+
+A bounded [in-progress summary probe for 401909938](https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909938)
+returned `STATUS_IN_PROGRESS`, state `in`, and simultaneous DraftKings fields:
+
+| Side | `moneyline.*.close.odds` | Separate `moneyline.*.live.odds` |
+| --- | ---: | ---: |
+| Home IND | +261 | +700 |
+| Away DEN | -324 | -1100 |
+
+The separate live links also carried a `draftkings---live-odds` relation.
+This directly establishes that live fields exist and must never be selected
+for a pregame comparison. It also establishes that a `close` field can remain
+available after tipoff; finding that field does not prove pregame collection.
+
+Safe selection therefore requires **both** a verified pregame event state and
+an actual observation time before its matched scheduled start. Recheck the
+clock after network retrieval, accounting for earlier work in the refresh job;
+a request started before tipoff may finish afterward. Once a game starts,
+retain the last eligible captured pair. A later final-summary `close` may be
+stored separately as an ESPN-reported historical closing benchmark, with its
+real after-game retrieval time. Never replace missing pregame evidence with
+live, post-start `current`, or newly retrieved `close` odds labeled pregame.
+
+Polling every five minutes can provide the latest successful local pregame
+capture at that cadence. It cannot establish second-by-second freshness, an
+uninterrupted upstream feed, or the exact final quote before tipoff. No public
+rate-limit contract, service guarantee, or bulk license was verified. This
+follow-up did not investigate Caesars or Fanatics because the free verified
+DraftKings path covered all requested historical games and current pregame
+matches.
+
 ## Hosted collection adjustment
 
 A production request on November 7 returned HTTP 403 for the Research article

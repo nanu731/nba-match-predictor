@@ -79,8 +79,8 @@
       <details class="comparison-assumptions"><summary>How games are compared</summary><p>Team and DARKO picks are checked separately against ESPN finals, including overtime. A check means the model favored the winner. A cross means it favored the loser. An exact 50% chance is an even pick. Score errors are the final result minus the estimate. Earlier DARKO estimates reproduced from saved pregame inputs are labeled in the game details.</p></details>
     </section>
     <section id="vegas" class="tab-pane" role="tabpanel" aria-labelledby="tab-vegas" hidden>
-      <h2>DARKO vs. FanDuel</h2>
-      <p>Compare win chances, spot opposite picks and see the results. FanDuel probabilities remove the bookmaker’s margin from its published moneylines.</p>
+      <h2>DARKO vs. sportsbooks</h2>
+      <p>Compare win chances, spot opposite picks and see the results. Sportsbook probabilities remove the bookmaker’s margin from both moneylines.</p>
       <div class="archive-controls">
         <div><label for="vegas-range">Date range</label><select id="vegas-range" disabled></select></div>
         <div><label for="vegas-search">Find a game</label><input id="vegas-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
@@ -89,9 +89,9 @@
       <p id="vegas-status" class="feed-status" role="status">Loading comparisons…</p>
       <div id="vegas-summary" class="vegas-summary"></div>
       <details class="comparison-assumptions"><summary>How to read the comparison</summary>
-        <p>A +7 percentage-point difference means DARKO gives that team a 72% chance while FanDuel’s margin-adjusted chance is 65%. A higher chance for an underdog does not always mean DARKO picks it to win.</p>
-        <p>FanDuel Research articles supply these prices. They are article snapshots, not live sportsbook quotes or verified closing lines. We capture future comparisons before tipoff and stop changing them once a game starts. Missing DARKO forecasts or prices are not counted.</p>
-        <p>The November 6 prices were retrieved after the games. That article was updated after some games started, so those comparisons are labeled retrospective and kept separate. Small samples and a positive difference do not establish a betting advantage.</p>
+        <p>A +7 percentage-point difference means DARKO gives that team a 72% chance while the sportsbook’s margin-adjusted chance is 65%. A higher chance for an underdog does not always mean DARKO picks it to win.</p>
+        <p>DraftKings moneylines published by ESPN are the primary source. We check pregame prices every five minutes and freeze the DARKO forecast once a game starts. After the final, ESPN-reported closing lines are used where available. The exact final executable quote is not guaranteed. Missing forecasts or prices are not counted.</p>
+        <p>The November 6 comparisons use ESPN-reported closing lines retrieved afterward, so they are labeled retrospective and kept separate. FanDuel article prices remain a labeled fallback when a primary quote is missing. Small samples and a positive difference do not establish a betting advantage.</p>
       </details>
       <div id="vegas-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
       <button id="vegas-more" class="btn" type="button" hidden>Show 30 more games</button>

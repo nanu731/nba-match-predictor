@@ -48,6 +48,24 @@ export function safeEspnLink(value) {
   } catch { return null; }
 }
 const color = value => typeof value === 'string' && /^[A-Fa-f0-9]{6}$/u.test(value) ? value : null;
+export function parseMarketOdds(rows,home,away,closingOnly=false) {
+  if(!Array.isArray(rows)) return null;
+  const money=value=>{
+    const n=typeof value==='number'?value:typeof value==='string'&&/^[+−-]?\d+$/.test(value)?Number(value.replace('−','-')):NaN;
+    return Number.isInteger(n)&&Math.abs(n)>=100&&Math.abs(n)<=100000?n:null;
+  };
+  const matches=rows.filter(row=>row?.provider?.id==='100'&&row.provider.name==='DraftKings');
+  if(matches.length!==1) return null;
+  const row=matches[0];
+  for(const [side,id] of [['home',home],['away',away]]) {
+    const supplied=row[side+'TeamOdds']?.teamId??row[side+'TeamOdds']?.team?.id;
+    if(supplied!==undefined&&String(supplied)!==id) return null;
+  }
+  const price=side=>money(row.moneyline?.[side]?.close?.odds??(!closingOnly?
+    row[side+'TeamOdds']?.current?.moneyLine?.american??row[side+'TeamOdds']?.moneyLine:undefined));
+  const h=price('home'),a=price('away');
+  return h===null||a===null?null:{bookmaker:'DraftKings',home_moneyline:h,away_moneyline:a};
+}
 function points(value) {
   if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && !/^\d+(?:\.\d+)?$/u.test(value))) return null;
   const number = Number(value);
@@ -83,6 +101,7 @@ export function parseSchedule(payload) {
       home_id: homeId, away_id: awayId,
       home_team: requiredText(home.team.displayName, 'home team name'), away_team: requiredText(away.team.displayName, 'away team name'),
       home_score: homeScore, away_score: awayScore,
+      market:parseMarketOdds(competition.odds,homeId,awayId),
       status: identifier(event.status.type.name, 'game status'), completed,
       season: year - 1, season_type: seasonType,
       neutral_site: typeof competition.neutralSite === 'boolean' ? competition.neutralSite : null,

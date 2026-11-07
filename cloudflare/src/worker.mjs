@@ -3,11 +3,11 @@ import {nyDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
 import {verifyRefreshIdentity,publishDarkoRefresh} from './darko-refresh.mjs';
 import {archiveMonth,readArchive} from './archive.mjs';
-import {readVegas,refreshVegas} from './vegas.mjs';
+import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
 import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
-const JOBS={'*/15 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
+const JOBS={'*/5 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const publicFeed=(row,ttl,now)=>({data:row?.data??null,retrieved_at:row?.retrieved_at??null,stale:!isFresh(row,ttl,now),error:row?.error?'Updates are unavailable.':null});
 export default {
@@ -34,6 +34,7 @@ export default {
         await saveScheduledPredictions(env.DB,bundle,today,Date.now());
         const vegas=input.fanduel_article?await refreshVegas(env.DB,bundle,today,
           {article:input.fanduel_article,retrievedAt:input.fanduel_retrieved_at}):null;
+        await captureMarket(env.DB,bundle,today);
         return response({...result,vegas:vegas?{status:vegas.error?'unavailable':'updated',games:vegas.data?.games?.length??0}:null});
       } catch(error) {
         console.error('DARKO refresh failed:',error.message);

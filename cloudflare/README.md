@@ -14,7 +14,7 @@ Published November 5, 2026; see [launch verification](../docs/guides/LAUNCH.md).
 | `src/store.mjs`, `migrations/` | Durable D1 caches, observed games and immutable forecast records |
 | `src/worker.mjs` | Public read-only requests and scheduled refresh entry points |
 | `public/` | Today, Players, Compare, Archive, Vegas and Guide |
-| `src/vegas.mjs`, `public/vegas.mjs` | FanDuel article parsing, paired DARKO captures and market comparisons |
+| `src/vegas.mjs`, `public/vegas.mjs` | DraftKings moneylines, reported closing lines, FanDuel fallback and paired DARKO comparisons |
 | `src/lineup.mjs` | Conditional Sleeper win adjustment and standalone DARKO forecast |
 | `scripts/bootstrap.mjs` | Local validated preparation; ignored UPSERT-only seed for a new hosted database |
 | `tests/` | R parity fixtures, parsers, real SQLite storage and service checks |
@@ -103,10 +103,10 @@ is unchanged; this feature belongs to the hosted web app.
 
 ## Refresh and budget
 
-The five cron jobs separate the workload: schedules every 15 minutes, results and
+The five cron jobs separate the workload: schedules every five minutes, results and
 standings two minutes later, news another two minutes later, team metadata daily, and a lightweight Sleeper due-check every 15 minutes.
-Sleeper’s catalogue is fetched at most once per 24 hours. A 14-minute retry window
-for 15-minute ESPN jobs avoids skipping a cycle because of scheduler jitter. Times in cron configuration are UTC. Database leases prevent concurrent
+Sleeper’s catalogue is fetched at most once per 24 hours. A four-minute schedule retry window and a 14-minute retry window
+for the other 15-minute ESPN jobs avoids skipping a cycle because of scheduler jitter. Times in cron configuration are UTC. Database leases prevent concurrent
 fetches; unsuccessful attempts respect the feed interval, including Sleeper's daily
 limit. A failed update preserves the last successful snapshot. Forecasts require
 schedule and underlying recent-result/standings sources within 20 minutes; stale data
@@ -161,36 +161,49 @@ forecast ledger entry. The Archive reproduces those deterministic estimates from
 the saved snapshot and labels them as such. Inputs first saved after tipoff cannot
 produce an archived prediction.
 
-## FanDuel comparisons
+## Sportsbook comparisons
 
-Vegas compares DARKO with the paired moneylines in FanDuel Research's dated NBA
-roundup, collected by the existing hourly GitHub update job while games remain.
-FanDuel rejected direct Cloudflare requests with HTTP 403, so the workflow sends
-the article body and acquisition time through the existing authenticated DARKO
-publication route. The server validates the date, shape, team identities and
-acquisition age before pairing the newly published DARKO inputs with the prices.
-Article acquisition must be within five minutes; normal hourly captures are
-marked delayed after 70 minutes. Missing articles retain earlier valid pairs.
-It does not use ESPN's default DraftKings feed. Each American moneyline becomes
-an implied probability; dividing each by their sum proportionally removes the
-book margin. Differences are percentage points, not percentages or a promised edge.
+Vegas prefers explicitly attributed DraftKings moneylines from ESPN. The existing
+schedule job now checks every five minutes (four-minute retry spacing), saving
+the latest valid quote and current DARKO estimate before tipoff. Source retrieval
+and model capture times are separate; live-price fields are never read. Once a
+game starts, its last captured model estimate stays fixed. An unavailable model
+or price retains the earlier complete pair, with delayed updates labeled.
 
-The source is a published article snapshot, not a live sportsbook feed or a
-verified closing line. Source first-publication, last-update and retrieval times
+After a final, the results job requests up to three missing closing-line summaries
+per run, including previous-month games that finalized after midnight. It accepts
+only matching game, team, tipoff and final-status identities. ESPN-reported closing
+moneylines replace the displayed market benchmark, preserving the saved pregame
+DARKO probability. The exact last executable sportsbook quote and its timestamp
+are not independently verified. Closing comparisons for the first nine games are
+backfilled and labeled retrospective, separately from future captured predictions.
+
+FanDuel Research remains a fallback. Direct Cloudflare article requests returned
+HTTP 403, so the existing hourly GitHub updater sends a limited article body and
+acquisition timestamp through its authenticated publication route. Acquisition
+must be within five minutes; fallback captures are marked delayed after 70 minutes.
+No new dependency, paid feed or additional cron trigger is required.
+
+Both American moneylines become implied probabilities; dividing each by their sum
+proportionally removes the book margin. Differences are percentage points, not
+percentages or a promised advantage. Neither model uses betting odds as an input.
+
+The FanDuel fallback is a published article snapshot, not a live sportsbook feed
+or a verified closing line. Source first-publication, last-update and retrieval times
 are retained; a price has no independent timestamp. Team names and date match
 ESPN identities without relying on heading or moneyline order. Unrecognized
 article layouts preserve the previous successful capture rather than guess.
 
-Before tipoff, a valid paired capture stores the current DARKO probability and
-FanDuel quote together. Further pregame refreshes can replace that pair; a missing
+Before tipoff, a valid fallback capture stores the current DARKO probability and
+FanDuel article quote together. Further pregame refreshes can replace that pair; a missing
 DARKO forecast preserves the previous complete pair. Captures freeze when the
 listed game starts. A revised tipoff requires a new valid capture. Retrospective
 prices never enter the paired pregame evaluation. No betting odds enter either
 prediction model, and no historical model artifacts are changed.
 
-The first nine games are backfilled from the November 6 article and their saved
-DARKO estimates, explicitly labeled retrospective because the article was updated
-after some games began. Both groups report correctness and probability error
+The first nine primary comparisons use ESPN-reported closing lines and their saved
+DARKO estimates, explicitly labeled retrospective. Earlier article records remain
+stored as fallback evidence. Both groups report correctness and probability error
 (Brier score) on their own matched completed games. Even picks contribute to
 probability error but are excluded from correct-pick percentages. Missing
 forecasts, missing prices and pending games do not contribute to those results.
