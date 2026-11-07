@@ -68,5 +68,8 @@ test('Guide season accuracy agrees with saved selected-model predictions and exc
     assert.ok(games.every(game=>game.split===(season==='2024'?'validation':'holdout')));
   }
   assert.equal(predictions.filter(row=>row.season==='2023').length,0);
-  assert.match(html,/<tr data-accuracy-season="2023">.*Training season<\/td><\/tr>/);
+  assert.match(html,/<tr data-accuracy-season="2023">.*Training season<\/td><td>Not tested<\/td><\/tr>/);
+  for(const season of ['2024','2025']) {
+    assert.match(html,new RegExp(`<tr data-accuracy-season="${season}">.*<td>Not tested</td></tr>`));
+  }
 });

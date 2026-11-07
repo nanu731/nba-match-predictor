@@ -150,7 +150,10 @@ correct or incorrect favorite, and exact 50% estimates are even picks. Team and
 DARKO charts appear together in both the month and full-season views, each with
 its own correct-pick count and percentage. The Guide reports historical Team
 accuracy from the saved validation and holdout predictions, separately from the
-training season and current injury adjustment.
+training season and current injury adjustment. DARKO's historical seasons are
+explicitly marked not tested. A separate Guide table loads the full-season Archive
+and calculates current Team and DARKO correct-pick percentages with each model's
+own completed directional forecasts; these are not historical backtest results.
 
 The November 6 preview saved its DARKO inputs before tipoff without saving a
 forecast ledger entry. The Archive reproduces those deterministic estimates from

@@ -80,19 +80,30 @@
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
       <section aria-labelledby="historical-accuracy-title">
-        <h3 id="historical-accuracy-title">Historical Team model accuracy</h3>
-        <p>How often the original Team model picked the winner, using saved historical predictions.</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Historical Team model accuracy by season"><table class="table model-weight-table historical-accuracy">
-          <thead><tr><th scope="col">Season</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
+        <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
+        <p>How often each model picked the winner in historical testing.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Historical winner accuracy by model and season"><table class="table model-weight-table historical-accuracy">
+          <thead><tr><th scope="col">Season</th><th scope="col">Team (original)</th><th scope="col">DARKO</th></tr></thead>
           <tbody>
-            <tr data-accuracy-season="2023"><th scope="row">2023–24</th><td colspan="2">Training season</td></tr>
-            <tr data-accuracy-season="2024"><th scope="row">2024–25</th><td>814 / 1,230</td><td>66.2%</td></tr>
-            <tr data-accuracy-season="2025"><th scope="row">2025–26</th><td>840 / 1,230</td><td>68.3%</td></tr>
+            <tr data-accuracy-season="2023"><th scope="row">2023–24</th><td>Training season</td><td>Not tested</td></tr>
+            <tr data-accuracy-season="2024"><th scope="row">2024–25</th><td>66.2%<span class="weight-detail">814 / 1,230</span></td><td>Not tested</td></tr>
+            <tr data-accuracy-season="2025"><th scope="row">2025–26</th><td>68.3%<span class="weight-detail">840 / 1,230</span></td><td>Not tested</td></tr>
           </tbody>
         </table></div>
         <p>A home win chance above 50% picks home. Below 50% picks away. Exactly 50% is an even pick and is excluded from the percentage.</p>
         <p>The 2024–25 results helped select the model. The 2025–26 results tested the selected model on a later season. Comparable test predictions were not saved for the 2023–24 training season. These results cover the original model before the injury adjustment. Today’s model was subsequently refitted on all three seasons.</p>
-      </section><h3>Win chance</h3><p id="guide-win-chance">A win chance is the model’s estimate of how likely a team is to win before tipoff. A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. The two teams’ chances add up to 100%. A favorite can still lose, so this is a probability rather than a promise.</p>
+        <p>DARKO has not been backtested for these seasons. That requires historical ratings and projected rotations from before each game.</p>
+      </section>
+      <section aria-labelledby="live-accuracy-title">
+        <h3 id="live-accuracy-title">Current season · saved picks</h3>
+        <p id="guide-accuracy-status" class="feed-status" role="status">Loading results…</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Current-season saved winner accuracy"><table class="table model-weight-table historical-accuracy">
+          <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
+          <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
+        </table></div>
+        <p>Each model uses its own saved pregame forecasts with ESPN finals, starting November 6, 2026. Earlier DARKO estimates reproduced from saved pregame inputs are included and labeled in the Archive. Even picks are excluded. Small samples do not establish which model is better.</p>
+      </section>
+      <h3>Win chance</h3><p id="guide-win-chance">A win chance is the model’s estimate of how likely a team is to win before tipoff. A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. The two teams’ chances add up to 100%. A favorite can still lose, so this is a probability rather than a promise.</p>
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. One linear regression estimates the combined points, and another estimates the gap between the teams. Those two estimates are combined to give each team’s projected points. The displayed score is rounded, is not an exact-score prediction, and may favor a different team from the win chance.</p>
       <h3>Why this pick?</h3><p id="guide-why-pick">Each pick combines team strength, recent scoring margins, home court and rest. The explanation highlights up to two signals supporting each team, ranked by their actual contribution to that game’s win estimate. A larger input difference is not automatically more important, because each input has its own learned weight. The Team model can also adjust the win chance when it has recent medical Out reports.</p>
       <details id="model-guide" class="model-guide">

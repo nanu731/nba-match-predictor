@@ -1,4 +1,4 @@
-import {setupArchive} from './archive.mjs';
+import {setupArchive,loadArchiveSeason,archiveAccuracy} from './archive.mjs';
 
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -25,6 +25,25 @@ const teams=()=>context?.teams?.data??[];
 const team=id=>teams().find(row=>row.team_id===id);
 const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
 const archive=setupArchive({json,team,escape,empty,dateLabel});
+
+let accuracyLoading=false;
+async function refreshAccuracy() {
+  if(accuracyLoading) return;
+  accuracyLoading=true;
+  const rows=$('guide-live-accuracy'),status=$('guide-accuracy-status');
+  rows.setAttribute('aria-busy','true');
+  try {
+    const data=await loadArchiveSeason(json,await json('/api/archive'));
+    rows.innerHTML=[['team','Team (original)'],['darko','DARKO']].map(([model,label])=>{
+      const {correct,total}=archiveAccuracy(data.games,model);
+      return `<tr><th scope="row">${label}</th><td>${correct} / ${total}</td><td>${total?(100*correct/total).toFixed(1)+'%':'—'}</td></tr>`;
+    }).join('');
+    const through=data.today<data.regular_season_end?data.today:data.regular_season_end;
+    status.textContent=`${formatDate(data.start+'T12:00:00Z')} – ${formatDate(through+'T12:00:00Z')}`;
+  } catch {
+    status.textContent=rows.children.length?'Could not refresh. Showing the last loaded results.':'Results are unavailable. Try Refresh.';
+  } finally {accuracyLoading=false;rows.removeAttribute('aria-busy');}
+}
 
 let guideLoaded=false,guideLoading=false;
 $('model-guide').addEventListener('toggle',async()=>{
@@ -68,6 +87,7 @@ function activate(panel,focus=false) {
   window.scrollTo({top:0,behavior:'instant'});
   glide($(panel));
   if(panel==='archive') archive.refresh();
+  if(panel==='guide') refreshAccuracy();
 }
 for(const [index,button] of [...document.querySelectorAll('[role="tab"]')].entries()) {
   button.addEventListener('click',()=>activate(button.dataset.panel));
@@ -276,7 +296,7 @@ async function load({full=false}={}) {
   setupTeams();updateRestControls();renderToday();$('schedule').removeAttribute('aria-busy');renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
   $('refresh').disabled=false;loading=false;
 }
-$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();});
+$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();});
 document.addEventListener('load',event=>{if(event.target.matches?.('.team-logo img')) event.target.parentElement.classList.remove('is-loading');},true);
 document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo img')) {event.target.hidden=true;event.target.parentElement.classList.remove('is-loading');}},true);
 setInterval(()=>{
@@ -286,7 +306,7 @@ setInterval(()=>{
     Date.parse(row.tipoff_utc), Date.parse(slate.schedule.retrieved_at)+1200000,
     (forecastModel==='darko'?row.darko_prediction?.valid_until:slate.team_valid_until)??Infinity)<=now())) renderToday();
 },60000);
-setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();}},300000);
+setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
 try {
   const cached=JSON.parse(sessionStorage.getItem(slateCacheKey));

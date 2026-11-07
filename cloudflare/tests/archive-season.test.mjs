@@ -1,9 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadArchiveSeason} from '../public/archive.mjs';
+import {loadArchiveSeason,archiveAccuracy} from '../public/archive.mjs';
 
 const season = {start:'2026-11-06',regular_season_end:'2027-04-11'};
 const game = (game_id,date) => ({game_id,date,tipoff:`${date}T22:00:00Z`});
+
+test('model accuracy counts each model’s completed directional picks independently',()=>{
+  const row=(team,darko,final)=>({win:{probability:team},darko:{win:{probability:darko}},final});
+  const homeWin={home:110,away:100},homeLoss={home:100,away:110};
+  const games=[row(.6,.4,homeWin),row(.4,.6,homeLoss),row(.4,.8,homeWin),
+    row(.8,.8,null),row(.5,.5,homeWin),row(undefined,.4,homeLoss),row(Infinity,undefined,homeWin)];
+  assert.deepEqual(archiveAccuracy(games),{correct:2,total:3});
+  assert.deepEqual(archiveAccuracy(games,'darko'),{correct:2,total:4});
+  assert.deepEqual(archiveAccuracy([],'darko'),{correct:0,total:0});
+});
 
 test('full season combines each month in order, handles reschedules, and stops on the last regular-season date', async () => {
   const latest = {...season,today:'2027-04-20',month:'2027-04',games:[game('last','2027-04-11'),game('play-in','2027-04-13')]};

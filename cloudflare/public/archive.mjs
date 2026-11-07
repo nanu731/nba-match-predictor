@@ -18,6 +18,17 @@ export function pickResult(probability,final) {
   return `<span class="pick-result ${correct?'is-correct':'is-incorrect'}">${correct?'✓ Correct':'✗ Incorrect'}</span>`;
 }
 
+export function archiveAccuracy(games,model='team') {
+  let correct=0,total=0;
+  for(const game of games) {
+    const probability=(model==='darko'?game.darko:game)?.win?.probability;
+    if(!game.final||!Number.isFinite(probability)||probability===.5) continue;
+    total++;
+    if((probability>.5)===(game.final.home>game.final.away)) correct++;
+  }
+  return {correct,total};
+}
+
 export function archiveTableRows(game) {
   const team=comparisons(game),darko=comparisons(game,'darko');
   return Object.keys(metrics).map(key=>{
@@ -169,9 +180,8 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
       const availableWidth=Math.max(220,renderedWidth-40);
       const width=Math.max(availableWidth,68+points.length*(season?8:15));
       const meanError=points.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/points.length;
-      const picks=key==='win'?points.filter(p=>p.estimate!==50):[];
-      const correct=picks.filter(p=>(p.estimate>50)===(p.actual===100)).length;
-      const accuracy=picks.length?`${correct} of ${picks.length} picks correct · ${number(100*correct/picks.length)}%`:'Even picks';
+      const {correct,total}=archiveAccuracy(games,model);
+      const accuracy=total?`${correct} of ${total} picks correct · ${number(100*correct/total)}%`:'Even picks';
       return `<figure class="archive-figure"><figcaption><h3>${modelName} · ${selected.title} vs. actual</h3><p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong>`}</p></figcaption>
         <div class="archive-legend"><span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
         <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="${modelName} charts in game order. Individual values are listed in Game details.">

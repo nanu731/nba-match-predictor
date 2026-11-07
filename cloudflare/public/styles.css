@@ -292,7 +292,7 @@ h2 { font-weight: 500; }
 .model-weight-table td, .model-weight-table thead th:last-child { text-align: right; white-space: nowrap; }
 .model-weight-table td, .model-weight-table th { border-bottom: 1px solid var(--line); }
 .model-guide .weight-effect { display: block; font-weight: 650; }
-.model-guide .weight-detail { display: block; margin-top: .3rem; font-size: var(--type-meta); font-weight: 400; color: var(--muted); }
+.model-weight-table .weight-detail { display: block; margin-top: .3rem; font-size: var(--type-meta); font-weight: 400; color: var(--muted); }
 
 /* Forecast archive */
 .archive-controls {
