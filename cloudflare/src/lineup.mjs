@@ -99,7 +99,7 @@ export function darkoPrediction(bundle, game, feed, now) {
     return darkoUnavailable('Projected rotations returned an invalid score.');
   const margin = home - away, slope = 0.12971116848;
   return {available:true, model_id:'darko_rotation_preview_v1', probability:sigmoid(margin * slope),
-    input_source:{ratings_retrieved_at:new Date(observed).toISOString(),
+    input_source:{ratings_retrieved_at:source.ratings_acquired_at??new Date(observed).toISOString(),
       ratings_as_of:source.ratings_as_of,rotation_as_of:source.rotation_as_of,ratings_through:source.ratings_through??null},
     ratings_through:source.ratings_through ?? null,
     valid_until:Math.min(Date.parse(source.ratings_as_of) + 7 * 24 * hours, Date.parse(source.rotation_as_of) + 24 * hours),

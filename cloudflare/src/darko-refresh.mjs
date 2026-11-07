@@ -85,7 +85,8 @@ export async function publishDarkoRefresh(db,input,now=Date.now()) {
     if(prior&&Date.parse(prior.source.rotation_as_of)>Date.parse(input.rotation_as_of)) continue;
     rows.set(row.game_id,{game_id:row.game_id,home_id:row.home_id,away_id:row.away_id,possessions:row.possessions,
       ratings:darkoTeamRatings(row),source:{ratings_as_of:input.ratings_as_of,rotation_as_of:input.rotation_as_of,
-        ratings_through:input.ratings_through,source_sha256:ratings.sha256,observed_at:new Date(now).toISOString()}});
+        ratings_through:input.ratings_through,ratings_acquired_at:ratings.acquired_at,
+        source_sha256:ratings.sha256,observed_at:new Date(now).toISOString()}});
     prepared++;
   }
   if(eligible.length&&!prepared) throw new Error('No scheduled matchup was prepared; saved forecasts retained.');

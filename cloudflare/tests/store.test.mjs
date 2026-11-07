@@ -384,6 +384,7 @@ test('automated DARKO publication validates source, preserves partial games and 
   const result=await publishDarkoRefresh(db,partial,now+1000);
   assert.equal(result.retained,1);
   const saved=await readCache(db,`darko:${date}`);
+  assert.equal(saved.data.games[0].source.ratings_acquired_at,stamp);
   assert.equal(saved.data.games[1].source.rotation_as_of,stamp);
   await assert.rejects(publishDarkoRefresh(db,{...partial,rotation_as_of:new Date(now-1000).toISOString()},now+2000));
   const before=rows(raw,'cache');
