@@ -62,6 +62,7 @@
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
         <div><label for="archive-search">Find a game</label><input id="archive-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
         <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Scoring margin (spread)</option><option value="total">Total points (over/under)</option></select></div>
+        <div><label for="archive-model">Chart model</label><select id="archive-model"><option value="team">Team model</option><option value="darko">DARKO</option></select></div>
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
       <div id="archive-placeholder" class="forecast-skeleton is-chart" aria-hidden="true" hidden></div>
@@ -75,7 +76,7 @@
           <button type="button" id="archive-next" class="btn">Next games</button>
         </div>
       </div>
-      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Each forecast comes from the archived team-only model and was saved before tipoff. ESPN finals include overtime. Errors are the final result minus the estimate. Spread uses home points minus away points. The totals and spreads shown are model estimates.</p></details>
+      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Team and DARKO picks are checked separately against ESPN finals, including overtime. A check means the model favored the winner. A cross means it favored the loser. An exact 50% chance is an even pick. Score errors are the final result minus the estimate. Earlier DARKO estimates reproduced from saved pregame inputs are labeled in the game details.</p></details>
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2><h3>Win chance</h3><p id="guide-win-chance">A win chance is the model’s estimate of how likely a team is to win before tipoff. A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. The two teams’ chances add up to 100%. A favorite can still lose, so this is a probability rather than a promise.</p>

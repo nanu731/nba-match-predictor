@@ -135,3 +135,18 @@ Do not commit `.wrangler/`, bootstrap SQL, provider credentials, logs or node_mo
 The database binding in `wrangler.jsonc` points to the separately provisioned
 `nba-predictor` database; its resource ID is not an authentication credential. The public address uses the account’s existing `workers.dev` subdomain.
 No standalone domain was purchased.
+
+
+## Archive model comparisons
+
+The Archive stores Team and DARKO win and score forecasts under separate model IDs.
+The schedule and results jobs save DARKO when a fresh slate snapshot exists, with
+the same pregame and immutable issuance checks as the Team model. Each game shows
+both estimates against the ESPN final. Win results use a check or cross for a
+correct or incorrect favorite, and exact 50% estimates are even picks. The chart
+model selector applies to the month and full-season views.
+
+The November 6 preview saved its DARKO inputs before tipoff without saving a
+forecast ledger entry. The Archive reproduces those deterministic estimates from
+the saved snapshot and labels them as such. Inputs first saved after tipoff cannot
+produce an archived prediction.

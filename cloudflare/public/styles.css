@@ -296,9 +296,9 @@ h2 { font-weight: 500; }
 /* Forecast archive */
 .archive-controls {
   display: grid;
-  grid-template-columns: minmax(9rem, 1fr) minmax(12rem, 1.6fr) minmax(12rem, 1.25fr);
+  grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 1.4fr) minmax(10rem, 1.25fr) minmax(7rem, .8fr);
   gap: 1rem;
-  max-width: 56rem;
+  max-width: 68rem;
   margin: 1.25rem 0 .65rem;
 }
 #archive-search {
@@ -341,10 +341,16 @@ polyline.archive-actual { stroke-dasharray: 4 3; }
 .archive-game > summary { min-height: 44px; padding: .65rem 0; }
 .archive-game > summary strong { margin-inline: .5rem; }
 .archive-game-date, .archive-game-status { color: var(--muted); font-size: var(--type-meta); }
+.archive-picks { display: block; margin-top: .25rem; font-size: var(--type-meta); }
+.pick-result { white-space: nowrap; font-weight: 650; }
+.pick-result.is-correct { color: #215b3c; }
+.pick-result.is-incorrect { color: #963421; }
+.archive-errors caption { text-align: left; color: var(--muted); font-size: var(--type-meta); margin-bottom: .5rem; }
+.archive-errors td { min-width: 7rem; }
 .archive-game-body { padding: 0 0 1rem 1.15rem; }
 .archive-game-body dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; margin: .25rem 0 1rem; }
 .archive-game-body dd { margin-left: 0; }
-.archive-errors { width: 100%; }
+.archive-errors { width: 100%; min-width: 50rem; }
 @media (max-width: 700px) {
   .archive-controls { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
   .archive-controls > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }

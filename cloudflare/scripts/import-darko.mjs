@@ -15,7 +15,8 @@ if (snapshots.some(snapshot => !validDate(snapshot.date) || snapshot.date !== ny
   throw new Error('Supply a current snapshot for today with complete game rotations.');
 const earliest = key => new Date(Math.min(...snapshots.map(snapshot => Date.parse(snapshot[key])))).toISOString();
 const snapshot = {source:'DARKO',date:snapshots[0].date,ratings_as_of:earliest('ratings_as_of'),
-  rotation_as_of:earliest('rotation_as_of'),games:snapshots.flatMap(value => value.games)};
+  rotation_as_of:earliest('rotation_as_of'),model_id:'darko_rotation_preview_v1',
+  games:snapshots.flatMap(value => value.games)};
 if (!validDarkoSnapshot(snapshot, now.getTime())) throw new Error('The combined snapshot needs unique games and valid rotations.');
 const through = snapshots.map(value => value.ratings_through);
 if (through.every(validDate)) snapshot.ratings_through = through.sort()[0];

@@ -54,7 +54,8 @@ export async function allResults(db) {
 }
 
 export async function recordForecasts(db,bundle,games,infer,source,now=Date.now()) {
-  const deployment=`cloudflare-v1:${bundle.identities['data/model.rds']}:${bundle.identities['data/score_model.rds']}`;
+  const darko=source.forecast_family==='darko';
+  const deployment=`${darko?'cloudflare-darko-v1':'cloudflare-v1'}:${bundle.identities['data/model.rds']}:${bundle.identities['data/score_model.rds']}`;
   const stamp=new Date(now).toISOString();
   await db.prepare('INSERT OR IGNORE INTO deployments VALUES(?,?,?)').bind(deployment,stamp,JSON.stringify(bundle.identities)).run();
   const existing=await db.prepare('SELECT game_id,home_id,away_id FROM observed_games WHERE model_id=?').bind(deployment).all();
@@ -72,7 +73,8 @@ export async function recordForecasts(db,bundle,games,infer,source,now=Date.now(
     const result=infer(game),tip=Date.parse(game.tipoff_utc),horizon=tip-now>7200000?'early':'final120';
     for(const target of ['win','score']) {
       const value=target==='win'?result:result.score;
-      const identity=target==='win'?bundle.win.model_id:bundle.score.model_id;
+      const identity=darko?result.model_id??'darko_rotation_preview_v1':
+        target==='win'?bundle.win.model_id:bundle.score.model_id;
       const provenance=JSON.stringify({...source,model_id:identity,features:result.features,inputs:value?.inputs});
       observations.push([deployment,game.game_id,target,horizon,stamp,value?.available?'eligible':value?.reason??'unavailable',provenance]);
       if(value?.available&&Date.now()<tip) forecasts.push([deployment,game.game_id,target,horizon,stamp,game.tipoff_utc,game.home_id,game.away_id,

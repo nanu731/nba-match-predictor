@@ -2,6 +2,7 @@ import {advanceDate,predictMatchup} from './model.mjs';
 import {nyDate,validDate,fetchSchedule,fetchTeams,fetchNews,fetchAvailability,fetchStandings,fetchResults} from './feeds.mjs';
 import {readCache,writeCache,failCache,refreshCache,isFresh,saveResults,allResults,recordForecasts} from './store.mjs';
 import {saveOutsideModelFinals} from './archive.mjs';
+import {darkoPrediction} from './lineup.mjs';
 
 export const seasonFor=date=>Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0);
 export const addDays=(date,n)=>new Date(Date.parse(`${date}T12:00:00Z`)+n*86400000).toISOString().slice(0,10);
@@ -98,11 +99,17 @@ export async function readState(db,bundle,today,now=Date.now()) {
   return {cached,ready,reason:ready?null:'Recent results are unavailable. Predictions will return after the next successful update.'};
 }
 export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
-  const [feed,state]=await Promise.all([readCache(db,`schedule:${today}`),readState(db,bundle,today,now)]);
+  const [feed,state,darko]=await Promise.all([readCache(db,`schedule:${today}`),readState(db,bundle,today,now),readCache(db,`darko:${today}`)]);
   if (!feed?.data) return;
   const ready=isFresh(feed,1200,now)&&state.ready;
   await recordForecasts(db,bundle,feed.data,game=>inferGame(bundle,state.cached?.data,game,{now,ready,reason:state.reason}),
     {schedule_retrieved_at:feed.retrieved_at,history_retrieved_at:state.cached?.retrieved_at,source_times:state.cached?.data?.source_times,coverage_verified:ready},now);
+  if(darko?.data) await recordForecasts(db,bundle,feed.data,game=>{
+    const reason=!isFresh(feed,1200,now)?'Schedule is stale.':blockReason(game,now);
+    return reason?{available:false,reason,score:{available:false,reason}}:darkoPrediction(bundle,game,darko,now);
+  },{forecast_family:'darko',schedule_retrieved_at:feed.retrieved_at,
+    ratings_retrieved_at:darko.retrieved_at,ratings_as_of:darko.data.ratings_as_of,
+    rotation_as_of:darko.data.rotation_as_of,coverage_verified:isFresh(feed,1200,now)},now);
 }
 export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={}) {
   const today=nyDate(new Date(now).toISOString());

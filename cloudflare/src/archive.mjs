@@ -1,5 +1,6 @@
 import {nyDate,validDate} from './feeds.mjs';
 import {readCache,writeCache} from './store.mjs';
+import {darkoPrediction} from './lineup.mjs';
 
 export const ARCHIVE_START = '2026-11-06';
 // Final regular-season date in the NBA's 2026–27 schedule release.
@@ -38,11 +39,12 @@ function compactGame(game) {
     home_id:game.home_id, away_id:game.away_id, home:game.home_team, away:game.away_team,
     home_abbr:game.home_abbreviation, away_abbr:game.away_abbreviation,
     final:final ? {home:game.home_score,away:game.away_score} : null,
-    win:null, score:null
+    neutral_site:game.neutral_site,
+    win:null, score:null, darko:{win:null,score:null}
   };
 }
 
-export async function readArchive(db,month,today) {
+export async function readArchive(db,month,today,bundle=null) {
   const from = month === firstMonth ? ARCHIVE_START : `${month}-01`;
   const through = today.slice(0,7) === month ? today : `${month}-31`;
   const output = {start:ARCHIVE_START, regular_season_end:REGULAR_SEASON_END, today, month, games:[]};
@@ -80,22 +82,40 @@ export async function readArchive(db,month,today) {
     .sort((a,b) => a.tipoff.localeCompare(b.tipoff) || a.game_id.localeCompare(b.game_id));
   if (!output.games.length) return output;
 
-  const {results:forecasts} = await db.prepare(`SELECT game_id,home_id,away_id,issued_at,tipoff_utc,target,forecast
+  const {results:forecasts} = await db.prepare(`SELECT model_id,game_id,home_id,away_id,issued_at,tipoff_utc,target,forecast
     FROM forecasts WHERE game_id IN (SELECT value FROM json_each(?))
     AND json_extract(source,'$.coverage_verified') = 1
     ORDER BY issued_at DESC, horizon DESC, model_id DESC
   `).bind(JSON.stringify(output.games.map(game => game.game_id))).all();
   for (const saved of forecasts) {
     const game = games.get(saved.game_id);
+    const target = saved.model_id.startsWith('cloudflare-darko-v1:') ? game.darko : game;
     const issued = Date.parse(saved.issued_at);
-    if (game[saved.target] || saved.home_id !== game.home_id || saved.away_id !== game.away_id ||
+    if (target[saved.target] || saved.home_id !== game.home_id || saved.away_id !== game.away_id ||
       !(issued < Date.parse(game.tipoff) && issued < Date.parse(saved.tipoff_utc))) continue;
     const value = JSON.parse(saved.forecast);
     if (saved.target === 'win' && Number.isFinite(value.probability) && value.probability >= 0 && value.probability <= 1) {
-      game.win = {probability:value.probability, issued:saved.issued_at};
+      target.win = {probability:value.probability, issued:saved.issued_at};
     }
     if (saved.target === 'score' && [value.home_points,value.away_points,value.total,value.margin].every(Number.isFinite)) {
-      game.score = {home:value.home_points, away:value.away_points, total:value.total, margin:value.margin, issued:saved.issued_at};
+      target.score = {home:value.home_points, away:value.away_points, total:value.total, margin:value.margin, issued:saved.issued_at};
+    }
+  }
+  if(bundle) {
+    const {results:rows} = await db.prepare(`SELECT payload,retrieved_at,error FROM cache
+      WHERE key BETWEEN ? AND ? AND payload IS NOT NULL`).bind(`darko:${from}`,`darko:${through}`).all();
+    const snapshots = new Map(rows.map(row=>({...row,data:JSON.parse(row.payload)})).map(row=>[row.data.date,row]));
+    for(const game of output.games) {
+      if(game.darko.win || game.darko.score || typeof game.neutral_site!=='boolean') continue;
+      const snapshot = snapshots.get(game.date), stamp=Date.parse(snapshot?.retrieved_at);
+      if(!(stamp<Date.parse(game.tipoff))) continue;
+      if(snapshot.data.model_id!=='darko_rotation_preview_v1'&&snapshot.data.date!=='2026-11-06') continue;
+      // Earlier preview releases kept inputs only. Rebuild those with an explicit label.
+      const result=darkoPrediction(bundle,{...game,game_date:game.date},snapshot,stamp);
+      if(!result.available) continue;
+      game.darko={reconstructed:true,inputs_saved:snapshot.retrieved_at,
+        win:{probability:result.probability},
+        score:{home:result.score.home_points,away:result.score.away_points,total:result.score.total,margin:result.score.margin}};
     }
   }
   return output;

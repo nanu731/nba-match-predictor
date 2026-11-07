@@ -46,7 +46,7 @@ export default {
       if(url.pathname==='/api/archive') {
         const month=archiveMonth(url.searchParams.get('month'),today);
         if(!month) return response({error:'Choose an archive month from November 2026 onward.'},400);
-        return response(await readArchive(env.DB,month,today));
+        return response(await readArchive(env.DB,month,today,bundle));
       }
       if(url.pathname==='/api/compare') {
         const home=url.searchParams.get('home'),away=url.searchParams.get('away'),date=url.searchParams.get('date');

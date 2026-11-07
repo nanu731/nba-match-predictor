@@ -34,3 +34,21 @@ test('full season reuses the opening month and shows only games through today', 
   assert.deepEqual((await loadArchiveSeason(noFetch,latest)).games,[latest.games[0]]);
   assert.deepEqual((await loadArchiveSeason(noFetch,{...latest,today:'2026-11-05'})).games,[]);
 });
+
+test('winner results score both sides, preserve even picks and show home outcomes as words', async () => {
+  const {pickResult,archiveTableRows} = await import('../public/archive.mjs');
+  const homeWin={home:110,away:100},homeLoss={home:100,away:110};
+  assert.match(pickResult(.6,homeWin),/✓ Correct/);
+  assert.match(pickResult(.4,homeLoss),/✓ Correct/);
+  assert.match(pickResult(.6,homeLoss),/✗ Incorrect/);
+  assert.match(pickResult(.4,homeWin),/✗ Incorrect/);
+  assert.equal(pickResult(.5,homeWin),'Even pick');
+  assert.equal(pickResult(.6,null),'Pending');
+  assert.equal(pickResult(undefined,homeWin),'—');
+  const html=archiveTableRows({final:homeWin,win:{probability:.6},darko:{win:{probability:.4}}});
+  const winRow=html.split('</tr>')[0];
+  assert.match(winRow,/<td>60.0%<\/td><td>40.0%<\/td><td>Win<\/td>/);
+  assert.match(winRow,/✓ Correct/);
+  assert.match(winRow,/✗ Incorrect/);
+  assert.doesNotMatch(winRow,/100.0%|percentage points/);
+});

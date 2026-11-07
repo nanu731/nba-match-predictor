@@ -8,7 +8,7 @@ import {readCache, writeCache, failCache, refreshCache, isFresh, saveResults, al
 import {initialState} from '../src/model.mjs';
 import {archiveMonth,readArchive,saveOutsideModelFinals} from '../src/archive.mjs';
 import {nyDate, parseSchedule} from '../src/feeds.mjs';
-import {addDays, seasonFor, rebuildStates, refreshJob} from '../src/service.mjs';
+import {addDays, seasonFor, rebuildStates, refreshJob, saveScheduledPredictions} from '../src/service.mjs';
 
 const schema = readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8');
 // Exercise the production SQL against SQLite, rather than mirroring storage in a Map.
@@ -316,4 +316,53 @@ test('ESPN refresh archives out-of-model finals without using them to update rat
   assert.deepEqual(games.map(game=>[game.game_id,game.final.home,game.final.away]),[
     ['cup-result',112,110],['regular-result',112,110]
   ]);
+});
+
+test('Team and DARKO forecasts keep separate immutable records and Archive estimates', async t => {
+  const {db,raw}=memory(t), now=Date.now(), scheduled=game('dual-model');
+  await recordForecasts(db,bundle,[scheduled],()=>estimate(.6),source,now);
+  await recordForecasts(db,bundle,[scheduled],()=>({...estimate(.4),model_id:'darko_rotation_preview_v1'}),
+    {...source,forecast_family:'darko'},now);
+  await recordForecasts(db,bundle,[scheduled],()=>estimate(.9),{...source,forecast_family:'darko'},now+1000);
+  assert.equal(rows(raw,'forecasts').length,4);
+  const date=nyDate(scheduled.tipoff_utc);
+  await saveResults(db,[{...scheduled,game_date:date,season:seasonFor(date),completed:true,status:'STATUS_FINAL',home_score:112,away_score:110}]);
+  const archived=await readArchive(db,date.slice(0,7),date);
+  assert.equal(archived.games[0].win.probability,.6);
+  assert.equal(archived.games[0].darko.win.probability,.4);
+});
+
+test('earlier DARKO inputs reconstruct only when saved before tipoff and retain their label',async t=>{
+  const {db}=memory(t), today='2026-11-07';
+  const final=parseSchedule({events:[finalEvent('reconstructed','2026-11-06')]})[0];
+  await saveResults(db,[final]);
+  const data={source:'DARKO',date:'2026-11-06',ratings_as_of:'2026-11-04T00:00:00Z',
+    rotation_as_of:'2026-11-06T14:00:00Z',games:[{game_id:final.game_id,home_id:'1',away_id:'2',possessions:100,
+      ratings:{home:{offense:2,defense:1},away:{offense:0,defense:0}}}]};
+  const model={score:{margin_coefficients:[3],difference_scale:[1]}};
+  await writeCache(db,'darko:2026-11-06',data,final.tipoff_utc);
+  assert.equal((await readArchive(db,'2026-11',today,model)).games[0].darko.win,null);
+  await writeCache(db,'darko:2026-11-06',data,'2026-11-06T15:00:00Z');
+  const darko=(await readArchive(db,'2026-11',today,model)).games[0].darko;
+  assert.equal(darko.reconstructed,true);
+  assert.equal(darko.inputs_saved,'2026-11-06T15:00:00Z');
+  assert.ok(darko.win.probability>.5);
+  assert.equal(darko.score.margin,6);
+});
+
+
+test('scheduled saves record DARKO independently when team history is unavailable',async t=>{
+  const {db,raw}=memory(t),now=Date.now();
+  const scheduled={...game('scheduled-darko'),neutral_site:false};
+  const date=nyDate(scheduled.tipoff_utc),stamp=new Date(now).toISOString();
+  const model={...bundle,score:{...bundle.score,margin_coefficients:[3],difference_scale:[1]}};
+  await writeCache(db,`schedule:${date}`,[scheduled],stamp);
+  await writeCache(db,`darko:${date}`,{source:'DARKO',date,ratings_as_of:stamp,rotation_as_of:stamp,
+    games:[{game_id:scheduled.game_id,home_id:'1',away_id:'2',possessions:100,
+      ratings:{home:{offense:2,defense:1},away:{offense:0,defense:0}}}]},stamp);
+  await saveScheduledPredictions(db,model,date,now);
+  const saved=rows(raw,'forecasts');
+  assert.equal(saved.length,2);
+  assert.ok(saved.every(row=>row.model_id.startsWith('cloudflare-darko-v1:')));
+  assert.deepEqual(saved.map(row=>row.target).sort(),['score','win']);
 });
