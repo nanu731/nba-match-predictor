@@ -1,6 +1,6 @@
 # DARKO automation research
 
-Checked November 7, 2026 against official documentation. Account settings and live uploads were not tested.
+Checked November 7, 2026 against official documentation. Account and hosted verification are recorded in the operation sections below.
 
 ## Private Actions and zero spending
 
@@ -56,3 +56,19 @@ Actions, and daily source failures fail the job after any valid cached-data reco
 Operational limits include GitHub scheduling delays, shared free compute capacity,
 changes to DARKO's export control, and publisher delays. These are monitored through
 workflow failures and the source dates returned with live DARKO estimates.
+
+
+## Hosted verification on November 7
+
+The [first hosted run](https://github.com/nanu731/nba-match-predictor/actions/runs/42346583519)
+completed in 72 seconds. It downloaded the official source, prepared all seven
+scheduled games, and saved fourteen DARKO win/score forecasts before tipoff.
+The live API returned all seven estimates with ratings through November 5.
+
+The [repeat hosted run](https://github.com/nanu731/nba-match-predictor/actions/runs/42346777785)
+completed in 67 seconds. The source acquisition timestamp and content hash were
+unchanged, confirming source reuse. The source and rotation refresh succeeded,
+and the original fourteen forecast records remained intact. Anonymous access to
+the private automation endpoint returned HTTP 401. Sixty-nine Node tests and the
+five R preparation test groups passed, including malformed input, source/date
+regression, partial-game retention, and concurrent-publication checks.

@@ -23,8 +23,8 @@ works” disclosure. Its read-only `/api/model` data comes directly from the fix
 parameters, without a database query. A regression check reconstructs independent
 R outputs from the displayed-unit weights; another enforces the four-sentence copy.
 
-Wrangler is the only direct development dependency; Node's test runner and SQLite
-support supply the tests. The browser has no framework dependency. Package versions
+Wrangler deploys the app and Playwright downloads the official DARKO CSV. Node's
+test runner and SQLite support supply the tests. The browser has no framework dependency. Package versions
 are locked in `package-lock.json`; installed packages and runtime state are ignored.
 
 ## Prediction and record policy
@@ -71,8 +71,11 @@ snapshots) or a normalized snapshot with:
 
 Import a complete slate together via Wrangler D1. Forecasts require matching scheduled
 teams, an unstarted regular-season game, ratings dated within seven days and rotations
-prepared within 24 hours. The official CSV download is a manual refresh input.
-Missing or expired data shows an unavailable preview.
+prepared within 24 hours. The GitHub workflow in `.github/workflows/darko-refresh.yml`
+checks hourly at minute 17, downloads an advanced source edition or a CSV last
+acquired over 24 hours ago, and rebuilds pregame rotations using the accepted source.
+A manual dispatch can force a download. Missing or expired data shows an unavailable
+preview. See [automation operation](../docs/guides/DARKO_AUTOMATION.md).
 
 The static page renders its first loading state before JavaScript. The browser reuses a
 recent slate while revalidating and reuses comparisons only for identical inputs.
