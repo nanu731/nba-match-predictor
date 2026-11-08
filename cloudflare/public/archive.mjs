@@ -121,6 +121,14 @@ function drawChart(points, metric, error, width, escape, season) {
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${grid}${labels}${error ? series('error',pickChart?pick:p=>p.actual-p.estimate) : series('estimate',p=>p.estimate)+series('actual',p=>p.actual)}</svg>`;
 }
 
+export function archiveCalendarDays(month,start,end) {
+  const first=new Date(`${month}-01T12:00:00Z`),days=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  return [...Array(first.getUTCDay()).fill(null),...Array.from({length:days},(_,index)=>{
+    const date=`${month}-${String(index+1).padStart(2,'0')}`;
+    return {date,day:index+1,disabled:date<start||date>end};
+  })];
+}
+
 export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   const $ = id => document.getElementById(id);
   const range = $('archive-range'), search = $('archive-search'), metric = $('archive-metric');
@@ -130,6 +138,60 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   const monthLabel = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
   const dateRangeLabel = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
   let data, request = 0, latestMonth, renderedWidth, page = 0, shownGames = [];
+
+  const calendar=$('archive-calendar'),calendarButton=$('archive-calendar-button'),calendarDays=$('archive-calendar-days');
+  let selectedDate='',calendarMonth='';
+  const calendarEnd=()=>data.today<data.regular_season_end?data.today:data.regular_season_end;
+  const shiftDate=(date,days)=>new Date(Date.parse(`${date}T12:00:00Z`)+days*86400000).toISOString().slice(0,10);
+  const shiftMonth=(month,offset)=>{const date=new Date(`${month}-01T12:00:00Z`);date.setUTCMonth(date.getUTCMonth()+offset);return date.toISOString().slice(0,7);};
+  function drawCalendar(focusDate) {
+    if(!data) return;
+    calendarMonth||=selectedDate.slice(0,7)||(range.value!==SEASON?range.value:calendarEnd().slice(0,7));
+    const end=calendarEnd();
+    $('archive-calendar-title').textContent=monthLabel.format(new Date(`${calendarMonth}-01T12:00:00Z`));
+    $('archive-calendar-prev').disabled=calendarMonth<=data.start.slice(0,7);
+    $('archive-calendar-next').disabled=calendarMonth>=end.slice(0,7);
+    const days=archiveCalendarDays(calendarMonth,data.start,end);
+    const preferred=focusDate||selectedDate;
+    const active=preferred?.startsWith(calendarMonth)?preferred:data.today.startsWith(calendarMonth)?data.today:days.find(day=>day&&!day.disabled)?.date;
+    calendarDays.innerHTML=days.map(day=>day?`<button type="button" data-date="${day.date}" aria-label="${escape(dateRangeLabel.format(new Date(`${day.date}T12:00:00Z`)))}" aria-pressed="${selectedDate===day.date}" ${day.date===data.today?'aria-current="date"':''} tabindex="${day.date===active?0:-1}" ${day.disabled?'disabled':''}>${day.day}</button>`:'<span aria-hidden="true"></span>').join('');
+    const label=$('archive-date-selection');label.hidden=!selectedDate;
+    label.textContent=selectedDate?dateRangeLabel.format(new Date(`${selectedDate}T12:00:00Z`)):'';
+    calendarButton.setAttribute('aria-label',selectedDate?`Change game date: ${label.textContent}`:'Choose a game date');
+    calendarButton.classList.toggle('has-date',!!selectedDate);
+    $('archive-date-clear').disabled=!selectedDate;
+    if(focusDate) calendarDays.querySelector(`[data-date="${focusDate}"]`)?.focus();
+  }
+  function positionCalendar() {
+    const box=calendarButton.getBoundingClientRect(),popup=calendar.getBoundingClientRect();
+    calendar.style.left=`${Math.max(12,Math.min(box.right-popup.width,innerWidth-popup.width-12))}px`;
+    calendar.style.top=`${Math.max(12,Math.min(box.bottom+8,innerHeight-popup.height-12))}px`;
+  }
+  calendar.addEventListener('beforetoggle',event=>{if(event.newState==='open') {calendarMonth=selectedDate.slice(0,7)||(range.value!==SEASON?range.value:calendarEnd().slice(0,7));drawCalendar();}});
+  calendar.addEventListener('toggle',event=>{if(event.newState==='open') {positionCalendar();calendarDays.querySelector('[tabindex="0"]')?.focus();}});
+  $('archive-calendar-prev').addEventListener('click',()=>{calendarMonth=shiftMonth(calendarMonth,-1);drawCalendar();positionCalendar();});
+  $('archive-calendar-next').addEventListener('click',()=>{calendarMonth=shiftMonth(calendarMonth,1);drawCalendar();positionCalendar();});
+  calendarDays.addEventListener('keydown',event=>{
+    const date=event.target.dataset.date;
+    if(!date) return;
+    const weekday=new Date(`${date}T12:00:00Z`).getUTCDay();
+    const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-weekday,End:6-weekday}[event.key];
+    if(delta===undefined) return;
+    event.preventDefault();const next=shiftDate(date,delta);
+    if(next<data.start||next>calendarEnd()) return;
+    calendarMonth=next.slice(0,7);drawCalendar(next);positionCalendar();
+  });
+  calendarDays.addEventListener('click',async event=>{
+    const date=event.target.closest('[data-date]')?.dataset.date;
+    if(!date) return;
+    const previousDate=selectedDate;selectedDate=date;page=0;calendar.hidePopover();calendarButton.focus();
+    if(range.value!==SEASON&&range.value!==date.slice(0,7)) {
+      range.value=date.slice(0,7);
+      if(!await refresh()&&selectedDate===date) selectedDate=previousDate;
+    } else render();
+    drawCalendar();
+  });
+  $('archive-date-clear').addEventListener('click',()=>{selectedDate='';page=0;drawCalendar();render();calendar.hidePopover();calendarButton.focus();});
 
   function displayGame(game) {
     const home = game.home ?? team(game.home_id)?.team ?? `Team ${game.home_id}`;
@@ -193,6 +255,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     renderedWidth = charts.clientWidth;
     const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const games = data.games.map(displayGame).filter(game => {
+      if(selectedDate&&game.date!==selectedDate) return false;
       if (selectedTeam!=='all'&&String(game.home_id)!==selectedTeam&&String(game.away_id)!==selectedTeam) return false;
       if (!terms.length) return true;
       const text = [game.label,game.date,dateLabel(game.date),game.home_abbr,game.away_abbr,game.game_id].join(' ').toLowerCase();
@@ -239,10 +302,10 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     const start = page*PAGE_SIZE;
     const games = shownGames.slice(start,start+PAGE_SIZE);
     const opened = new Set([...list.querySelectorAll('details[open]')].map(item=>item.dataset.id));
-    const filtering = search.value.trim().length > 0 || teamFilter.value !== 'all';
+    const filtering = !!selectedDate || search.value.trim().length > 0 || teamFilter.value !== 'all';
     list.innerHTML = games.length ? games.map((game,i)=>gameDetails(game,start+i)).join('') : empty(
       filtering ? 'No games match your filters' : 'No games recorded yet',
-      filtering ? 'Choose All teams, clear the search, or try another date range.' : 'Games appear here as ESPN publishes schedules and results.'
+      filtering ? 'Choose All teams, clear the search or calendar date, or try another date range.' : 'Games appear here as ESPN publishes schedules and results.'
     );
     games.forEach((game,i)=>{
       const detail = $(`archive-game-${start+i}`);
@@ -276,7 +339,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
         `<option value="${month}">${monthLabel.format(new Date(`${month}-01T00:00:00Z`))}</option>`);
       range.innerHTML = `<option value="${SEASON}">Full regular season</option>${choices.join('')}`;
       range.value = next.month;
-      range.disabled = false;
+      range.disabled = false;calendarButton.disabled=false;
       charts.hidden = gameSection.hidden = false;
       if (JSON.stringify(data) !== JSON.stringify(next) || status.dataset.error || renderedWidth !== charts.clientWidth) {
         if (data?.month !== next.month) page = 0;
@@ -284,6 +347,8 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
         delete status.dataset.error;
         render();
       }
+      drawCalendar();
+      return true;
     } catch {
       if (version !== request) return;
       status.dataset.error = 'true';
@@ -292,18 +357,20 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
         range.value = data.month;
         charts.hidden = gameSection.hidden = false;
       }
+      return false;
     } finally {
       if (version === request) placeholder.hidden = true;
     }
   }
 
-  range.addEventListener('change',refresh);
+  range.addEventListener('change',()=>{selectedDate='';calendarMonth='';page=0;render();refresh();});
   search.addEventListener('input',()=>{page=0;render();});
   teamFilter.addEventListener('change',()=>{page=0;render();});
   previous.addEventListener('click',()=>{page--;renderGamePage();});
   nextPage.addEventListener('click',()=>{page++;renderGamePage();});
   metric.addEventListener('change',render);
   window.addEventListener('resize',()=>{
+    if(calendar.matches(':popover-open')) positionCalendar();
     if (charts.clientWidth && charts.clientWidth !== renderedWidth) render();
   });
   charts.addEventListener('click',event=>{

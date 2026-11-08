@@ -18,7 +18,7 @@ months['2026-10'][0].win.kind='replay';
 months['2026-10'][0].score={...months['2026-10'][0].score,kind:'replay'};
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
-  const errors=[];
+  const errors=[];let failMonth='';
   async function openArchive(metadata=teams) {
     const page=await browser.newPage({viewport:{width:1280,height:900}});
     page.on('pageerror',error=>errors.push(error.message));
@@ -36,6 +36,7 @@ try {
     `}));
     await page.route('**/api/archive*',route=>{
       const month=new URL(route.request().url()).searchParams.get('month')??'2026-11';
+      if(month===failMonth) return route.abort();
       return route.fulfill({contentType:'application/json',body:JSON.stringify({start:'2026-10-20',today:'2026-11-07',
         regular_season_end:'2027-04-11',month,games:months[month]??[]})});
     });
@@ -84,6 +85,51 @@ try {
   assert.equal(await page.locator('#archive-game-31').evaluate(element=>element.open),true);
   await page.setViewportSize({width:375,height:900});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'controls fit mobile width');
+  assert.equal(await page.locator('#archive-search').getAttribute('placeholder'),'Team or matchup');
+  await page.locator('#archive-calendar-button').click();
+  assert.equal(await page.locator('#archive-calendar').evaluate(el=>el.matches(':popover-open')),true);
+  assert.equal(await page.locator('[data-date="2026-11-08"]').isDisabled(),true);
+  await page.locator('[data-date="2026-11-01"]').click();
+  assert.equal(await page.locator('.archive-game').count(),1,'calendar filters the full season to one day');
+  assert.match(await page.locator('#archive-date-selection').innerText(),/Nov 1, 2026/);
+  await page.locator('#archive-search').fill('No such team');
+  assert.equal(await page.locator('.archive-game').count(),0,'calendar combines with text search');
+  await page.locator('#archive-search').fill('');
+  await page.locator('#archive-calendar-button').click();
+  await page.locator('[data-date="2026-11-01"]').focus();await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.date),'2026-11-02');
+  await page.keyboard.press('Enter');
+  assert.match(await page.locator('.archive-game').innerText(),/2026-11-02/);
+  await page.locator('#archive-calendar-button').click();await page.locator('#archive-calendar-prev').click();
+  assert.equal(await page.locator('[data-date="2026-10-19"]').isDisabled(),true);
+  assert.equal(await page.locator('#archive-calendar-prev').isDisabled(),true);
+  await page.locator('[data-date="2026-10-20"]').click();
+  assert.match(await page.locator('.archive-game').innerText(),/2026-10-20/);
+  await page.locator('#archive-calendar-button').click();await page.locator('#archive-date-clear').click();
+  assert.equal(await page.locator('#archive-page-count').innerText(),'1–30 of 40');
+  assert.equal(await page.locator('#archive-date-selection').isVisible(),false);
+  await page.locator('#archive-range').selectOption('2026-11');
+  await page.waitForFunction(()=>document.getElementById('archive-page-count').textContent==='1–30 of 38');
+  await page.locator('#archive-calendar-button').click();await page.locator('#archive-calendar-prev').click();
+  await page.locator('[data-date="2026-10-21"]').click();
+  await page.waitForFunction(()=>document.getElementById('archive-range').value==='2026-10'&&document.querySelectorAll('.archive-game').length===1);
+  assert.match(await page.locator('.archive-game').innerText(),/2026-10-21/,'calendar loads another month when needed');
+  await page.locator('#archive-calendar-button').click();
+  const popup=await page.locator('#archive-calendar').boundingBox();
+  assert.ok(popup.x>=0&&popup.x+popup.width<=375&&popup.y>=0&&popup.y+popup.height<=900,'calendar fits a small phone');
+  await page.screenshot({path:'/tmp/nba-archive-calendar-mobile.png',fullPage:true});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#archive-calendar').evaluate(el=>el.matches(':popover-open')),false);
+  assert.equal(await page.locator('#archive-calendar-button').evaluate(el=>el===document.activeElement),true);
+  await page.setViewportSize({width:1280,height:900});await page.locator('#archive-calendar-button').click();
+  await page.keyboard.press('Escape');failMonth='2026-11';
+  await page.locator('#archive-calendar-button').click();await page.locator('#archive-calendar-next').click();
+  await page.locator('[data-date="2026-11-02"]').click();
+  await page.waitForFunction(()=>document.getElementById('archive-status').textContent.includes('Could not refresh')&&document.getElementById('archive-date-selection').textContent.includes('Oct 21'));
+  assert.equal(await page.locator('#archive-range').inputValue(),'2026-10','failed month loads restore the previous month');
+  assert.match(await page.locator('.archive-game').innerText(),/2026-10-21/,'failed month loads preserve the last games and calendar date');
+  failMonth='';await page.locator('#archive-calendar-button').click();
+  await page.screenshot({path:'/tmp/nba-archive-calendar-desktop.png',fullPage:true});
   const fallback=await openArchive([]);
   assert.equal(await fallback.locator('#archive-team option').count(),5,'archive game names populate choices when metadata is unavailable');
   await fallback.locator('#archive-team').selectOption('1');
@@ -91,5 +137,5 @@ try {
   assert.equal(await fallback.locator('#archive-team option').count(),31,'late team metadata fills all choices');
   assert.equal(await fallback.locator('#archive-team').inputValue(),'1','late metadata preserves the selected team');
   assert.deepEqual(errors,[]);
-  console.log('PASS: Archive team choices, home/away matching, separate replay charts, saved accuracy, combined date/search filters, pagination, retained selections, empty results and mobile layout.');
+  console.log('PASS: Archive team choices, home/away matching, separate replay charts, saved accuracy, combined date/search filters, pagination, retained selections, empty results, custom calendar dates/months/boundaries, keyboard selection, Escape focus return and mobile layout.');
 } finally {await browser.close();}

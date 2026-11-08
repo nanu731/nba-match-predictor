@@ -482,3 +482,26 @@ body { font-variant-numeric: tabular-nums; }
 .pick-winner .daily-pick-result { grid-column: 1 / -1; }
 .daily-pick-result.is-correct { color: #216247; }
 .daily-pick-result.is-incorrect { color: #a13432; }
+
+.archive-search-tools { display: flex; align-items: stretch; gap: .4rem; }
+.archive-search-tools input { min-width: 0; flex: 1; }
+.calendar-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; min-width: 44px; padding: .5rem; }
+.calendar-toggle.has-date { color: var(--surface); background: var(--ink); }
+#archive-date-selection { margin: .4rem 0 0; }
+.archive-calendar { position: fixed; inset: auto; margin: 0; width: min(352px,calc(100vw - 24px)); padding: .75rem; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); box-shadow: 0 12px 36px rgb(21 40 63 / .18); }
+.calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.calendar-heading h3 { margin: 0; font-size: 1.05rem; }
+.calendar-heading .btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: .5rem; }
+.calendar-weekdays,.calendar-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); text-align: center; }
+.calendar-weekdays { margin-top: .75rem; color: var(--muted); font-size: .8rem; }
+.calendar-weekdays span { padding: .4rem 0; }
+.calendar-days button { min-height: 44px; padding: .35rem 0; border: 0; border-radius: 6px; color: var(--ink); background: transparent; font-variant-numeric: tabular-nums; }
+.calendar-days button:hover:not(:disabled) { background: var(--paper); }
+.calendar-days button[aria-current="date"] { text-decoration: underline; text-underline-offset: .3em; }
+.calendar-days button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.calendar-days button:disabled { color: var(--muted); opacity: .4; cursor: default; }
+.calendar-footer { display: flex; justify-content: space-between; gap: .75rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+
+@media(max-width:600px) {
+  #archive .archive-controls > :nth-child(3), #archive .archive-controls > :nth-child(4) { grid-column: 1 / -1; }
+}

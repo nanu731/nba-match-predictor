@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadArchiveSeason,archiveAccuracy,roundedScore} from '../public/archive.mjs';
+import {loadArchiveSeason,archiveAccuracy,roundedScore,archiveCalendarDays} from '../public/archive.mjs';
 
 const season = {start:'2026-11-06',regular_season_end:'2027-04-11'};
 const game = (game_id,date) => ({game_id,date,tipoff:`${date}T22:00:00Z`});
@@ -77,4 +77,16 @@ test('winner results score both sides, preserve even picks and show home outcome
   assert.match(winRow,/✓ Correct/);
   assert.match(winRow,/✗ Incorrect/);
   assert.doesNotMatch(winRow,/100.0%|percentage points/);
+});
+
+
+test('calendar weekdays, leap days and archive boundaries stay aligned',()=>{
+  const october=archiveCalendarDays('2026-10','2026-10-20','2026-11-07');
+  assert.equal(october.filter(day=>day===null).length,4);
+  assert.equal(october.find(day=>day?.date==='2026-10-19').disabled,true);
+  assert.equal(october.find(day=>day?.date==='2026-10-20').disabled,false);
+  const november=archiveCalendarDays('2026-11','2026-10-20','2026-11-07');
+  assert.equal(november[0].date,'2026-11-01');
+  assert.equal(november.find(day=>day?.date==='2026-11-08').disabled,true);
+  assert.equal(archiveCalendarDays('2028-02','2028-02-01','2028-03-01').filter(Boolean).length,29);
 });

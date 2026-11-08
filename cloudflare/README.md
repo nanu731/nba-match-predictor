@@ -334,3 +334,10 @@ freshness, source priority, immutability, database-clock rejection, grading and 
 validation. `scripts/check-picks-browser.mjs` uses browser-only examples to check
 history, fixed expired-source selections, all result states, source disclosures,
 failed updates, keyboard navigation, mobile, landscape and reduced motion.
+
+The Archive search accepts team or matchup text and has a themed calendar beside
+it. Selecting a day filters both models' charts and game details, combines with
+the team/text filters, and loads that month's archive when needed. All dates
+clears the day filter; a manual date-range change also clears it. Available days
+run from opening night through the latest archive date. Calendar buttons support
+arrow keys, Home/End and Escape; failed month loads restore the previous selection.
