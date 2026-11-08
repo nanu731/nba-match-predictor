@@ -46,12 +46,12 @@
       <p class="picks-intro">We use DARKO for winners and spreads, and the Team model for combined points. Picks use pregame information. We add results after games finish.</p>
       <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
       <p id="picks-status" class="feed-status" role="status">Loading today’s picks…</p>
-      <p id="picks-save-note" class="feed-status">Picks start saving at noon New York time. Each category stays fixed once saved.</p>
+      <p id="picks-save-note" class="feed-status">Saving starts at noon New York time. The winner can update before the day’s first scheduled tipoff.</p>
       <div id="daily-picks" class="daily-picks" aria-live="polite"><div class="forecast-skeleton" aria-hidden="true"></div></div>
       <details class="comparison-assumptions"><summary>How the picks are chosen</summary>
         <p>Top win chance uses the highest available DARKO probability. Total-points pick uses the largest gap between the Team model’s combined-points projection and the sportsbook line, whether above or below it. Spread Spotlight uses the largest projected cushion against the spread. We rank the points gap. This does not estimate how likely the spread pick is to be correct.</p>
         <h3>When picks are saved</h3>
-        <p>Picks begin saving on the first successful update at or after noon New York time. Launch day starts on its first successful update. Only regular-season games that have not started qualify. Each category waits for its first valid estimate, then stays fixed for that date.</p>
+        <p>Picks begin saving on the first successful update at or after noon New York time. Launch day starts on its first successful update. Only regular-season games that have not started qualify. The winner follows the highest available DARKO win chance until the earliest scheduled tipoff that day, then stays fixed. Totals and spread wait for their first valid estimate and stay fixed once saved. Earlier winner selections are preserved in the update history.</p>
         <p>The same game can appear more than once. Use the date picker to revisit saved picks from November 8, 2026 onward.</p>
         <h3>Where lines come from</h3>
         <p>We prefer a FanDuel article line collected and updated within 70 minutes. Otherwise, we use DraftKings through ESPN from a schedule collected within ten minutes. Each pick names its source.</p>

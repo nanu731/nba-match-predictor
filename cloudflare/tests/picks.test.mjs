@@ -62,18 +62,18 @@ test('recent matched FanDuel article lines take priority by market; stale or mis
   assert.equal(dailyPicks([row],fd({...quote,total:undefined})).total[0].quote.bookmaker,'DraftKings');
 });
 
-test('daily picks are first-write permanent, wait per category and cannot be saved after tipoff',async t=>{
+test('winner refreshes before slate lock while other categories wait then remain permanent',async t=>{
   const db=memory(t),first=dailyPicks([game('first',.8,8,224)],options);
   const captureDate=PICKS_START;
-  await recordDailyPicks(db,{winner:first.winner,total:[],spread:[]},captureDate,now);
+  await recordDailyPicks(db,{...first,winner:first.winner,total:[],spread:[]},captureDate,now);
   const later=dailyPicks([game('later',.9,10,230)],options);
   await recordDailyPicks(db,later,captureDate,now);
   const saved=await readDailyPicks(db,captureDate,date,now);
-  assert.equal(saved.entries.winner.game_id,'first');assert.equal(saved.entries.total.game_id,'later');assert.equal(saved.entries.spread.game_id,'later');
+  assert.equal(saved.entries.winner.game_id,'later');assert.equal(saved.entries.total.game_id,'later');assert.equal(saved.entries.spread.game_id,'later');
   const after=await readDailyPicks(db,captureDate,date,now+86400000);
-  assert.equal(after.entries.winner.game_id,'first','saved picks remain visible after their source expires');
+  assert.equal(after.entries.winner.game_id,'later','saved picks remain visible after their source expires');
   const race=memory(t);
-  await recordDailyPicks(race,{winner:[{...first.winner[0],tipoff:new Date(now-60000).toISOString(),valid_until:now+600000}]},PICKS_START,now-120000);
+  await recordDailyPicks(race,{...first,total:[],spread:[],winner:[{...first.winner[0],tipoff:new Date(now-60000).toISOString(),valid_until:now+600000}]},PICKS_START,now-120000);
   assert.equal(race.raw.prepare('SELECT count(*) AS n FROM cache').get().n,0,'database clock blocks a stale inference from saving after tipoff');
   const beforeNoon=Date.parse('2026-11-09T16:59:00Z');
   const future={...first.winner[0],valid_until:beforeNoon+3600000,tipoff:new Date(beforeNoon+3600000).toISOString()};
@@ -123,4 +123,32 @@ test('pick explanations match spread and total boundaries without implying a cov
   assert.match(pickCondition({...team,line:.5}),/^Correct if this team wins\.$/);
   assert.match(pickCondition({category:'total',direction:'Over',quote:{value:220}}),/more than 220 points combined.*Exactly 220 is a push/);
   assert.match(pickCondition({category:'total',direction:'Under',quote:{value:220.5}}),/^Correct if the teams score fewer than 220.5 points combined\.$/);
+});
+
+
+test('a better current winner replaces the prior choice before first tipoff and preserves revisions',async t=>{
+  const db=memory(t),first=dailyPicks([game('a',.9,8,224)],options);
+  await recordDailyPicks(db,first,PICKS_START,now);
+  const next=dailyPicks([game('a',.78,8,224),game('b',.82,8,224)],options);
+  await recordDailyPicks(db,next,PICKS_START,now+1000);
+  const saved=await readDailyPicks(db,PICKS_START,date,now+1000);
+  assert.equal(saved.entries.winner.game_id,'b');assert.equal(saved.entries.winner.probability,.82);
+  assert.equal(saved.entries.total.game_id,'a');assert.equal(saved.entries.spread.game_id,'a');
+  const old=db.raw.prepare("SELECT payload FROM cache WHERE key LIKE 'daily-pick-revision:v1:%'").all().map(row=>JSON.parse(row.payload));
+  assert.equal(old.length,1);assert.equal(old[0].game_id,'a');assert.equal(old[0].probability,.9);
+  await recordDailyPicks(db,next,PICKS_START,now+2000);
+  assert.equal(db.raw.prepare("SELECT count(*) AS n FROM cache WHERE key LIKE 'daily-pick-revision:v1:%'").get().n,1,'unchanged selections do not duplicate history');
+});
+
+test('the first slate tipoff freezes the winner even if its own game starts much later',async t=>{
+  const db=memory(t),early={...game('early',.6,3,222),tipoff_utc:new Date(now+60000).toISOString()},late=game('late',.8,8,224);
+  const first=dailyPicks([early,late],options);await recordDailyPicks(db,first,PICKS_START,now);
+  const laterNow=now+60001,better={...game('better',.99,12,230),darko_prediction:{available:true,probability:.99,valid_until:laterNow+600000,score:{available:true,margin:12}}};
+  const refreshed=dailyPicks([{...early,status:'STATUS_IN_PROGRESS'},better],{...options,now:laterNow,schedule:{data:[],retrieved_at:new Date(laterNow).toISOString()},teamValidUntil:laterNow+600000});
+  await recordDailyPicks(db,refreshed,PICKS_START,laterNow);
+  assert.equal((await readDailyPicks(db,PICKS_START,date,laterNow)).entries.winner.game_id,'late');
+  const stale={...first,lock_at:new Date(now-1000).toISOString(),winner:[{...better.darko_prediction,...first.winner[0],game_id:'stale',valid_until:now+600000}]};
+  await recordDailyPicks(db,stale,PICKS_START,now-2000);
+  assert.equal((await readDailyPicks(db,PICKS_START,date,now)).entries.winner.game_id,'late','database clock blocks stale inference crossing the cutoff');
+  assert.equal(db.raw.prepare("SELECT count(*) AS n FROM cache WHERE key LIKE 'daily-pick-revision:v1:%'").get().n,0);
 });

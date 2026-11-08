@@ -294,11 +294,12 @@ dates are rejected. The tab follows Today across midnight unless the reader choo
 a historical date.
 
 Selection starts at noon America/New_York on the next successful scheduled refresh;
-launch day starts on its first successful refresh. Each category independently
-waits for its first valid pregame candidate. An insert-only `daily-pick:v1:DATE:TYPE`
-cache record fixes that selection and line for the day. SQL checks tipoff and input
-expiry against the database clock before accepting the first write. Later refreshes,
-stronger candidates and line changes cannot replace it. No historical picks are
+launch day starts on its first successful refresh. Totals and spread independently
+wait for their first valid pregame candidate, then keep that selection and line.
+The winner follows the highest current valid DARKO chance until the first scheduled
+tipoff of the day, then freezes. SQL checks the cutoff, tipoff and input expiry
+against the database clock. Winner revisions preserve the prior record atomically;
+later games and outcomes cannot change the frozen selection. No historical picks are
 fabricated or backfilled.
 
 - Winner: largest available DARKO win probability, taking either side.
@@ -341,3 +342,11 @@ the team/text filters, and loads that month's archive when needed. Clear date fi
 clears the day filter; a manual date-range change also clears it. Available days
 run from opening night through the latest archive date. Calendar buttons support
 arrow keys, Home/End and Escape; failed month loads restore the previous selection.
+
+Winner-selection policy revision: at the owner's request, the winner now follows
+the highest current valid DARKO chance before the day's first scheduled tipoff.
+The stored cutoff can tighten but cannot move later. A started-game status also
+blocks changes. At the cutoff the winner freezes, even if its own game starts later.
+Totals and spread keep their first-valid, fixed selection. Each winner replacement
+atomically preserves its previous snapshot under a daily-pick-revision cache key;
+only the final active selection is graded. No outcome is used to choose a revision.

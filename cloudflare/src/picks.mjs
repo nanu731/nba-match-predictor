@@ -2,9 +2,14 @@ import {isFresh,readCache} from './store.mjs';
 
 // Line gaps rank disagreement in points; they are not calibrated cover probabilities.
 export function dailyPicks(games,{date,now,schedule,teamValidUntil,fanduel}) {
-  const result={winner:[],total:[],spread:[],games:0};
+  const result={winner:[],total:[],spread:[],games:0,lock_at:null,slate_started:false};
   if(!isFresh(schedule,600,now)) return result;
   const time=value=>Date.parse(value);
+  const slate=games.filter(game=>game.game_date===date&&game.season_type===2&&game.cup_final===false&&
+    !['STATUS_CANCELED','STATUS_POSTPONED'].includes(game.status)&&Number.isFinite(time(game.tipoff_utc)));
+  if(slate.length) result.lock_at=new Date(Math.min(...slate.map(game=>time(game.tipoff_utc)))).toISOString();
+  result.slate_started=slate.some(game=>game.completed||time(game.tipoff_utc)<=now||
+    !['STATUS_SCHEDULED','STATUS_DELAYED'].includes(game.status));
   const fresh=value=>Number.isFinite(time(value))&&time(value)<=now;
   for(const game of games) {
     const tip=time(game.tipoff_utc);
@@ -57,11 +62,39 @@ export async function recordDailyPicks(db,picks,date,now=Date.now()) {
   for(const category of categories) {
     const pick=picks[category]?.find(row=>row.valid_until>now&&Date.parse(row.tipoff)>now);
     if(!pick) continue;
-    const stamp=new Date(now).toISOString();
-    await db.prepare(`INSERT OR IGNORE INTO cache(key,payload,retrieved_at,attempted_at,error)
-      SELECT ?,?,?,?,NULL WHERE julianday(?)>julianday('now') AND julianday(?)>julianday('now')`)
-      .bind(`daily-pick:v1:${date}:${category}`,JSON.stringify({...pick,issued_at:stamp,category,comparisons:picks[category].length}),stamp,stamp,
-        pick.tipoff,new Date(pick.valid_until).toISOString()).run();
+    const stamp=new Date(now).toISOString(),key=`daily-pick:v1:${date}:${category}`;
+    const previous=category==='winner'?await readCache(db,key):null;
+    const deadline=category==='winner'?Math.min(Date.parse(picks.lock_at),Date.parse(previous?.data?.lock_at??picks.lock_at)):Infinity;
+    if(category==='winner'&&(picks.slate_started||!Number.isFinite(deadline)||deadline<=now)) continue;
+    const next={...pick,issued_at:stamp,category,comparisons:picks[category].length};
+    if(category==='winner') {
+      next.lock_at=new Date(deadline).toISOString();
+      next.first_issued_at=previous?.data?.first_issued_at??previous?.data?.issued_at??stamp;
+    }
+    if(previous?.data) {
+      const old=previous.data;
+      if(old.lock_at===next.lock_at&&old.game_id===pick.game_id&&old.side===pick.side&&Math.abs(old.probability-pick.probability)<1e-12) continue;
+      // Archive the prior selection and replace it atomically, only before the earliest tipoff.
+      await db.prepare(`WITH allowed AS MATERIALIZED (
+          SELECT (SELECT retrieved_at FROM cache WHERE key=?) IS ? AS ok
+        ), changes(key,payload) AS (
+          SELECT ?,? FROM allowed WHERE ok
+          UNION ALL SELECT ?||lower(hex(randomblob(16))),? FROM allowed WHERE ok
+        )
+        INSERT INTO cache(key,payload,retrieved_at,attempted_at,error)
+        SELECT key,payload,?,?,NULL FROM changes
+        WHERE julianday(?)>julianday('now') AND julianday(?)>julianday('now') AND julianday(?)>julianday('now')
+        ON CONFLICT(key) DO UPDATE SET payload=excluded.payload,retrieved_at=excluded.retrieved_at,
+          attempted_at=excluded.attempted_at,error=NULL WHERE cache.key=?`)
+        .bind(key,previous.retrieved_at,key,JSON.stringify(next),`daily-pick-revision:v1:${date}:winner:`,JSON.stringify(old),
+          stamp,stamp,pick.tipoff,new Date(pick.valid_until).toISOString(),next.lock_at,key).run();
+    } else {
+      await db.prepare(`INSERT OR IGNORE INTO cache(key,payload,retrieved_at,attempted_at,error)
+        SELECT ?,?,?,?,NULL WHERE julianday(?)>julianday('now') AND julianday(?)>julianday('now')
+          AND (? IS NULL OR julianday(?)>julianday('now'))`)
+        .bind(key,JSON.stringify(next),stamp,stamp,pick.tipoff,new Date(pick.valid_until).toISOString(),
+          next.lock_at??null,next.lock_at??null).run();
+    }
   }
 }
 
