@@ -1,5 +1,6 @@
 import {setupArchive,loadArchiveSeason,archiveAccuracy,roundedScore} from './archive.mjs';
 import {setupVegas} from './vegas.mjs';
+import {setupUpsets} from './upset.mjs';
 
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -27,6 +28,7 @@ const team=id=>teams().find(row=>row.team_id===id);
 const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
 const archive=setupArchive({json,team,escape,empty,dateLabel});
 const vegas=setupVegas({json,escape,dateLabel});
+const upsets=setupUpsets({json,escape,dateLabel,team});
 
 let accuracyLoading=false;
 async function refreshAccuracy() {
@@ -91,6 +93,7 @@ function activate(panel,focus=false) {
   if(panel==='archive') archive.refresh();
   if(panel==='guide') refreshAccuracy();
   if(panel==='vegas') vegas.refresh();
+  if(panel==='upsets') upsets.refresh();
 }
 for(const [index,button] of [...document.querySelectorAll('[role="tab"]')].entries()) {
   button.addEventListener('click',()=>activate(button.dataset.panel));
@@ -300,7 +303,7 @@ async function load({full=false}={}) {
   setupTeams();updateRestControls();renderToday();$('schedule').removeAttribute('aria-busy');renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
   $('refresh').disabled=false;loading=false;
 }
-$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();});
+$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();});
 document.addEventListener('load',event=>{if(event.target.matches?.('.team-logo img')) event.target.parentElement.classList.remove('is-loading');},true);
 document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo img')) {event.target.hidden=true;event.target.parentElement.classList.remove('is-loading');}},true);
 setInterval(()=>{
@@ -310,8 +313,9 @@ setInterval(()=>{
     Date.parse(row.tipoff_utc), Date.parse(slate.schedule.retrieved_at)+1200000,
     (forecastModel==='darko'?row.darko_prediction?.valid_until:slate.team_valid_until)??Infinity)<=now())) renderToday();
 },60000);
-setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();}},300000);
+setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
+if(location.hash==='#upsets') activate('upsets');
 try {
   const cached=JSON.parse(sessionStorage.getItem(slateCacheKey));
   const age=Date.now()-cached?.saved;

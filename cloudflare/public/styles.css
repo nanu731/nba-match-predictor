@@ -308,7 +308,7 @@ h2 { font-weight: 500; }
   max-width: 68rem;
   margin: 1.25rem 0 .65rem;
 }
-#archive-search, #vegas-search {
+#archive-search, #vegas-search, #upset-search {
   width: 100%;
   border: 1px solid var(--control-line);
   border-radius: 3px;
@@ -322,6 +322,27 @@ h2 { font-weight: 500; }
   border: 1px solid var(--line);
   border-top: 3px solid var(--ink);
   background: var(--surface);
+}
+
+/* Underdog comparisons use the same quiet, expandable rows as the archive. */
+.upset-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.upset-game > summary .upset-heading strong { margin: 0; }
+.upset-logo { object-fit: contain; flex: 0 0 32px; }
+.upset-state { font-size: var(--type-meta); color: var(--muted); font-weight: 500; }
+.upset-matchup { display: block; margin-top: .3rem; font-weight: 400; }
+.upset-probabilities, .upset-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; max-width: 44rem; margin: 1rem 0; }
+.upset-probabilities > div { padding: .75rem 0; border-block: 1px solid var(--line); }
+.upset-probabilities span, .upset-probabilities strong { display: block; }
+.upset-probabilities span { color: var(--muted); font-size: var(--type-meta); }
+.upset-probabilities strong { font-size: clamp(1rem,3.4vw,1.65rem); font-variant-numeric: tabular-nums; }
+.upset-totals strong { display: block; font-family: var(--display); font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.upset-totals p { font-size: var(--type-meta); }
+.upset-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@media (max-width:700px) {
+  .archive-controls.upset-controls { grid-template-columns: minmax(0,1fr); }
+  .archive-controls.upset-controls > :nth-child(2) { grid-row: auto; grid-column: auto; }
+  .upset-probabilities, .upset-totals { gap: .6rem; }
+  .upset-heading { gap: .4rem; }
 }
 .archive-figure h3, .archive-figure h4, .archive-figure p { margin: .25rem 0; }
 .archive-figure h3, .archive-games-heading { font-family: var(--display); }

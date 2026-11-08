@@ -24,6 +24,7 @@
       <li role="presentation"><button class="nav-link" id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1" data-panel="compare">Compare</button></li>
       <li role="presentation"><button class="nav-link" id="tab-archive" role="tab" aria-selected="false" aria-controls="archive" tabindex="-1" data-panel="archive">Archive</button></li>
       <li role="presentation"><button class="nav-link" id="tab-vegas" role="tab" aria-selected="false" aria-controls="vegas" tabindex="-1" data-panel="vegas">Vegas</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-upsets" role="tab" aria-selected="false" aria-controls="upsets" tabindex="-1" data-panel="upsets">Upset Watch</button></li>
       <li role="presentation"><button class="nav-link" id="tab-guide" role="tab" aria-selected="false" aria-controls="guide" tabindex="-1" data-panel="guide">Guide</button></li>
     </ul></nav>
     <p id="page-status" role="status" aria-live="polite">Loading games and player reports…</p>
@@ -95,6 +96,27 @@
       </details>
       <div id="vegas-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
       <button id="vegas-more" class="btn" type="button" hidden>Show 30 more games</button>
+    </section>
+    <section id="upsets" class="tab-pane" role="tabpanel" aria-labelledby="tab-upsets" hidden>
+      <h2>Upset Watch</h2>
+      <p>Which underdogs look competitive? Compare the market, DARKO and the original Team model—without changing their forecasts.</p>
+      <div class="archive-controls upset-controls">
+        <div><label for="upset-range">Date range</label><select id="upset-range" disabled></select></div>
+        <div><label for="upset-search">Find a game</label><input id="upset-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
+        <div><label for="upset-sort">Order comparisons</label><select id="upset-sort"><option value="market">Closest market matchups</option><option value="darko">Highest DARKO underdog chance</option><option value="difference">DARKO − market, highest first</option></select></div>
+        <div><label for="upset-view">Show</label><select id="upset-view"><option value="upcoming">Upcoming</option><option value="all">All games</option><option value="completed">Completed</option><option value="saved">Saved comparisons</option></select></div>
+      </div>
+      <p id="upset-status" class="feed-status" role="status">Loading underdog comparisons…</p>
+      <details class="comparison-assumptions"><summary>How Upset Watch works</summary>
+        <p>The market underdog is the team with a lower than 50% chance after removing the bookmaker’s margin. All displayed percentages refer to that same team. A 40% chance still means a loss is more likely than a win.</p>
+        <p>DARKO uses projected players and minutes; the original Team model uses team strength, recent results, home court and rest. Market 30% versus DARKO 40% is a difference of 10 percentage points, and DARKO still expects more losses than wins.</p>
+        <p>We target one hour before tipoff, saving the first valid comparison between 60 and 50 minutes before the scheduled start. Earlier previews update and are not scored. Saved odds and forecasts stay fixed even if the favorite changes later; closing odds never replace them. A changed start time requires a new comparison.</p>
+        <p>Prices come from DraftKings via ESPN and must have been retrieved within ten minutes. Their exact quote time is unknown. Missing prices, forecasts and missed collection windows are shown; tied markets have no underdog.</p>
+        <p>Ordering highlights probability or disagreement, not a proven advantage. No new model or extra injury, rest or matchup bonuses are added. Results measure saved probabilities on the same games; they do not establish betting value.</p>
+      </details>
+      <div id="upset-results"></div>
+      <div id="upset-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
+      <button id="upset-more" class="btn" type="button" hidden>Show 30 more games</button>
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>

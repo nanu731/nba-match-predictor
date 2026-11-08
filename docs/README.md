@@ -29,6 +29,7 @@ the [latest results](experiments/BASKETBALL_V2_RESULTS.md) for the fixed compari
 | --- | --- | --- |
 | Basketball V2 | [Locked comparison](experiments/BASKETBALL_V2_PLAN.md) | [Results](experiments/BASKETBALL_V2_RESULTS.md), [corrections](experiments/BASKETBALL_V2_CORRECTIONS.md) |
 | Expected scores | [Evaluation roadmap](experiments/SCORE_MODEL_PLAN.md) | [Score experiment](experiments/SCORE_EXPERIMENT.md) |
+| Upset Watch | [Prospective comparison protocol](experiments/UPSET_WATCH_PLAN.md) | Local draft; no prospective performance claim |
 | Rotation associations | [Fixed design](../data/rotation_design.json) | [Rotation experiment](experiments/ROTATION_EXPERIMENT.md) |
 
 Original win evidence is indexed in [data](../data/README.md). Independent AI

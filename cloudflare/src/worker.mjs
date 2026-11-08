@@ -4,6 +4,7 @@ import {readCache,isFresh} from './store.mjs';
 import {verifyRefreshIdentity,publishDarkoRefresh} from './darko-refresh.mjs';
 import {archiveMonth,readArchive} from './archive.mjs';
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
+import {readUpsets} from './upset.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
 import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
@@ -72,9 +73,14 @@ export default {
         const [teams,availability,news]=await Promise.all(['teams','availability','news'].map(key=>readCache(env.DB,key)));
         return response({teams:publicFeed(teams,90000,now),availability:publicFeed(availability,90000,now),news:publicFeed(news,1200,now)});
       }
-      if(url.pathname==='/api/archive'||url.pathname==='/api/vegas') {
+      if(url.pathname==='/api/archive'||url.pathname==='/api/vegas'||url.pathname==='/api/upsets') {
         const month=archiveMonth(url.searchParams.get('month'),today);
         if(!month) return response({error:'Choose an archive month from November 2026 onward.'},400);
+        if(url.pathname==='/api/upsets') {
+          const state=await readState(env.DB,bundle,today,now);
+          return response(await readUpsets(env.DB,month,today,bundle,now,{state,infer:(game,observed)=>
+            inferGame(bundle,state.cached?.data,game,{now:observed,ready:state.ready,reason:state.reason})}));
+        }
         return response(await (url.pathname==='/api/vegas'?readVegas:readArchive)(env.DB,month,today,bundle));
       }
       if(url.pathname==='/api/compare') {

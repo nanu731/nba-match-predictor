@@ -13,8 +13,9 @@ Published November 5, 2026; see [launch verification](../docs/guides/LAUNCH.md).
 | `src/service.mjs` | Chronology, standings reconciliation, freshness and refresh jobs |
 | `src/store.mjs`, `migrations/` | Durable D1 caches, observed games and immutable forecast records |
 | `src/worker.mjs` | Public read-only requests and scheduled refresh entry points |
-| `public/` | Today, Players, Compare, Archive, Vegas and Guide |
+| `public/` | Today, Players, Compare, Archive, Vegas, Upset Watch (local draft) and Guide |
 | `src/vegas.mjs`, `public/vegas.mjs` | DraftKings moneylines, reported closing lines, FanDuel fallback and paired DARKO comparisons |
+| `src/upset.mjs`, `public/upset.mjs` | Separate underdog comparison, immutable pregame captures and matched prospective results |
 | `src/lineup.mjs` | Conditional Sleeper win adjustment and standalone DARKO forecast |
 | `scripts/bootstrap.mjs` | Local validated preparation; ignored UPSERT-only seed for a new hosted database |
 | `tests/` | R parity fixtures, parsers, real SQLite storage and service checks |
@@ -209,3 +210,34 @@ probability error but are excluded from correct-pick percentages. Missing
 forecasts, missing prices and pending games do not contribute to those results.
 The API reads the same monthly Archive and durable comparison cache; visitors
 cannot write either. No database migration or dependency is needed.
+
+## Upset Watch local draft
+
+The new tab compares each market underdog's original Team, DARKO and proportionally
+normalized DraftKings probability. It adds no coefficients or probability bonuses.
+Default sorting shows closest market matchups; optional sorts show DARKO chance
+or signed DARKO-minus-market difference. The original Team estimate here excludes
+the Today page's optional injury adjustment. A higher underdog chance is not
+necessarily a winner pick or evidence of a betting advantage.
+
+The existing forecast jobs enroll games and target a capture one hour before
+tipoff, accepting the first valid save from 60 through 50 minutes before tipoff.
+Atomic, dedicated cache records retain raw prices, exact identities, model versions,
+input provenance and fixed underdog identity. Closing prices cannot replace them.
+Earlier previews are unscored and expire at the earliest input deadline. Study
+coverage starts with its database-recorded observation time; previous games are
+outside the cohort. Missing inputs and missed windows remain visible. A revised
+tipoff requires its own qualifying capture. Scope ends April 11, 2027.
+
+`/api/upsets` is read-only and supports the existing month/full-season navigation.
+Completed captures report expected/actual wins, matched log loss and Brier error,
+plus descriptive market-probability groups. The Team subset gets its own matched
+market comparison. This draft does not train a new model or establish an upset
+prediction advantage. Read the [protocol](../docs/experiments/UPSET_WATCH_PLAN.md)
+and [independent reviews](../reviews/upset-watch.md).
+
+The local draft runs on loopback port 3851 pending user review; it has not been
+pushed or deployed. `scripts/check-upset-browser.mjs` uses the already installed
+Chrome/Playwright against that preview for focused regression checks. Its synthetic
+examples are intercepted only in the test browser and never enter the database.
+No dependency, migration, cron trigger or additional feed is introduced.

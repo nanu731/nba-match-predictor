@@ -10,6 +10,7 @@ future predictive accuracy. Original scores and subsequent corrections remain.
 | Methodology | [Source audit](methodology/independent-source-audit.md), [reliability follow-up](methodology/reliability-follow-up.md) | Original expert rounds and limitations |
 | Usability | [Final recorded round](usability/usability-round-4.json), [fan copy review 1](usability/fan-copy-review-1.md), [fan copy review 2](usability/fan-copy-review-2.md) | Four usability rounds and two fan copy reviews |
 | Appearance | [Appearance summary](appearance/appearance-summary.md) | Design critiques, all rounds, references, and mechanical checks |
+| Upset Watch | [Local draft reviews](upset-watch.md) | Three independent rubrics, original grades, corrections and final 96/100 average |
 
 At application revision `8e6a7ac`, the five unchanged-rubric technical re-review
 scores averaged **93.2/100**. Individual reports explain what each agent checked.

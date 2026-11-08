@@ -4,6 +4,7 @@ import {readCache,writeCache,failCache,refreshCache,isFresh,saveResults,allResul
 import {saveOutsideModelFinals} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
 import {captureMarket,refreshClosingMarkets} from './vegas.mjs';
+import {recordUpsets} from './upset.mjs';
 
 export const seasonFor=date=>Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0);
 export const addDays=(date,n)=>new Date(Date.parse(`${date}T12:00:00Z`)+n*86400000).toISOString().slice(0,10);
@@ -100,6 +101,7 @@ export async function readState(db,bundle,today,now=Date.now()) {
   return {cached,ready,reason:ready?null:'Recent results are unavailable. Predictions will return after the next successful update.'};
 }
 export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
+  const started=Date.now();
   const [feed,state,darko]=await Promise.all([readCache(db,`schedule:${today}`),readState(db,bundle,today,now),readCache(db,`darko:${today}`)]);
   if (!feed?.data) return;
   const ready=isFresh(feed,1200,now)&&state.ready;
@@ -111,6 +113,11 @@ export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
   },{forecast_family:'darko',schedule_retrieved_at:feed.retrieved_at,
     ratings_retrieved_at:darko.retrieved_at,ratings_as_of:darko.data.ratings_as_of,
     rotation_as_of:darko.data.rotation_as_of,coverage_verified:isFresh(feed,1200,now)},now);
+  try {
+    await recordUpsets(db,bundle,feed,darko,{state,infer:(game,observed)=>
+      inferGame(bundle,state.cached?.data,game,{now:observed,ready:state.ready,reason:state.reason})},
+    now+Math.max(0,Date.now()-started));
+  } catch(error) { console.error('Could not capture Upset Watch:',error.message); }
 }
 export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={}) {
   const started=Date.now();
