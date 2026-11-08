@@ -33,7 +33,7 @@
       <p id="today-freshness" class="today-freshness"></p>
       <fieldset id="forecast-model" class="forecast-model"><legend>Forecast model</legend><div class="model-options">
         <label><input id="team-model-option" type="radio" name="forecast-model" value="team" checked><span>Team model</span></label>
-        <label><input type="radio" name="forecast-model" value="darko"><span>DARKO <small>Preview</small></span></label>
+        <label><input type="radio" name="forecast-model" value="darko"><span>DARKO</span></label>
       </div></fieldset>
       <p id="forecast-model-note" class="feed-status" role="status">Team strength, recent results, rest, and reported injuries when available.</p>
       <button id="use-team-forecast" class="btn" type="button" hidden>Show Team forecasts</button>
@@ -178,9 +178,9 @@
         <p>Scheduled predictions use completed regular-season games from strictly earlier New York game dates. Future hypothetical comparisons can also use today’s already-known finals. The win model needs at least five earlier games per team across seasons; the score model needs at least five earlier games per team in the current season.</p>
         <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs.</p>
         <p>On Today, recent reports of players out for medical reasons can move the Team model’s win chance. The experimental adjustment adds 0.071 to the combined value, z, for each additional away-team Out compared with home. It uses recent Sleeper news timestamps as a freshness check. The projected score and the Archive’s baseline forecasts use game results.</p>
-        <h4>DARKO preview</h4>
+        <h4>DARKO model</h4>
         <p>A possession is a team’s turn with the ball. The player ratings come from DARKO’s Daily Plus Minus (DPM). DPM estimates how many points a player adds on offense or prevents on defense per 100 possessions, compared with an average player. <a href="https://www.darko.app/about">DARKO methodology</a></p>
-        <p>Our preview starts with DARKO’s expected minutes and removes players listed as Out by ESPN. It projects up to ten available players per team and divides 240 minutes among them, up to 42 minutes per player. A replacement’s rating counts in proportion to the minutes they are expected to play. Players with uncertain status are assumed to play.</p>
+        <p>The DARKO model starts with DARKO’s expected minutes and removes players listed as Out by ESPN. It projects up to ten available players per team and divides 240 minutes among them, up to 42 minutes per player. A replacement’s rating counts in proportion to the minutes they are expected to play. Players with uncertain status are assumed to play.</p>
         <p>Expected pace (possessions per game), league scoring and home court turn the two rotations into projected scores. The projected scoring gap then sets the win chance. These are experimental estimates based on projected rotations.</p>
         <h4>How the models were trained</h4>
         <p>Training started with 1,230 regular-season games from 2023–24. For each game, we built inputs from earlier game dates and used the recorded winner and final score as the answers to learn from. The score model used games where both teams already had at least five games that season.</p>
