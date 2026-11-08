@@ -308,6 +308,11 @@ h2 { font-weight: 500; }
   max-width: 68rem;
   margin: 1.25rem 0 .65rem;
 }
+#archive .archive-controls { grid-template-columns: repeat(4,minmax(0,1fr)); }
+#archive .archive-controls > :nth-child(2) { grid-row: auto; grid-column: auto; }
+@media (max-width: 900px) {
+  #archive .archive-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 #archive-search, #vegas-search, #upset-search {
   width: 100%;
   border: 1px solid var(--control-line);

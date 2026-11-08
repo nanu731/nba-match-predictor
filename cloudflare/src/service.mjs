@@ -1,7 +1,7 @@
 import {advanceDate,predictMatchup} from './model.mjs';
 import {nyDate,validDate,fetchSchedule,fetchTeams,fetchNews,fetchAvailability,fetchStandings,fetchResults} from './feeds.mjs';
 import {readCache,writeCache,failCache,refreshCache,isFresh,saveResults,allResults,recordForecasts} from './store.mjs';
-import {saveOutsideModelFinals} from './archive.mjs';
+import {saveOutsideModelFinals,refreshArchiveReplays} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
 import {captureMarket,refreshClosingMarkets} from './vegas.mjs';
 import {recordUpsets} from './upset.mjs';
@@ -91,6 +91,8 @@ export async function rebuildStates(db,bundle,today,fetcher=fetch,now=Date.now()
     await db.prepare(`UPDATE observed_games SET status='STATUS_FINAL',result=(SELECT r.payload FROM results r WHERE r.game_id=observed_games.game_id)
       WHERE (status!='STATUS_FINAL' OR result IS NOT (SELECT payload FROM results WHERE results.game_id=observed_games.game_id))
       AND EXISTS(SELECT 1 FROM results r WHERE r.game_id=observed_games.game_id AND json_extract(r.payload,'$.home_id')=observed_games.home_id AND json_extract(r.payload,'$.away_id')=observed_games.away_id)`).run();
+    try { await refreshArchiveReplays(db,bundle,games,states.source_times,now); }
+    catch(error) { console.error('Could not refresh historical Archive replays:',error.message); }
   } catch(error) { await failCache(db,'states',error); }
 }
 export async function readState(db,bundle,today,now=Date.now()) {

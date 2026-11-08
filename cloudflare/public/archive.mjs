@@ -27,10 +27,12 @@ export function pickResult(probability,final) {
   return `<span class="pick-result ${correct?'is-correct':'is-incorrect'}">${correct?'✓ Correct':'✗ Incorrect'}</span>`;
 }
 
-export function archiveAccuracy(games,model='team') {
+export function archiveAccuracy(games,model='team',kind='saved') {
   let correct=0,total=0;
   for(const game of games) {
-    const probability=(model==='darko'?game.darko:game)?.win?.probability;
+    const win=(model==='darko'?game.darko:game)?.win;
+    if((win?.kind==='replay')!==(kind==='replay')) continue;
+    const probability=win?.probability;
     if(!game.final||!Number.isFinite(probability)||probability===.5) continue;
     total++;
     if((probability>.5)===(game.final.home>game.final.away)) correct++;
@@ -119,9 +121,10 @@ function drawChart(points, metric, error, width, escape, season) {
   return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${grid}${labels}${error ? series('error',pickChart?pick:p=>p.actual-p.estimate) : series('estimate',p=>p.estimate)+series('actual',p=>p.actual)}</svg>`;
 }
 
-export function setupArchive({json,team,escape,empty,dateLabel}) {
+export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   const $ = id => document.getElementById(id);
   const range = $('archive-range'), search = $('archive-search'), metric = $('archive-metric');
+  const teamFilter = $('archive-team');
   const status = $('archive-status'), charts = $('archive-charts'), gameSection = $('archive-games');
   const list = $('archive-game-list'), pager = $('archive-pages'), previous = $('archive-prev'), nextPage = $('archive-next');
   const monthLabel = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -139,20 +142,25 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
     const date = dateLabel(game.date);
     const winner = final ? (final.home > final.away ? home : away) : null;
     const actual = final ? `${escape(away)} ${final.away} · ${escape(home)} ${final.home} (${escape(winner)} won)` : gameStatus(game);
-    const modelSummary=estimate=>{
+    const modelSummary=(estimate,unavailable={})=>{
       const win=estimate?.win, score=estimate?.score;
-      const chance=win?`${escape(home)} ${number(win.probability*100)}% · ${escape(away)} ${number((1-win.probability)*100)}%`:'No saved win estimate';
+      const reason=typeof unavailable==='string'?{win:unavailable,score:unavailable}:unavailable;
+      const chance=win?`${escape(home)} ${number(win.probability*100)}% · ${escape(away)} ${number((1-win.probability)*100)}%${win.kind==='replay'?'<span class="input-meaning">Historical replay</span>':''}`:
+        escape(reason?.win??'No saved win estimate');
       const display=score?roundedScore(score.home,score.away):null;
-      const projected=display?(display.home===display.away?'Even scoring projection':`${escape(away)} ${display.away} · ${escape(home)} ${display.home}<br>${marginLabel(score.margin,home,away,escape)}`):'No saved score estimate';
+      const projected=display?(display.home===display.away?'Even scoring projection':`${escape(away)} ${display.away} · ${escape(home)} ${display.home}<br>${marginLabel(score.margin,home,away,escape)}`)+
+        (score.kind==='replay'?'<span class="input-meaning">Historical replay</span>':''):escape(reason?.score??'No saved score estimate');
       return `${chance}<br>${projected}`;
     };
     const source = /^\d+$/.test(game.game_id) ? `<a href="https://www.espn.com/nba/game/_/gameId/${game.game_id}">View on ESPN</a>` : '';
-    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}</span>${final?`<span class="archive-picks">Team ${pickResult(game.win?.probability,final)} · DARKO ${pickResult(game.darko?.win?.probability,final)}</span>`:''}</summary>
+    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}</span>${final?`<span class="archive-picks">${game.win?.kind==='replay'?'Team replay':'Team'} ${pickResult(game.win?.probability,final)} · DARKO ${pickResult(game.darko?.win?.probability,final)}</span>`:''}</summary>
       <div class="archive-game-body"><dl>
-        <div><dt>Team model</dt><dd>${modelSummary(game)}</dd></div>
-        <div><dt>DARKO</dt><dd>${modelSummary(game.darko)}</dd></div>
+        <div><dt>Team model</dt><dd>${modelSummary(game,game.team_unavailable)}</dd></div>
+        <div><dt>DARKO</dt><dd>${modelSummary(game.darko,game.darko?.unavailable)}</dd></div>
         <div><dt>ESPN result</dt><dd>${actual}</dd></div>
       </dl><div class="table-scroll" tabindex="0" role="region" aria-label="Forecast comparisons for ${escape(game.label)}"><table class="table archive-errors"><caption>Win or Loss refers to the home team. Score errors are actual minus estimate.</caption><thead><tr><th scope="col">Measure</th><th scope="col">Team estimate</th><th scope="col">DARKO estimate</th><th scope="col">Actual</th><th scope="col">Team result / error</th><th scope="col">DARKO result / error</th></tr></thead><tbody>${archiveTableRows(game)}</tbody></table></div>
+      ${game.team_recovered?'<p class="feed-status">Team forecast recovered from its original pregame record.</p>':''}
+      ${game.win?.kind==='replay'||game.score?.kind==='replay'?'<p class="feed-status">Historical replay uses this fixed Team model and earlier game dates. It was calculated later and is excluded from saved-pick accuracy.</p>':''}
       ${game.darko?.reconstructed?'<p class="feed-status">DARKO estimate reproduced from inputs saved before tipoff.</p>':''}${source}</div>
     </details>`;
   }
@@ -164,11 +172,27 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
     return Date.parse(game.tipoff) > Date.now() && game.status === 'STATUS_SCHEDULED' ? 'Scheduled' : 'Awaiting ESPN final';
   }
 
+  function updateTeams() {
+    const selectedTeam = teamFilter.value;
+    const choices = new Map([...teamFilter.options].filter(option=>option.value!=='all').map(option=>[option.value,option.textContent]));
+    for (const row of teams()) choices.set(String(row.team_id),row.team);
+    for (const game of (data?.games??[]).map(displayGame)) {
+      if (!choices.has(String(game.home_id))) choices.set(String(game.home_id),game.home);
+      if (!choices.has(String(game.away_id))) choices.set(String(game.away_id),game.away);
+    }
+    teamFilter.innerHTML = '<option value="all">All teams</option>'+[...choices].sort((a,b)=>a[1].localeCompare(b[1]))
+      .map(([id,name])=>`<option value="${escape(id)}">${escape(name)}</option>`).join('');
+    teamFilter.value = selectedTeam;
+  }
+
   function render() {
     if (!data) return;
+    updateTeams();
+    const selectedTeam = teamFilter.value;
     renderedWidth = charts.clientWidth;
     const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const games = data.games.map(displayGame).filter(game => {
+      if (selectedTeam!=='all'&&String(game.home_id)!==selectedTeam&&String(game.away_id)!==selectedTeam) return false;
       if (!terms.length) return true;
       const text = [game.label,game.date,dateLabel(game.date),game.home_abbr,game.away_abbr,game.game_id].join(' ').toLowerCase();
       return terms.every(term=>text.includes(term));
@@ -182,23 +206,28 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
       `${coverage}${games.length} ${games.length === 1 ? 'game' : 'games'} · ${games.filter(game=>game.final).length} finals`;
     charts.innerHTML=['team','darko'].map(model=>{
       const modelName=model==='darko'?'DARKO':'Team model';
-      const points=games.flatMap((game,index)=>{
+      const allPoints=games.flatMap((game,index)=>{
         const [estimate,actual]=comparisons(game,model)[key];
-        return estimate==null||actual==null?[]:[{index,label:game.label,date:game.date,estimate,actual}];
+        const forecast=(model==='darko'?game.darko:game)?.[key==='win'?'win':'score'];
+        return estimate==null||actual==null?[]:[{index,label:game.label,date:game.date,estimate,actual,kind:forecast?.kind==='replay'?'replay':'saved'}];
       });
-      if(!points.length) return `<section class="archive-figure"><h3>${modelName} · ${selected.title} vs. actual</h3><p class="archive-chart-empty">Charts appear once a game has both a saved estimate for this measure and an ESPN final.</p></section>`;
+      return ['saved','replay'].map(kind=>{
+      const points=allPoints.filter(point=>point.kind===kind);
+      const heading=`${modelName}${kind==='replay'?' · Historical replay':''} · ${selected.title} vs. actual`;
+      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3><p class="archive-chart-empty">No saved pregame estimates with an ESPN final in this view. Historical replays, when available, appear separately.</p></section>`;
       const availableWidth=Math.max(220,renderedWidth-40);
       const width=Math.max(availableWidth,68+points.length*(season?8:15));
       const meanError=points.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/points.length;
-      const {correct,total}=archiveAccuracy(games,model);
+      const {correct,total}=archiveAccuracy(games,model,kind);
       const accuracy=total?`${correct} of ${total} picks correct · ${number(100*correct/total)}%`:'Even picks';
-      return `<figure class="archive-figure"><figcaption><h3>${modelName} · ${selected.title} vs. actual</h3><p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong>`}</p></figcaption>
+      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3><p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong>`}</p>${kind==='replay'?'<p class="feed-status">Calculated later from earlier game dates; separate from saved pregame performance.</p>':''}</figcaption>
         <div class="archive-legend"><span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
         <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="${modelName} charts in game order. Individual values are listed in Game details.">
           ${drawChart(points,key,false,width,escape,season)}
           <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is marked correct, incorrect or even.':'Actual minus estimate. Zero is an exact match.'}</p></div>
           ${drawChart(points,key,true,width,escape,season)}
         </div><p class="feed-status archive-chart-hint">Select a dot to open the game, or browse the details below.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
+      }).join('');
     }).join('');
     renderGamePage();
   }
@@ -209,10 +238,10 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
     const start = page*PAGE_SIZE;
     const games = shownGames.slice(start,start+PAGE_SIZE);
     const opened = new Set([...list.querySelectorAll('details[open]')].map(item=>item.dataset.id));
-    const filtering = search.value.trim().length > 0;
+    const filtering = search.value.trim().length > 0 || teamFilter.value !== 'all';
     list.innerHTML = games.length ? games.map((game,i)=>gameDetails(game,start+i)).join('') : empty(
-      filtering ? 'No games match your search' : 'No games recorded yet',
-      filtering ? 'Try a team name, abbreviation, or date in this range.' : 'Games will appear here as ESPN schedules and results come in.'
+      filtering ? 'No games match your filters' : 'No games recorded yet',
+      filtering ? 'Choose All teams, clear the search, or try another date range.' : 'Games will appear here as ESPN schedules and results come in.'
     );
     games.forEach((game,i)=>{
       const detail = $(`archive-game-${start+i}`);
@@ -240,7 +269,8 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
       if (version !== request) return;
       const next = selected === SEASON ? await loadArchiveSeason(json,snapshot) : snapshot;
       if (version !== request) return;
-      latestMonth = next.today.slice(0,7) < next.start.slice(0,7) ? next.start.slice(0,7) : next.today.slice(0,7);
+      const through=next.today<next.regular_season_end?next.today:next.regular_season_end;
+      latestMonth = through.slice(0,7) < next.start.slice(0,7) ? next.start.slice(0,7) : through.slice(0,7);
       const choices = archiveMonths(next.start,latestMonth).reverse().map(month =>
         `<option value="${month}">${monthLabel.format(new Date(`${month}-01T00:00:00Z`))}</option>`);
       range.innerHTML = `<option value="${SEASON}">Full regular season</option>${choices.join('')}`;
@@ -268,6 +298,7 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
 
   range.addEventListener('change',refresh);
   search.addEventListener('input',()=>{page=0;render();});
+  teamFilter.addEventListener('change',()=>{page=0;render();});
   previous.addEventListener('click',()=>{page--;renderGamePage();});
   nextPage.addEventListener('click',()=>{page++;renderGamePage();});
   metric.addEventListener('change',render);
@@ -288,5 +319,5 @@ export function setupArchive({json,team,escape,empty,dateLabel}) {
     detail.querySelector('summary').focus({preventScroll:true});
     detail.scrollIntoView({block:'start'});
   });
-  return {refresh};
+  return {refresh,updateTeams};
 }

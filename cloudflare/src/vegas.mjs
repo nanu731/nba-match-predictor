@@ -1,6 +1,6 @@
 import {nyDate,timestamp,validDate,parseMarketOdds} from './feeds.mjs';
 import {readCache,writeCache,refreshCache,isFresh} from './store.mjs';
-import {ARCHIVE_START,readArchive} from './archive.mjs';
+import {SAVED_FORECAST_START as ARCHIVE_START,readArchive} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
 
 export function fanduelArticle(date) {
@@ -103,7 +103,7 @@ export async function refreshVegas(db,bundle,date,{fetcher=fetch,now=Date.now(),
 }
 
 export async function readVegas(db,month,today,bundle,now=Date.now()) {
-  const archive=await readArchive(db,month,today,bundle);
+  const archive=await readArchive(db,month,today,bundle,ARCHIVE_START);
   const {results}=await db.prepare('SELECT payload,retrieved_at,error FROM cache WHERE key BETWEEN ? AND ? AND payload IS NOT NULL')
     .bind(`vegas:${month}-01`,`vegas:${month}-31`).all();
   const quotes=new Map(results.flatMap(row=>JSON.parse(row.payload).games.map(quote=>[quote.game_id,{...quote,
@@ -176,7 +176,7 @@ export async function refreshClosingMarkets(db,bundle,today,{fetcher=fetch,now=D
   const started=Date.now();
   const previous=new Date(Date.parse(today.slice(0,7)+'-01T00:00:00Z')-86400000).toISOString().slice(0,7);
   const months=[previous,today.slice(0,7)].filter(month=>month>=ARCHIVE_START.slice(0,7));
-  const archives=await Promise.all(months.map(month=>readArchive(db,month,today,bundle)));
+  const archives=await Promise.all(months.map(month=>readArchive(db,month,today,bundle,ARCHIVE_START)));
   const saved=await db.prepare('SELECT key,payload,attempted_at FROM cache WHERE key BETWEEN ? AND ?')
     .bind(`market-close:${months[0]}-01:`,`market-close:${today.slice(0,7)}-31:~`).all();
   const known=new Map(saved.results.map(row=>[row.key,row]));

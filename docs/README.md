@@ -9,6 +9,7 @@ the [latest results](experiments/BASKETBALL_V2_RESULTS.md) for the fixed compari
 | Document | Purpose |
 | --- | --- |
 | [Model guide](guides/MODEL_GUIDE.md) | Win/score equations, inputs, and limitations |
+| [Archive coverage](guides/ARCHIVE.md) | Opening-night scope, team filters, saved records, historical replays and gaps |
 | [Launch status](guides/LAUNCH.md) | Free-hosting options, address status, and deployment requirements |
 | [Detailed project history](guides/PROJECT_HISTORY.md) | Complete earlier landing-page content and implementation history |
 | [Publication history](guides/PUBLICATION_HISTORY.md) | Email-private GitHub publication and original-to-published commit lookup |

@@ -26,7 +26,7 @@ function glide(element) {
 const teams=()=>context?.teams?.data??[];
 const team=id=>teams().find(row=>row.team_id===id);
 const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
-const archive=setupArchive({json,team,escape,empty,dateLabel});
+const archive=setupArchive({json,team,teams,escape,empty,dateLabel});
 const vegas=setupVegas({json,escape,dateLabel});
 const upsets=setupUpsets({json,escape,dateLabel,team});
 
@@ -204,6 +204,7 @@ function renderPlayers() {
   $('news-all')?.addEventListener('change',event=>{showNews=event.target.checked;renderPlayers();});
 }
 function setupTeams() {
+  archive.updateTeams();
   const choices=[...teams()].sort((a,b)=>a.team.localeCompare(b.team));
   const backups=new Map((slate?.schedule.data??[]).flatMap(row=>[[row.home_id,row.home_team],[row.away_id,row.away_team]]));
   const scheduleChoices=choices.length?choices.map(row=>[row.team_id,row.team]):[...backups.entries()];
@@ -315,7 +316,7 @@ setInterval(()=>{
 },60000);
 setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
-if(location.hash==='#upsets') activate('upsets');
+if(['archive','upsets'].includes(location.hash.slice(1))) activate(location.hash.slice(1));
 try {
   const cached=JSON.parse(sessionStorage.getItem(slateCacheKey));
   const age=Date.now()-cached?.saved;

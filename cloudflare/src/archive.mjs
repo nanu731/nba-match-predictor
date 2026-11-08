@@ -1,12 +1,49 @@
 import {nyDate,validDate} from './feeds.mjs';
 import {readCache,writeCache} from './store.mjs';
 import {darkoPrediction} from './lineup.mjs';
+import {advanceDate,predictMatchup} from './model.mjs';
 
-export const ARCHIVE_START = '2026-11-06';
+export const ARCHIVE_START = '2026-10-20';
+export const SAVED_FORECAST_START = '2026-11-06';
 // Final regular-season date in the NBA's 2026–27 schedule release.
 export const REGULAR_SEASON_END = '2027-04-11';
-const firstMonth = ARCHIVE_START.slice(0,7);
 const outsideKey = month => `archive-finals:${month.replace('-','')}`;
+const replayKey = 'archive-team-replays:v1';
+const recoveredKey = 'archive-team-recovered:v1';
+const modelIds = bundle => ({win:bundle.win?.model_id,score:bundle.score?.model_id});
+const matchingModels = (saved,bundle) => saved?.win && saved?.score && saved.win===bundle.win?.model_id && saved.score===bundle.score?.model_id;
+
+export async function refreshArchiveReplays(db,bundle,games,sourceTimes,now=Date.now()) {
+  const history=games.filter(game=>game.game_date>bundle.historyThrough&&game.game_date<SAVED_FORECAST_START)
+    .sort((a,b)=>a.game_date.localeCompare(b.game_date)||a.game_id.localeCompare(b.game_id));
+  if(!history.some(game=>game.game_date>=ARCHIVE_START)) return;
+  const signatureInput=JSON.stringify({initial:bundle.initialState,win:bundle.win,score:bundle.score,history});
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(signatureInput));
+  const input_signature=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,'0')).join('');
+  const previous=await readCache(db,replayKey);
+  if(previous?.data?.input_signature===input_signature&&matchingModels(previous.data.model_ids,bundle)) return;
+  if(new Set(history.map(game=>game.game_id)).size!==history.length) throw new Error('Duplicate Archive replay result IDs.');
+  const generated_at=new Date(now).toISOString();
+  const source={protocol:'fixed-model-prior-date-replay-v1',history_through:bundle.historyThrough,
+    input_results_through:history.at(-1).game_date,coverage_verified_at:generated_at,input_times:sourceTimes};
+  let state=structuredClone(bundle.initialState);
+  const replays=[];
+  for(let i=0;i<history.length;) {
+    const date=history[i].game_date,batch=[];
+    while(i<history.length&&history[i].game_date===date) batch.push(history[i++]);
+    for(const game of batch.filter(game=>game.game_date>=ARCHIVE_START)) {
+      const prediction=predictMatchup(bundle,state,game.home_id,game.away_id,date,game.neutral_site);
+      const metadata=target=>({kind:'replay',generated_at,model_id:bundle[target].model_id,source:{...source,prior_results_through:state.last_date}});
+      replays.push({game_id:game.game_id,tipoff:game.tipoff_utc,home_id:game.home_id,away_id:game.away_id,
+        win:prediction.available?{probability:prediction.probability,...metadata('win')}:null,
+        score:prediction.score.available?{home:prediction.score.home_points,away:prediction.score.away_points,
+          total:prediction.score.total,margin:prediction.score.margin,...metadata('score')}:null,
+        unavailable:{win:prediction.reason,score:prediction.score.reason}});
+    }
+    state=advanceDate(state,batch);
+  }
+  await writeCache(db,replayKey,{model_ids:modelIds(bundle),generated_at,input_signature,source,games:replays},generated_at);
+}
 
 export async function saveOutsideModelFinals(db,month,finals,today,now) {
   const relevant = finals.filter(game => game.game_date >= ARCHIVE_START && game.game_date <= today &&
@@ -24,8 +61,10 @@ export async function saveOutsideModelFinals(db,month,finals,today,now) {
   if (changed) await writeCache(db,key,[...merged.values()],new Date(now).toISOString());
 }
 
-export function archiveMonth(requested,today) {
-  const latest = today.slice(0,7) < firstMonth ? firstMonth : today.slice(0,7);
+export function archiveMonth(requested,today,start=ARCHIVE_START) {
+  const firstMonth=start.slice(0,7);
+  const end=start===ARCHIVE_START&&today>REGULAR_SEASON_END?REGULAR_SEASON_END:today;
+  const latest = end.slice(0,7) < firstMonth ? firstMonth : end.slice(0,7);
   const month = requested ?? latest;
   return validDate(`${month}-01`) && month >= firstMonth && month <= latest ? month : null;
 }
@@ -44,10 +83,10 @@ function compactGame(game) {
   };
 }
 
-export async function readArchive(db,month,today,bundle=null) {
-  const from = month === firstMonth ? ARCHIVE_START : `${month}-01`;
+export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START) {
+  const from = month === start.slice(0,7) ? start : `${month}-01`;
   const through = today.slice(0,7) === month ? today : `${month}-31`;
-  const output = {start:ARCHIVE_START, regular_season_end:REGULAR_SEASON_END, today, month, games:[]};
+  const output = {start, regular_season_end:REGULAR_SEASON_END, today, month, games:[]};
   if (today < from) return output;
 
   const {results:snapshots} = await db.prepare(`
@@ -102,6 +141,30 @@ export async function readArchive(db,month,today,bundle=null) {
     }
   }
   if(bundle) {
+    const [recovered,replays]=await Promise.all([readCache(db,recoveredKey),readCache(db,replayKey)]);
+    for(const [cache,replay] of [[recovered,false],[replays,true]]) {
+      if(!matchingModels(cache?.data?.model_ids,bundle)) continue;
+      for(const saved of cache.data.games??[]) {
+        const game=games.get(saved.game_id);
+        if(!game||game.date>=SAVED_FORECAST_START||game.home_id!==saved.home_id||game.away_id!==saved.away_id||game.tipoff!==saved.tipoff) continue;
+        for(const target of ['win','score']) {
+          const value=saved[target];
+          const valid=target==='win'?Number.isFinite(value?.probability)&&value.probability>=0&&value.probability<=1:
+            [value?.home,value?.away,value?.total,value?.margin].every(Number.isFinite)&&value.home>=0&&value.away>=0;
+          if(game[target]||!valid) continue;
+          if(replay) {
+            if(value.kind!=='replay'||value.model_id!==bundle[target].model_id||!Number.isFinite(Date.parse(value.generated_at))||
+              value.source?.protocol!=='fixed-model-prior-date-replay-v1'||!(value.source.prior_results_through<game.date)) continue;
+          } else if(!(Date.parse(value.issued)<Date.parse(game.tipoff))) continue;
+          game[target]=value;
+          if(!replay) {game.team_recovered=true;game.team_recovered_source=saved.source;}
+        }
+        if(replay) game.team_unavailable=saved.unavailable;
+      }
+    }
+    for(const game of output.games) if(game.date<SAVED_FORECAST_START) {
+      game.team_unavailable??={win:'No recoverable Team estimate is available.',score:'No recoverable Team estimate is available.'};
+    }
     const {results:rows} = await db.prepare(`SELECT payload,retrieved_at,error FROM cache
       WHERE key BETWEEN ? AND ? AND payload IS NOT NULL`).bind(`darko:${from}`,`darko:${through}`).all();
     const snapshots = new Map(rows.map(row=>({...row,data:JSON.parse(row.payload)})).map(row=>[row.data.date,row]));
@@ -117,6 +180,8 @@ export async function readArchive(db,month,today,bundle=null) {
         win:{probability:result.probability},
         score:{home:result.score.home_points,away:result.score.away_points,total:result.score.total,margin:result.score.margin}};
     }
+    for(const game of output.games) if(game.date<SAVED_FORECAST_START&&!game.darko.win&&!game.darko.score)
+      game.darko.unavailable='No saved pregame DARKO inputs are available for this date.';
   }
   return output;
 }

@@ -279,7 +279,7 @@ test('Archive joins ESPN finals to the latest eligible forecasts and includes ga
   add('model','score','early','2026-11-06T15:00:00Z',estimate().score);
   const before = rows(raw,'forecasts');
   const archive = await readArchive(db,'2026-11','2026-11-07');
-  assert.deepEqual(archive.games.map(game=>game.game_id),['archive-canceled','archive-cup','archive-match','archive-missed']);
+  assert.deepEqual(archive.games.map(game=>game.game_id),['archive-before','archive-canceled','archive-cup','archive-match','archive-missed']);
   const paired = archive.games.find(game=>game.game_id===matchup.game_id);
   assert.deepEqual(paired.final,{home:101,away:107});
   assert.deepEqual(paired.win,{probability:.6,issued:'2026-11-06T19:00:00Z'});
@@ -288,14 +288,18 @@ test('Archive joins ESPN finals to the latest eligible forecasts and includes ga
   assert.ok(archive.games.find(game=>game.game_id===outside.game_id).final);
   assert.equal(archive.games.find(game=>game.game_id===noForecast.game_id).win,null);
   assert.deepEqual(rows(raw,'forecasts'),before);
-  assert.deepEqual((await readArchive(db,'2026-11','2026-11-05')).games,[]);
+  assert.deepEqual((await readArchive(db,'2026-11','2026-11-05')).games.map(game=>game.game_id),['archive-before']);
+  assert.deepEqual((await readArchive(db,'2026-11','2026-11-05',null,'2026-11-06')).games,[]);
 });
 
-test('Archive month selection uses Eastern today and rejects prelaunch, future and invalid months', () => {
+test('Archive months start at opening night, stop at season end, and preserve comparison launch', () => {
   assert.equal(archiveMonth(null,'2026-11-05'),'2026-11');
   assert.equal(archiveMonth(null,'2027-01-01'),'2027-01');
   assert.equal(archiveMonth('2026-11','2027-01-01'),'2026-11');
-  for (const month of ['2026-10','2027-02','2026-13','2026-11-01','2026-1','']) {
+  assert.equal(archiveMonth('2026-10','2027-01-01'),'2026-10');
+  assert.equal(archiveMonth(null,'2027-07-01'),'2027-04');
+  assert.equal(archiveMonth('2026-10','2027-01-01','2026-11-06'),null);
+  for (const month of ['2026-09','2027-02','2026-13','2026-11-01','2026-1','']) {
     assert.equal(archiveMonth(month,'2027-01-01'),null);
   }
 });

@@ -59,9 +59,10 @@
     </section>
     <section id="archive" class="tab-pane" role="tabpanel" aria-labelledby="tab-archive" hidden>
       <h2>Game archive</h2>
-      <p>Saved pregame picks and projected scores, compared with ESPN finals. Coverage starts November 6, 2026.</p>
+      <p>Regular-season games from opening night, October 20, 2026. Compare Team and DARKO estimates with ESPN finals, and follow each team’s season toward 82 games.</p>
       <div class="archive-controls">
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
+        <div><label for="archive-team">Team</label><select id="archive-team"><option value="all">All teams</option></select></div>
         <div><label for="archive-search">Find a game</label><input id="archive-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
         <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Scoring margin (spread)</option><option value="total">Total points (over/under)</option></select></div>
       </div>
@@ -77,7 +78,7 @@
           <button type="button" id="archive-next" class="btn">Next games</button>
         </div>
       </div>
-      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Team and DARKO picks are checked separately against ESPN finals, including overtime. A check means the model favored the winner. A cross means it favored the loser. An exact 50% chance is an even pick. Score errors are the final result minus the estimate. Earlier DARKO estimates reproduced from saved pregame inputs are labeled in the game details.</p></details>
+      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Team and DARKO picks are checked separately against ESPN finals, including overtime. A check means the model favored the winner. A cross means it favored the loser. An exact 50% chance is an even pick. Score errors are the final result minus the estimate.</p><p>Genuine pregame records take priority. Earlier Team games can have a labeled historical replay using only earlier game dates; these have separate charts and are excluded from saved-pick accuracy. Opening games may lack a Team score because the original model requires five earlier games that season. DARKO stays unavailable where no dated pregame ratings and rotations were saved; today’s ratings are never substituted. DARKO estimates reproduced from saved pregame inputs are labeled in the game details.</p></details>
     </section>
     <section id="vegas" class="tab-pane" role="tabpanel" aria-labelledby="tab-vegas" hidden>
       <h2>DARKO vs. sportsbooks</h2>

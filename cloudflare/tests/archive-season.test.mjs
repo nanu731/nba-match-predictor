@@ -24,6 +24,13 @@ test('model accuracy counts each model’s completed directional picks independe
   assert.deepEqual(archiveAccuracy([],'darko'),{correct:0,total:0});
 });
 
+test('historical replays never inflate saved-pick accuracy and retain a separate score',()=>{
+  const final={home:110,away:100};
+  const games=[{win:{probability:.6,kind:'replay'},final},{win:{probability:.4},final}];
+  assert.deepEqual(archiveAccuracy(games),{correct:0,total:1});
+  assert.deepEqual(archiveAccuracy(games,'team','replay'),{correct:1,total:1});
+});
+
 test('full season combines each month in order, handles reschedules, and stops on the last regular-season date', async () => {
   const latest = {...season,today:'2027-04-20',month:'2027-04',games:[game('last','2027-04-11'),game('play-in','2027-04-13')]};
   const months = {

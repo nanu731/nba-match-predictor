@@ -2,7 +2,7 @@ import bundle from '../model.json' with {type:'json'};
 import {nyDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
 import {verifyRefreshIdentity,publishDarkoRefresh} from './darko-refresh.mjs';
-import {archiveMonth,readArchive} from './archive.mjs';
+import {ARCHIVE_START,SAVED_FORECAST_START,REGULAR_SEASON_END,archiveMonth,readArchive} from './archive.mjs';
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
 import {readUpsets} from './upset.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
@@ -74,14 +74,18 @@ export default {
         return response({teams:publicFeed(teams,90000,now),availability:publicFeed(availability,90000,now),news:publicFeed(news,1200,now)});
       }
       if(url.pathname==='/api/archive'||url.pathname==='/api/vegas'||url.pathname==='/api/upsets') {
-        const month=archiveMonth(url.searchParams.get('month'),today);
-        if(!month) return response({error:'Choose an archive month from November 2026 onward.'},400);
+        const start=url.pathname==='/api/archive'?ARCHIVE_START:SAVED_FORECAST_START;
+        const month=archiveMonth(url.searchParams.get('month'),today,start);
+        if(!month) return response({error:`Choose a month from ${start.slice(0,7)} through the latest available month.`},400);
         if(url.pathname==='/api/upsets') {
           const state=await readState(env.DB,bundle,today,now);
           return response(await readUpsets(env.DB,month,today,bundle,now,{state,infer:(game,observed)=>
             inferGame(bundle,state.cached?.data,game,{now:observed,ready:state.ready,reason:state.reason})}));
         }
-        return response(await (url.pathname==='/api/vegas'?readVegas:readArchive)(env.DB,month,today,bundle));
+        if(url.pathname==='/api/vegas') return response(await readVegas(env.DB,month,today,bundle));
+        const archive=await readArchive(env.DB,month,today,bundle);
+        archive.games=archive.games.filter(game=>game.season_type===2&&game.cup_final===false&&game.date<=REGULAR_SEASON_END);
+        return response(archive);
       }
       if(url.pathname==='/api/compare') {
         const home=url.searchParams.get('home'),away=url.searchParams.get('away'),date=url.searchParams.get('date');

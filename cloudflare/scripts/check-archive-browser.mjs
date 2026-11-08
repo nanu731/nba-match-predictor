@@ -1,0 +1,95 @@
+// Browser-only QA fixtures never enter the forecast database.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+
+const teams=Array.from({length:30},(_,i)=>({team_id:String(i+1),team:i===0?'Atlanta Hawks':i===1?'Boston Celtics':`QA Team ${i+1}`}));
+function game(id,date,home,away,probability=.8,darkoProbability=.8) {
+  const score={home:110,away:100,margin:10,total:210};
+  return {game_id:id,date,tipoff:`${date}T23:00:00Z`,home_id:String(home),away_id:String(away),
+    home:teams[home-1].team,away:teams[away-1].team,final:{home:110,away:100},
+    win:{probability},score,darko:{win:{probability:darkoProbability},score}};
+}
+const months={
+  '2026-10':[game('qa-oct-atl','2026-10-20',1,2),game('qa-oct-other','2026-10-21',3,4)],
+  '2026-11':[game('qa-atl-home','2026-11-01',1,2,.8,.2),game('qa-atl-away','2026-11-02',3,1,.2,.8),
+    ...Array.from({length:36},(_,i)=>game(`qa-other-${i}`,'2026-11-03',3,4))]
+};
+months['2026-10'][0].win.kind='replay';
+months['2026-10'][0].score={...months['2026-10'][0].score,kind:'replay'};
+const browser=await chromium.launch({channel:'chrome',headless:true});
+try {
+  const errors=[];
+  async function openArchive(metadata=teams) {
+    const page=await browser.newPage({viewport:{width:1280,height:900}});
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/app.mjs',route=>route.fulfill({contentType:'text/javascript',body:`
+      import {setupArchive} from '/archive.mjs';
+      window.qaTeams=${JSON.stringify(metadata)};
+      const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+      const archive=window.qaArchive=setupArchive({json:url=>fetch(url).then(response=>response.json()),teams:()=>window.qaTeams,
+        team:id=>window.qaTeams.find(row=>row.team_id===id),escape,dateLabel:date=>date,
+        empty:(title,detail)=>'<h3>'+escape(title)+'</h3><p>'+escape(detail)+'</p>'});
+      document.getElementById('today').hidden=true;
+      document.getElementById('archive').hidden=false;
+      document.getElementById('refresh').addEventListener('click',archive.refresh);
+      archive.refresh();
+    `}));
+    await page.route('**/api/archive*',route=>{
+      const month=new URL(route.request().url()).searchParams.get('month')??'2026-11';
+      return route.fulfill({contentType:'application/json',body:JSON.stringify({start:'2026-10-20',today:'2026-11-07',
+        regular_season_end:'2027-04-11',month,games:months[month]??[]})});
+    });
+    await page.goto(process.env.PREVIEW_URL??'http://127.0.0.1:3851',{waitUntil:'networkidle'});
+    await page.waitForFunction(()=>!document.getElementById('archive-range').disabled);
+    return page;
+  }
+  const page=await openArchive();
+  assert.equal(await page.locator('#archive-team option').count(),31,'all metadata teams are available, including teams absent from this month');
+  await page.locator('#archive-next').click();
+  assert.equal(await page.locator('#archive-page-count').innerText(),'31–38 of 38');
+  await page.locator('#archive-team').selectOption('1');
+  assert.equal(await page.locator('.archive-game').count(),2,'matches the selected team at home and away');
+  assert.equal(await page.locator('#archive-pages').isVisible(),false);
+  for(const figure of await page.locator('figure.archive-figure').all()) {
+    assert.match(await figure.innerText(),/1 of 2 picks correct · 50.0%/);
+    assert.equal(await figure.locator('.archive-hit').count(),6,'both model charts use only the two selected games');
+  }
+  await page.locator('#archive-search').fill('Boston');
+  assert.equal(await page.locator('.archive-game').count(),1,'search combines with the selected team');
+  assert.match(await page.locator('.archive-game').innerText(),/Boston Celtics at Atlanta Hawks/);
+  await page.locator('#archive-search').fill('');
+  await page.locator('#archive-range').selectOption('2026-10');
+  await page.waitForFunction(()=>document.getElementById('archive-status').textContent.includes('1 game · 1 finals'));
+  assert.equal(await page.locator('#archive-team').inputValue(),'1');
+  assert.match(await page.locator('.archive-game').innerText(),/2026-10-20/);
+  assert.match((await page.locator('figure.archive-figure h3').allTextContents()).join(' '),/Team model · Historical replay/);
+  assert.match(await page.locator('#archive-charts').innerText(),/No saved pregame estimates/);
+  await page.locator('.archive-game > summary').click();
+  assert.match(await page.locator('.archive-game').innerText(),/Historical replay uses this fixed Team model/);
+  await page.locator('#archive-range').selectOption('season');
+  await page.waitForFunction(()=>document.getElementById('archive-status').textContent.includes('3 games · 3 finals'));
+  await page.locator('#archive-search').fill('2026-10-20');
+  assert.equal(await page.locator('.archive-game').count(),1,'full-season date search still combines with team');
+  await Promise.all([page.waitForResponse(response=>response.url().includes('/api/archive')),page.locator('#refresh').click()]);
+  assert.equal(await page.locator('#archive-team').inputValue(),'1');
+  assert.equal(await page.locator('#archive-search').inputValue(),'2026-10-20');
+  await page.locator('#archive-search').fill('');
+  await page.locator('#archive-team').selectOption('30');
+  assert.match(await page.locator('#archive-game-list').innerText(),/No games match your filters[\s\S]*Choose All teams/);
+  assert.equal(await page.locator('.archive-hit').count(),0);
+  await page.locator('#archive-team').selectOption('all');
+  assert.equal(await page.locator('#archive-page-count').innerText(),'1–30 of 40','filter changes return to the first game page');
+  await page.locator('.archive-hit[data-game="31"]').first().click();
+  assert.equal(await page.locator('#archive-page-count').innerText(),'31–40 of 40');
+  assert.equal(await page.locator('#archive-game-31').evaluate(element=>element.open),true);
+  await page.setViewportSize({width:375,height:900});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'controls fit mobile width');
+  const fallback=await openArchive([]);
+  assert.equal(await fallback.locator('#archive-team option').count(),5,'archive game names populate choices when metadata is unavailable');
+  await fallback.locator('#archive-team').selectOption('1');
+  await fallback.evaluate(teams=>{window.qaTeams=teams;window.qaArchive.updateTeams();},teams);
+  assert.equal(await fallback.locator('#archive-team option').count(),31,'late team metadata fills all choices');
+  assert.equal(await fallback.locator('#archive-team').inputValue(),'1','late metadata preserves the selected team');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: Archive team choices, home/away matching, separate replay charts, saved accuracy, combined date/search filters, pagination, retained selections, empty results and mobile layout.');
+} finally {await browser.close();}

@@ -18,6 +18,7 @@ Published November 5, 2026; see [launch verification](../docs/guides/LAUNCH.md).
 | `src/upset.mjs`, `public/upset.mjs` | Separate underdog comparison, immutable pregame captures and matched prospective results |
 | `src/lineup.mjs` | Conditional Sleeper win adjustment and standalone DARKO forecast |
 | `scripts/bootstrap.mjs` | Local validated preparation; ignored UPSERT-only seed for a new hosted database |
+| `scripts/recover-archive.mjs` | Read-only recovery of compatible, verified original Team predictions into a separate Archive cache |
 | `tests/` | R parity fixtures, parsers, real SQLite storage and service checks |
 
 The public Guide has four-sentence introductions and an optional “How the model
@@ -144,6 +145,12 @@ No standalone domain was purchased.
 
 ## Archive model comparisons
 
+The Archive covers the 2026–27 regular season from October 20 through April 11.
+Its public view excludes preseason, playoffs and the Cup championship, which does
+not count toward each team's 82 regular-season games. The team selector matches
+home or away and combines with month/full-season selection and search; the same
+filtered games feed both models' charts, summaries, pagination and details.
+
 The Archive stores Team and DARKO win and score forecasts under separate model IDs.
 The schedule and results jobs save DARKO when a fresh slate snapshot exists, with
 the same pregame and immutable issuance checks as the Team model. Each game shows
@@ -161,6 +168,27 @@ The November 6 preview saved its DARKO inputs before tipoff without saving a
 forecast ledger entry. The Archive reproduces those deterministic estimates from
 the saved snapshot and labels them as such. Inputs first saved after tipoff cannot
 produce an archived prediction.
+
+Earlier Team forecasts can be recovered from the original local ledger only when
+their exact model IDs, verified coverage and pretip issuance match. Existing hosted
+records take priority. A separate recovery cache retains the original timestamps;
+neither the local ledger nor the hosted forecast rows are changed. The recovery
+script emits SQL for an explicit local or authorized remote import; do not commit
+that SQL or the cached data.
+
+Where an earlier Team record is absent before November 6, the verified results
+job can build a labeled historical replay from the frozen starting state and fixed
+coefficients. Each complete date is predicted before its results update the state.
+The separate replay cache is recomputed only when those inputs change. These are
+later calculations, not forecasts that were actually published. Replays have
+separate chart/accuracy summaries and do not enter the Guide's saved-pick accuracy.
+No model is trained or reselected. The unchanged score model's five-game warmup
+still applies. DARKO needs an actual dated pregame snapshot; current ratings never
+fill historical gaps. Read [Archive coverage and evidence](../docs/guides/ARCHIVE.md).
+
+`scripts/check-archive-browser.mjs` checks team/date/search combinations, both
+models' summaries, separate replay charts, pagination, chart drilldown and mobile
+layout using browser-only synthetic fixtures; it writes no forecast data.
 
 ## Sportsbook comparisons
 

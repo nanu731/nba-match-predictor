@@ -1,5 +1,5 @@
 import {readCache,isFresh} from './store.mjs';
-import {ARCHIVE_START,REGULAR_SEASON_END,readArchive} from './archive.mjs';
+import {SAVED_FORECAST_START as ARCHIVE_START,REGULAR_SEASON_END,readArchive} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
 import {fairProbability} from './vegas.mjs';
 import {timestamp} from './feeds.mjs';
@@ -141,7 +141,7 @@ function compactEnrollment(game) {
 }
 
 export async function readUpsets(db,month,today,bundle,now=Date.now(),team=null) {
-  const archive=await readArchive(db,month,today,bundle);
+  const archive=await readArchive(db,month,today,bundle,ARCHIVE_START);
   const [enrolled,saved,schedule,darko,study]=await Promise.all([
     db.prepare('SELECT payload FROM cache WHERE key BETWEEN ? AND ? AND payload IS NOT NULL')
       .bind(`upset-enrollment:${month}-01:`,`upset-enrollment:${month}-31:~`).all(),
