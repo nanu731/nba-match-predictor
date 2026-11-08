@@ -12,6 +12,15 @@ medical_out_count <- function(rows) {
   sum(startsWith(reasons, "injury/illness"))
 }
 
+# Exploratory follow-up after the initial null: count change, not newly injured identities.
+prior_out_mean5 <- function(d) {
+  vapply(seq_len(nrow(d)), function(i) {
+    past <- d[d$game_date < d$game_date[i], , drop = FALSE]
+    past <- tail(past[order(past$game_date, past$game_id), , drop = FALSE], 5L)
+    if (nrow(past) != 5L || anyNA(past$count)) NA_real_ else mean(past$count)
+  }, numeric(1))
+}
+
 # Missing reports/reasons never become zero; nonmedical absences stay separate.
 fixture <- data.frame(coverage_state = "listed", report_player_name = c("One, Player", "Two, Player", "Three, Player"),
   status = c("Out", "Out", "Questionable"), reason = c("Injury/Illness - Knee", "G League - Two-Way", "Injury/Illness - Ankle"))
@@ -20,6 +29,18 @@ fixture$reason[1] <- NA_character_
 stopifnot(is.na(medical_out_count(fixture)))
 fixture$coverage_state <- "team_missing_from_report"
 stopifnot(is.na(medical_out_count(fixture)))
+history_fixture <- data.frame(game_id = as.character(1:8),
+  game_date = as.Date("2022-01-01") + 0:7, count = 1:8)
+prior <- prior_out_mean5(history_fixture)
+history_fixture$count[6:8] <- c(900, 800, 700)
+changed <- prior_out_mean5(history_fixture)
+stopifnot(identical(prior[1:6], changed[1:6]), prior[6] == 3, prior[7] == 4,
+  all(is.na(prior[1:5])))
+history_fixture$count[3] <- NA_real_
+stopifnot(is.na(prior_out_mean5(history_fixture)[6]))
+history_fixture <- data.frame(game_id = as.character(1:7),
+  game_date = as.Date("2022-01-01") + c(0:5, 5), count = 1:7)
+stopifnot(identical(prior_out_mean5(history_fixture)[6:7], c(3, 3)))
 if ("--self-check" %in% commandArgs(TRUE)) {
   cat("Medical report count checks passed\n")
   quit(status = 0L)
@@ -88,18 +109,35 @@ features <- lapply(seq_len(nrow(games)), function(i) {
 })
 features <- do.call(rbind, features)
 stopifnot(nrow(features) == nrow(games), !anyDuplicated(features$game_id))
+team_counts <- rbind(
+  data.frame(game_id = games$game_id, game_date = games$game_date, season = games$season,
+    team_id = games$home_id, count = features$home_medical_out, side = "home"),
+  data.frame(game_id = games$game_id, game_date = games$game_date, season = games$season,
+    team_id = games$away_id, count = features$away_medical_out, side = "away"))
+team_counts$prior_mean5 <- NA_real_
+for (idx in split(seq_len(nrow(team_counts)), interaction(team_counts$season, team_counts$team_id)))
+  team_counts$prior_mean5[idx] <- prior_out_mean5(team_counts[idx, ])
+team_counts$deviation5 <- team_counts$count - team_counts$prior_mean5
+for (side in c("home", "away")) {
+  selected <- team_counts[team_counts$side == side, ]
+  features[[paste0(side, "_out_prior_mean5")]] <- selected$prior_mean5[match(features$game_id, selected$game_id)]
+  features[[paste0(side, "_out_deviation5")]] <- selected$deviation5[match(features$game_id, selected$game_id)]
+}
 stage <- tempfile("availability_features_", tmpdir = root)
 write.csv(features, stage, row.names = FALSE, na = "")
 stopifnot(file.rename(stage, file.path(root, "availability_features.csv")))
 coverage <- lapply(sort(unique(features$season)), function(season) {
   selected <- features[features$season == season, ]
   list(season = season, games = nrow(selected), both_medical_counts_ready = sum(selected$availability_ready),
+    both_deviations_ready = sum(is.finite(selected$home_out_deviation5) & is.finite(selected$away_out_deviation5)),
     unavailable_ids = selected$game_id[!selected$availability_ready])
 })
 stopifnot(all(is.na(features$report_at_utc) | features$report_at_utc <= features$cutoff_utc))
 audit <- list(created_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   original_snapshot_sha256 = sha256("data/availability_history.csv"),
   added_sources = source_audit, seasons = coverage, cutoff_minutes = 120L,
+  deviation5_definition = "Current Injury/Illness Out count minus mean of exactly five strictly earlier-date current-season team games; all five counts required; no skipping missing games",
+  deviation5_status = "Exploratory follow-up after initial null associations; not new-injury identification or model reselection",
   output_sha256 = sha256(file.path(root, "availability_features.csv")),
   limitations = c("Retrospective report issuance, not independently logged publication availability",
     "Medical-Out counts do not measure player impact or health of unlisted players"))

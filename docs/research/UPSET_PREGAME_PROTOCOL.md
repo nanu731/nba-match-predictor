@@ -30,9 +30,10 @@ but cannot recover the +120-only arm when probability exceeds 45%. Show the
 paired-only sensitivity separately. Rounded consensus probabilities at the
 45% boundary need an exclusion sensitivity. Do not call this exact-tick data.
 Selection order is explicit close, approximately 30-minute consensus, then
-explicit opening pair; the one opening-only pair found also has a later
-consensus snapshot. Its opening price does not determine eligibility when the
-consensus probability is selected.
+explicit opening pair. The one opening-only pair found also has a publisher-
+described approximately 30-minute consensus probability, which takes priority
+under this source-type hierarchy; actual temporal ordering is unverified. Its
+opening price does not determine eligibility when consensus is selected.
 
 For American odds a, raw probability is 100/(100+a) for positive a and
 abs(a)/(100+abs(a)) otherwise. Divide each side by the paired sum. Select the
@@ -120,3 +121,37 @@ downloads and game-level working data stay in ignored data/cache/upset_pregame/.
 No dependencies, paid sources, production edits, model reselection or deployment.
 Use existing R packages and shared parsing helpers where suitable. The public
 source search and all limitations will be recorded in the final report.
+
+## Explicit exploratory follow-up after the initial results
+
+At approximately 05:07 UTC, the first 33 market-adjusted associations had no
+Holm-adjusted discoveries, and the fixed simple chronological model had worse
+win log loss. Two specific missing distinctions motivate a bounded follow-up:
+
+- Opening-to-closing probability movement for the same selected provider and
+  paired sides, oriented toward the eventual pregame underdog. Use only explicit
+  open/close fields, never ambiguous current/live quotes.
+- Current reported Injury/Illness Out count minus the team's mean count in its
+  preceding five regular-season games, requiring all five reports, then favorite
+  minus underdog deviation. This measures count change, not identification of
+  newly injured players or lost player value. Standalone protocol/reconditioning
+  reasons remain excluded under the unchanged narrow count definition.
+
+These six additional outcome associations are post-initial-result exploration,
+not preregistered confirmation. Preserve the original 33-test outputs, show the
+expanded 39-test Holm family, and do not add either factor to the fixed
+chronological model or promote it into production from these results.
+
+## Companion association analysis
+
+At approximately 05:30 UTC, add the same feature/outcome associations without
+the market-probability control, retaining season and venue controls. This
+answers the user's broader correlation question and separates association at
+all from incremental information beyond the price. It is a secondary
+descriptive analysis added after the main null findings, not a new forecasting
+candidate. Report a combined 78-test Holm family (39 with and 39 without market
+control) for these comparisons, alongside the preserved original results.
+There is no feature/threshold search or change to chronological forecasts.
+
+A 28-day-block uncertainty sensitivity was also added to the unchanged
+chronological loss differences to examine dependence longer than one week.

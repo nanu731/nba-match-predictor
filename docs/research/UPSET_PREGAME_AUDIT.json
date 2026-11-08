@@ -1,0 +1,495 @@
+{
+  "created_at_utc": "2026-11-08T05:17:33.261357+00:00",
+  "audit_scripts": [
+    "scripts/upset_pregame_research_audit.py",
+    "scripts/upset_pregame_research_source_audit.py"
+  ],
+  "input_sha256": {
+    "schedule.csv": "c930004871e9f96e3ba2046a481e8c1e1e649048cdfed545d11a0766c135681e",
+    "games_odds.csv": "8e5012925375a728b68a785704cf608c560105d61ed6e2f6d5df7a36ab6da240",
+    "analysis_games.csv": "172549e2f6eb32512f1a5c2b7ebbfa37f771f124a82c26b19dbe291b9b14a4a6",
+    "consensus_closing_prices.csv": "93685cd8a02d862762c7460251d2755d69b19ee7738bee78f5521a45a5f3ac00",
+    "team_boxes.csv": "2efd82bba5b35ce34a0168ce105ddaacad936dcedead4255a7fb7a7d5cc79821",
+    "excluded_cup_finals.csv": "610eef5c79f1f738457f9d6c4efc400d3bf2b4438f926d71025f88373c429eec",
+    "availability_features.csv": "92136f62586bcea2acabc8733cd976fe06f4d0c2ab29be05a4861b17ab8042df"
+  },
+  "source_audit": {
+    "overall": {
+      "n": 4605,
+      "mae": 0.007105685072614628,
+      "median": 0.0049936995153473385,
+      "p95": 0.020505931756165725,
+      "maximum": 0.28257925887802365,
+      "threshold_flips": 106,
+      "favorite_flips": 22,
+      "favorite_tie_changes": 42
+    },
+    "seasons": {
+      "2022": {
+        "n": 1162,
+        "mae": 0.009469804438490433,
+        "median": 0.007808932924995821,
+        "p95": 0.024094769998933778,
+        "maximum": 0.04459999999999997,
+        "threshold_flips": 45,
+        "favorite_flips": 9,
+        "favorite_tie_changes": 17
+      },
+      "2023": {
+        "n": 1226,
+        "mae": 0.004470952355534392,
+        "median": 0.0032633092274529374,
+        "p95": 0.012056765250473292,
+        "maximum": 0.074328386336867,
+        "threshold_flips": 23,
+        "favorite_flips": 4,
+        "favorite_tie_changes": 8
+      },
+      "2024": {
+        "n": 1225,
+        "mae": 0.0071456266047102805,
+        "median": 0.00522261306532662,
+        "p95": 0.019266050054594027,
+        "maximum": 0.053497959183673394,
+        "threshold_flips": 17,
+        "favorite_flips": 3,
+        "favorite_tie_changes": 14
+      },
+      "2025": {
+        "n": 992,
+        "mae": 0.007543333491138329,
+        "median": 0.0052345073299981115,
+        "p95": 0.02090008892938356,
+        "maximum": 0.28257925887802365,
+        "threshold_flips": 21,
+        "favorite_flips": 6,
+        "favorite_tie_changes": 3
+      }
+    },
+    "largest": [
+      {
+        "game_id": "401810569",
+        "date": "2026-02-02",
+        "home": "Memphis Grizzlies",
+        "away": "Minnesota Timberwolves",
+        "season": "2025",
+        "provider": "DraftKings",
+        "home_moneyline": "245.0",
+        "away_moneyline": "-305.0",
+        "p": 0.27792074112197634,
+        "consensus": 0.5605,
+        "delta": 0.28257925887802365,
+        "threshold_flip": false,
+        "favorite_flip": true,
+        "favorite_tie_change": false,
+        "source": "data/cache/upset_pregame/odds/401810569.json"
+      },
+      {
+        "game_id": "401810496",
+        "date": "2026-01-23",
+        "home": "Oklahoma City Thunder",
+        "away": "Indiana Pacers",
+        "season": "2025",
+        "provider": "DraftKings",
+        "home_moneyline": "-900.0",
+        "away_moneyline": "600.0",
+        "p": 0.863013698630137,
+        "consensus": 0.7361,
+        "delta": 0.12691369863013702,
+        "threshold_flip": false,
+        "favorite_flip": false,
+        "favorite_tie_change": false,
+        "source": "data/cache/upset_pregame/odds/401810496.json"
+      },
+      {
+        "game_id": "401810558",
+        "date": "2026-02-01",
+        "home": "San Antonio Spurs",
+        "away": "Orlando Magic",
+        "season": "2025",
+        "provider": "DraftKings",
+        "home_moneyline": "-198.0",
+        "away_moneyline": "164.0",
+        "p": 0.6369041816941223,
+        "consensus": 0.5539,
+        "delta": 0.08300418169412238,
+        "threshold_flip": false,
+        "favorite_flip": false,
+        "favorite_tie_change": false,
+        "source": "data/cache/upset_pregame/odds/401810558.json"
+      },
+      {
+        "game_id": "401585826",
+        "date": "2024-04-14",
+        "home": "Golden State Warriors",
+        "away": "Utah Jazz",
+        "season": "2023",
+        "provider": "DraftKings",
+        "home_moneyline": "-340.0",
+        "away_moneyline": "270.0",
+        "p": 0.740871613663133,
+        "consensus": 0.8152,
+        "delta": 0.074328386336867,
+        "threshold_flip": false,
+        "favorite_flip": false,
+        "favorite_tie_change": false,
+        "source": "data/cache/upset_pregame/odds/401585826.json"
+      },
+      {
+        "game_id": "401585823",
+        "date": "2024-04-14",
+        "home": "New Orleans Pelicans",
+        "away": "Los Angeles Lakers",
+        "season": "2023",
+        "provider": "DraftKings",
+        "home_moneyline": "-155.0",
+        "away_moneyline": "130.0",
+        "p": 0.5829926410466066,
+        "consensus": 0.5243,
+        "delta": 0.05869264104660665,
+        "threshold_flip": true,
+        "favorite_flip": false,
+        "favorite_tie_change": false,
+        "source": "data/cache/upset_pregame/odds/401585823.json"
+      }
+    ],
+    "outcome_agreement": {
+      "exact": true,
+      "rows": 5266,
+      "seasons": {
+        "2021": {
+          "win": 318,
+          "close_loss": 153,
+          "other_loss": 582
+        },
+        "2022": {
+          "win": 310,
+          "close_loss": 172,
+          "other_loss": 512
+        },
+        "2023": {
+          "win": 299,
+          "close_loss": 148,
+          "other_loss": 612
+        },
+        "2024": {
+          "win": 310,
+          "close_loss": 168,
+          "other_loss": 608
+        },
+        "2025": {
+          "win": 292,
+          "close_loss": 159,
+          "other_loss": 623
+        }
+      }
+    }
+  },
+  "feature_audit": {
+    "rows": 5266,
+    "sampled_box_rows": 30,
+    "comparisons": {
+      "chronological": 68458,
+      "head_to_head": 5266,
+      "outcome": 31596,
+      "rest_flags": 10532,
+      "availability_prior5": 21064,
+      "availability_orientation": 10532,
+      "box_rate_sample": 420
+    },
+    "edge_case_count": 238,
+    "edge_cases": [
+      {
+        "game_id": "401359893",
+        "margin": -5,
+        "period": 4,
+        "outcome": "close_loss"
+      },
+      {
+        "game_id": "401359926",
+        "margin": -5,
+        "period": 4,
+        "outcome": "close_loss"
+      },
+      {
+        "game_id": "401359935",
+        "margin": -5,
+        "period": 4,
+        "outcome": "close_loss"
+      },
+      {
+        "game_id": "401359973",
+        "margin": -7,
+        "period": 5,
+        "outcome": "close_loss"
+      },
+      {
+        "game_id": "401359977",
+        "margin": -5,
+        "period": 4,
+        "outcome": "close_loss"
+      },
+      {
+        "game_id": "401359999",
+        "margin": -9,
+        "period": 5,
+        "outcome": "close_loss"
+      },
+      {
+        "game_id": "401360010",
+        "margin": -5,
+        "period": 4,
+        "outcome": "close_loss"
+      },
+      {
+        "game_id": "401360025",
+        "margin": -5,
+        "period": 4,
+        "outcome": "close_loss"
+      }
+    ],
+    "overtime_losses_over5": 56,
+    "failure_count": 0,
+    "total_comparisons": 147868
+  },
+  "caveats": [
+    "Probability differences use units 0 to 1; multiply by 100 for percentage points.",
+    "Source comparison joins exact date, teams and scores, then compares selected explicit-close quotes with independently published consensus; neither source is assumed ground truth.",
+    "Threshold flips concern the no-vig <=0.45 rule only; consensus lacks individual paired American prices for the +120 alternative.",
+    "All five largest discrepancies were inspected in raw selected-provider records; selected closing moneyline fields and team identities agree with parsing. Some records repeat opening and closing prices; missing quote timestamps prevent proving freshness.",
+    "Feature audit verifies arithmetic and strictly earlier-date input use, not original publication availability or source accuracy.",
+    "Box-score rates are independently checked in 30 deterministically spaced cohort games; other audited fields span all 5266 cohort games.",
+    "Medical count orientation and prior-five deviations are checked from availability_features.csv; this audit does not independently extract original injury documents.",
+    "This is a saved audit snapshot; rerun both scripts after changing inputs."
+  ],
+  "first_season_corroboration": {
+    "name_normalization": [
+      "Los Angeles Clippers -> LA Clippers",
+      "Charlotte Bobcats -> Charlotte Hornets (2021-22 only; exact score reconciliation required)"
+    ],
+    "raw_source": "https://github.com/aaryanshah607/nba-line-sheet",
+    "raw_sha256": "fe37302d1f6c6b12b619e1b4a507ad7c23df467d988f83df7a3e7e268ce6ee52",
+    "consensus_sha256": "93685cd8a02d862762c7460251d2755d69b19ee7738bee78f5521a45a5f3ac00",
+    "scheduled_games": 1230,
+    "raw_schedule_date_team_matches": 1230,
+    "raw_score_mismatches": [],
+    "raw_duplicate_keys": [],
+    "exact_three_source_matches": 1227,
+    "median_abs_difference_pp": 0.6137931034482902,
+    "p95_abs_difference_pp": 2.0762756598240486,
+    "max_abs_difference_pp": 12.171597374179433,
+    "strict_favorite_flips": 9,
+    "threshold_disagreements": 32,
+    "tied_untied": 19,
+    "largest10": [
+      {
+        "game_id": "401360233",
+        "date": "2021-12-13",
+        "home": "Memphis Grizzlies",
+        "away": "Philadelphia 76ers",
+        "home_score": 126,
+        "away_score": 91,
+        "raw_home_ml": -145.0,
+        "raw_away_ml": 125.0,
+        "raw_home_probability": 0.5711159737417943,
+        "consensus_home_probability": 0.4494,
+        "absolute_difference_pp": 12.171597374179433,
+        "strict_favorite_flip": true,
+        "threshold_disagreement": false,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401360481",
+        "date": "2022-01-17",
+        "home": "Miami Heat",
+        "away": "Toronto Raptors",
+        "home_score": 104,
+        "away_score": 99,
+        "raw_home_ml": -115.0,
+        "raw_away_ml": 105.0,
+        "raw_home_probability": 0.5230171935662784,
+        "consensus_home_probability": 0.6156,
+        "absolute_difference_pp": 9.258280643372164,
+        "strict_favorite_flip": false,
+        "threshold_disagreement": true,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401360014",
+        "date": "2021-11-13",
+        "home": "Cleveland Cavaliers",
+        "away": "Boston Celtics",
+        "home_score": 91,
+        "away_score": 89,
+        "raw_home_ml": -135.0,
+        "raw_away_ml": 115.0,
+        "raw_home_probability": 0.552594002855783,
+        "consensus_home_probability": 0.4801,
+        "absolute_difference_pp": 7.249400285578295,
+        "strict_favorite_flip": true,
+        "threshold_disagreement": true,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401360271",
+        "date": "2021-12-18",
+        "home": "Utah Jazz",
+        "away": "Washington Wizards",
+        "home_score": 103,
+        "away_score": 109,
+        "raw_home_ml": -280.0,
+        "raw_away_ml": 240.0,
+        "raw_home_probability": 0.7147147147147147,
+        "consensus_home_probability": 0.7848,
+        "absolute_difference_pp": 7.008528528528535,
+        "strict_favorite_flip": false,
+        "threshold_disagreement": false,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401358780",
+        "date": "2021-10-22",
+        "home": "Los Angeles Lakers",
+        "away": "Phoenix Suns",
+        "home_score": 105,
+        "away_score": 115,
+        "raw_home_ml": -125.0,
+        "raw_away_ml": 105.0,
+        "raw_home_probability": 0.5324675324675325,
+        "consensus_home_probability": 0.4853,
+        "absolute_difference_pp": 4.716753246753252,
+        "strict_favorite_flip": true,
+        "threshold_disagreement": false,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401360349",
+        "date": "2021-12-31",
+        "home": "Indiana Pacers",
+        "away": "Chicago Bulls",
+        "home_score": 106,
+        "away_score": 108,
+        "raw_home_ml": 115.0,
+        "raw_away_ml": -135.0,
+        "raw_home_probability": 0.447405997144217,
+        "consensus_home_probability": 0.4011,
+        "absolute_difference_pp": 4.6305997144217015,
+        "strict_favorite_flip": false,
+        "threshold_disagreement": false,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401360485",
+        "date": "2022-01-18",
+        "home": "New York Knicks",
+        "away": "Minnesota Timberwolves",
+        "home_score": 110,
+        "away_score": 112,
+        "raw_home_ml": 155.0,
+        "raw_away_ml": -175.0,
+        "raw_home_probability": 0.38128249566724437,
+        "consensus_home_probability": 0.4211,
+        "absolute_difference_pp": 3.98175043327556,
+        "strict_favorite_flip": false,
+        "threshold_disagreement": false,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401360585",
+        "date": "2022-02-01",
+        "home": "Detroit Pistons",
+        "away": "New Orleans Pelicans",
+        "home_score": 101,
+        "away_score": 111,
+        "raw_home_ml": 120.0,
+        "raw_away_ml": -140.0,
+        "raw_home_probability": 0.43795620437956206,
+        "consensus_home_probability": 0.4762,
+        "absolute_difference_pp": 3.824379562043795,
+        "strict_favorite_flip": false,
+        "threshold_disagreement": true,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401360242",
+        "date": "2021-12-15",
+        "home": "Orlando Magic",
+        "away": "Atlanta Hawks",
+        "home_score": 99,
+        "away_score": 111,
+        "raw_home_ml": 320.0,
+        "raw_away_ml": -380.0,
+        "raw_home_probability": 0.23121387283236997,
+        "consensus_home_probability": 0.2692,
+        "absolute_difference_pp": 3.798612716763003,
+        "strict_favorite_flip": false,
+        "threshold_disagreement": false,
+        "tied_untied": false
+      },
+      {
+        "game_id": "401359875",
+        "date": "2021-10-26",
+        "home": "Oklahoma City Thunder",
+        "away": "Golden State Warriors",
+        "home_score": 98,
+        "away_score": 106,
+        "raw_home_ml": 450.0,
+        "raw_away_ml": -600.0,
+        "raw_home_probability": 0.17500000000000002,
+        "consensus_home_probability": 0.2123,
+        "absolute_difference_pp": 3.7299999999999973,
+        "strict_favorite_flip": false,
+        "threshold_disagreement": false,
+        "tied_untied": false
+      }
+    ],
+    "limitations": [
+      "Raw quote provider and time unverified; not a main-analysis replacement",
+      "Possible shared upstream origin; not independent price verification",
+      "Only2021-22 regular-season exact date/team/final-score matches"
+    ],
+    "bounded_preview_checks": [
+      {
+        "game_id": "401360233",
+        "direct_fanduel_draftkings_preview_found": false,
+        "context_url": "https://www.nba.com/nbabet/nba-parlay-for-monday-december-13-2021",
+        "context": "NBA-hosted BettingPros article quotes Philadelphia -3 at DraftKings on December 13, 2021.",
+        "interpretation": "Consistent with consensus favorite direction at the article snapshot; not a direct bookmaker archive or verified close."
+      },
+      {
+        "game_id": "401360481",
+        "direct_fanduel_draftkings_preview_found": false,
+        "context_url": "https://www.nba.com/nbabet/top-3-nba-betting-picks-for-monday-january-17th-2022",
+        "context": "NBA-hosted BettingPros article quotes Miami -3 at FanDuel on January 17, 2022.",
+        "interpretation": "Both datasets already favor Miami; a point spread does not resolve their moneyline probability discrepancy."
+      },
+      {
+        "game_id": "401360014",
+        "direct_fanduel_draftkings_preview_found": false,
+        "context_url": null,
+        "interpretation": "No correct-date primary FanDuel/DraftKings preview located in bounded search; discrepancy unresolved."
+      }
+    ],
+    "conclusion": "Typical first-season probabilities are close across these two retrospective datasets, but material game-level discrepancies and unknown raw quote origin/time remain. This is corroboration, not independent authentication; no main prices, outcomes or thresholds were changed."
+  },
+  "companion_association_review": {
+    "method": "Independent recalculation of Holm adjustment from exported p-values",
+    "comparisons_per_cohort": 78,
+    "cohorts": [
+      "pooled",
+      "paired_only",
+      "consensus_boundary_removed"
+    ],
+    "same_findings_in_each": [
+      "margin_diff:win",
+      "margin_diff:close_given_loss",
+      "medical_out_advantage:win"
+    ],
+    "market_adjusted_nominal_discoveries": 0,
+    "limitations": [
+      "Nested sensitivity cohorts are not independent replication",
+      "Pointwise confidence intervals; multiplicity claims use combined Holm p-values",
+      "Conditional-loss association is not unconditional close-loss forecasting evidence"
+    ]
+  }
+}
