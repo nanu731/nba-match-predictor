@@ -39,3 +39,13 @@ drift (Shiny/four-tab descriptions), without rewriting it during this extension.
 Final checks: 134 automated tests passed; deployment dry run passed; browser checks
 for Picks, Upset Watch and Archive passed, including date rollover while following
 Today. No dependency or paid service was added.
+
+Production rollout: Upset Watch and the DARKO label were published first, followed
+by Picks of the Day. The production calendar endpoint rejected pre-launch dates
+and showed all three November 8 selections saved independently. The earlier total
+selection retained its original issue time after DARKO refreshed. The initial
+DARKO selections covered five valid forecasts out of seven scheduled games; two
+matchups failed existing validation and were excluded rather than invented.
+The existing DARKO workflow completed successfully with that partial-coverage
+warning. Source timestamps, comparison counts and named DraftKings fallback lines
+are visible, and later inputs cannot replace these saved daily selections.
