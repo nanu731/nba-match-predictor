@@ -55,6 +55,13 @@ try {
   await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('#tab-picks').getAttribute('aria-selected'),'true');
   await page.setViewportSize({width:900,height:375});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  fail=false;base.away='<img src=x onerror="window.__unsafe=1">';quote.source_url='javascript:window.__unsafe=2';
+  await page.locator('#picks-today').click();
+  await page.waitForFunction(()=>document.getElementById('daily-picks').textContent.includes('<img src=x'));
+  assert.equal(await page.locator('#daily-picks img[src="x"]').count(),0,'untrusted team text stays text');
+  assert.equal(await page.locator('#daily-picks a[href^="javascript:"]').count(),0,'unsafe source links are omitted');
+  assert.equal(await page.evaluate(()=>window.__unsafe),undefined);
+  assert.match(await page.locator('#daily-picks').textContent(),/Source link unavailable/);
   assert.deepEqual(errors,[]);
-  console.log('PASS: daily picks tab order, fixed expired-source selections, three model/line comparisons, result states, calendar history, Today reset, failed refresh, source disclosure, keyboard tabs, desktop/mobile/landscape and reduced motion.');
+  console.log('PASS: daily picks tab order, fixed expired-source selections, three model/line comparisons, result states, calendar history, Today reset, failed refresh, source disclosure, keyboard tabs, desktop/mobile/landscape reduced motion, escaped hostile text and safe source links.');
 } finally {await browser.close();}

@@ -3,7 +3,7 @@ import {readCache,isFresh} from './store.mjs';
 import {validDarkoSnapshot,darkoTeamRatings} from './lineup.mjs';
 
 const audience='https://nbapredictions.happybuddha1008.workers.dev/api/automation/darko';
-let signingKeys,keysAt=0;
+let signingKeys,keysAt=0,keyAttemptAt=-Infinity;
 const decode=value=>Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')),char=>char.charCodeAt(0));
 const jsonPart=value=>JSON.parse(new TextDecoder().decode(decode(value)));
 
@@ -15,13 +15,16 @@ export async function verifyRefreshIdentity(request,now=Date.now(),fetcher=fetch
     if(parts.length!==3) return false;
     const header=jsonPart(parts[0]),claims=jsonPart(parts[1]),seconds=now/1000;
     if(header.alg!=='RS256'||typeof header.kid!=='string'||
+      typeof claims.jti!=='string'||claims.jti.length<1||claims.jti.length>200||
       claims.iss!=='https://token.actions.githubusercontent.com'||claims.aud!==audience||
       claims.repository!=='nanu731/nba-match-predictor'||claims.repository_id!=='1445846373'||claims.repository_owner_id!=='173501164'||
       claims.ref!=='refs/heads/main'||claims.workflow_ref!=='nanu731/nba-match-predictor/.github/workflows/darko-refresh.yml@refs/heads/main'||
       !['schedule','workflow_dispatch'].includes(claims.event_name)||
       ![claims.iat,claims.nbf,claims.exp].every(Number.isFinite)||claims.iat>seconds+30||claims.nbf>seconds+30||
       claims.exp<=seconds||claims.exp-claims.iat>600||claims.iat<seconds-600) return false;
-    if(!signingKeys||now-keysAt>3600000||!signingKeys.some(key=>key.kid===header.kid)) {
+    if(!signingKeys||now-keysAt>3600000||(!signingKeys.some(key=>key.kid===header.kid)&&now-keysAt>=60000)) {
+      if(now-keyAttemptAt<60000) return false;
+      keyAttemptAt=now;
       const response=await fetcher('https://token.actions.githubusercontent.com/.well-known/jwks',{signal:AbortSignal.timeout(5000)});
       if(!response.ok) return false;
       const text=await response.text();
@@ -35,6 +38,21 @@ export async function verifyRefreshIdentity(request,now=Date.now(),fetcher=fetch
     const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
     return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),new TextEncoder().encode(parts.slice(0,2).join('.')));
   } catch {return false;}
+}
+
+// Called only after signature/identity verification; a POST token authorizes one publication attempt.
+export async function consumeRefreshToken(db,request,now=Date.now()) {
+  const token=request.headers.get('Authorization').slice(7),claims=jsonPart(token.split('.')[1]);
+  if(typeof claims.jti!=='string'||!claims.jti.length||claims.jti.length>200||!Number.isFinite(claims.exp)||claims.exp*1000<=now) return false;
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${claims.iss}:${claims.jti}`));
+  const hash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,'0')).join('');
+  const stamp=new Date(now).toISOString();
+  await db.prepare("DELETE FROM cache WHERE key>=? AND key<? AND json_extract(payload,'$.expires_at')<=CAST(strftime('%s','now') AS INTEGER)*1000")
+    .bind('refresh-used:','refresh-used;').run();
+  const result=await db.prepare(`INSERT OR IGNORE INTO cache(key,payload,retrieved_at,attempted_at,error)
+    SELECT ?,?,?,?,NULL WHERE julianday(?)>julianday('now')`)
+    .bind(`refresh-used:${hash}`,JSON.stringify({expires_at:claims.exp*1000}),stamp,stamp,new Date(claims.exp*1000).toISOString()).run();
+  return result.meta.changes===1;
 }
 
 export function validRatingSnapshot(snapshot,now=Date.now()) {

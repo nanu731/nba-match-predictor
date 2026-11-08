@@ -1,49 +1,44 @@
 import bundle from '../model.json' with {type:'json'};
 import {nyDate,validDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
-import {verifyRefreshIdentity,publishDarkoRefresh} from './darko-refresh.mjs';
+import {verifyRefreshIdentity,publishDarkoRefresh,consumeRefreshToken} from './darko-refresh.mjs';
 import {ARCHIVE_START,SAVED_FORECAST_START,REGULAR_SEASON_END,archiveMonth,readArchive} from './archive.mjs';
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
 import {readUpsets} from './upset.mjs';
 import {readDailyPicks,PICKS_START} from './picks.mjs';
+import {SECURITY_HEADERS,API_CSP,requestGuard,readRefreshBody} from './security.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
 import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
 const JOBS={'*/5 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
-const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...SECURITY_HEADERS,'Content-Security-Policy':API_CSP,...headers}});
 const publicFeed=(row,ttl,now)=>({data:row?.data??null,retrieved_at:row?.retrieved_at??null,stale:!isFresh(row,ttl,now),error:row?.error?'Updates are unavailable.':null});
 export default {
   async fetch(request,env) {
     const url=new URL(request.url),now=Date.now(),today=nyDate(new Date(now).toISOString());
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    const rejected=requestGuard(request,url,now);
+    if(rejected) return response({error:rejected.message},rejected.status,rejected.headers);
     if(url.pathname==='/api/automation/darko') {
-      if(!['GET','POST'].includes(request.method)) return response({error:'Method not allowed.'},405);
       if(!await verifyRefreshIdentity(request,now)) return response({error:'Workflow authentication required.'},401);
       if(request.method==='GET') return response({rating_snapshot:(await readCache(env.DB,'darko-ratings'))?.data??null});
       try {
-        let size=0;
-        const chunks=[];
-        for await(const chunk of request.body??[]) {
-          size+=chunk.byteLength;
-          if(size>524288) return response({error:'Refresh payload is too large.'},413);
-          chunks.push(chunk);
-        }
-        const bytes=new Uint8Array(size);
-        let offset=0;
-        for(const chunk of chunks) {bytes.set(chunk,offset);offset+=chunk.byteLength;}
-        const input=JSON.parse(new TextDecoder().decode(bytes));
-        const result=await publishDarkoRefresh(env.DB,input,now);
+        const input=await readRefreshBody(request);
+        const observed=Date.now();
+        if(!await consumeRefreshToken(env.DB,request,observed))
+          return response({error:'Refresh authorization expired or was already used. Request a new workflow token.'},409);
+        const result=await publishDarkoRefresh(env.DB,input,observed);
         const vegas=input.fanduel_article?await refreshVegas(env.DB,bundle,today,
           {article:input.fanduel_article,retrievedAt:input.fanduel_retrieved_at}):null;
         await saveScheduledPredictions(env.DB,bundle,today,Date.now());
         await captureMarket(env.DB,bundle,today);
         return response({...result,vegas:vegas?{status:vegas.error?'unavailable':'updated',games:vegas.data?.games?.length??0}:null});
       } catch(error) {
+        if([400,408,413,415].includes(error.status)) return response({error:error.message},error.status);
         console.error('DARKO refresh failed:',error.message);
         return response({error:'Refresh rejected. The last valid forecasts remain available.'},409);
       }
     }
-    if(request.method!=='GET') return response({error:'Method not allowed.'},405);
     try {
       if(url.pathname==='/api/model') {
         // Display units: venue flag, 100 Elo points, one margin point, one day, B2B flag.

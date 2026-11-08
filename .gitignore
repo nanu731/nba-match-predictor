@@ -66,3 +66,9 @@ AGENTS.md
 
 # Local design review captures
 .impeccable/review/
+
+# Local credentials and private keys
+.env.*
+.dev.vars*
+*.pem
+*.key

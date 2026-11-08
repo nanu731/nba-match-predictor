@@ -1,3 +1,5 @@
+export const safePickSource=value=>typeof value==='string'&&/^https:\/\/(www\.fanduel\.com\/research\/nba-predictions-odds-\d+-\d+-\d{4}|www\.espn\.com\/nba\/game\/_\/gameId\/\d+)$/.test(value);
+
 export function pickCondition(pick) {
   const points=value=>String(Number(Math.abs(value).toFixed(1)));
   if(pick.category==='winner') return 'Correct if this team wins.';
@@ -15,7 +17,7 @@ function renderPicks(data,{escape,logo,dateLabel}) {
   const time=value=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(value));
   const signed=value=>`${value>0?'+':value<0?'−':''}${Math.abs(value).toFixed(1)}`;
   const matchup=pick=>`${escape(pick.away)} at ${escape(pick.home)}`;
-  const source=pick=>`<details class="pick-source"><summary>Line and source</summary><p>${escape(pick.quote.bookmaker)}${pick.quote.article?' Research article':''} · collected ${escape(time(pick.quote.retrieved_at))}${pick.quote.updated_at?` · article updated ${escape(time(pick.quote.updated_at))}`:''}. We don’t know when the bookmaker set these odds.</p><a href="${escape(pick.quote.source_url)}" target="_blank" rel="noopener noreferrer">View source</a></details>`;
+  const source=pick=>`<details class="pick-source"><summary>Line and source</summary><p>${escape(pick.quote.bookmaker)}${pick.quote.article?' Research article':''} · collected ${escape(time(pick.quote.retrieved_at))}${pick.quote.updated_at?` · article updated ${escape(time(pick.quote.updated_at))}`:''}. We don’t know when the bookmaker set these odds.</p>${safePickSource(pick.quote.source_url)?`<a href="${escape(pick.quote.source_url)}" target="_blank" rel="noopener noreferrer">View source</a>`:'<p>Source link unavailable.</p>'}</details>`;
   document.getElementById('picks-save-note').textContent=data.date===data.start?'Launch day: each category saves its first valid pregame selection, then stays fixed.':'Picks start saving at noon New York time. A category appears once a valid pregame forecast and any required sportsbook line are available, then stays fixed.';
   const empty=(title,message)=>`<article class="daily-pick is-empty"><h3>${title}</h3><p>${message}</p></article>`;
   status.textContent=`${dateLabel(data.date)} · Results include overtime.`;

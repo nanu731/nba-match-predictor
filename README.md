@@ -129,3 +129,5 @@ backups stay outside Git. Live in-game probability is shelved. No exact-score
 probability, validated score range, confirmed lineup, or betting-edge claim is
 provided. Public endpoint availability and usage terms can change; source access
 does not establish a redistribution license.
+
+Security controls and reporting limitations are documented in [security.md](security.md).
