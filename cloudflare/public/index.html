@@ -43,13 +43,13 @@
     </section>
     <section id="picks" class="tab-pane" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <h2>Picks of the Day</h2>
-      <p class="picks-intro">DARKO for winners and spreads. The Team model for combined points. Daily selections saved before tipoff, with results after the final.</p>
+      <p class="picks-intro">We use DARKO for winners and spreads, and the Team model for combined points. Picks use pregame information. We add results after games finish.</p>
       <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
       <p id="picks-status" class="feed-status" role="status">Loading today’s picks…</p>
       <p id="picks-save-note" class="feed-status">Picks start saving at noon New York time. Each category stays fixed once saved.</p>
       <div id="daily-picks" class="daily-picks" aria-live="polite"><div class="forecast-skeleton" aria-hidden="true"></div></div>
       <details class="comparison-assumptions"><summary>How the picks are chosen</summary>
-        <p>Top win chance uses the highest available DARKO probability. Total-points pick uses the largest gap between the Team model’s combined-points projection and the sportsbook line, whether above or below it. Spread Spotlight uses the largest projected cushion against the spread. It ranks points, not a verified chance of covering.</p>
+        <p>Top win chance uses the highest available DARKO probability. Total-points pick uses the largest gap between the Team model’s combined-points projection and the sportsbook line, whether above or below it. Spread Spotlight uses the largest projected cushion against the spread. We rank the points gap. This does not estimate how likely the spread pick is to be correct.</p>
         <h3>When picks are saved</h3>
         <p>Picks begin saving on the first successful update at or after noon New York time. Launch day starts on its first successful update. Only regular-season games that have not started qualify. Each category waits for its first valid estimate, then stays fixed for that date.</p>
         <p>The same game can appear more than once. Use the date picker to revisit saved picks from November 8, 2026 onward.</p>
@@ -57,7 +57,7 @@
         <p>We prefer a FanDuel article line collected and updated within 70 minutes. Otherwise, we use DraftKings through ESPN from a schedule collected within ten minutes. Each pick names its source.</p>
         <p>Article prices can lag the sportsbook; the exact quote time is unknown. Missing or expired estimates cannot be saved as new picks.</p>
         <h3>How results are graded</h3>
-        <p>Final scores include overtime. Correct means the winner, Over/Under or spread condition was met. A push means the final total or adjusted margin exactly matched the line; it is neither correct nor incorrect. Canceled, postponed or rescheduled games are not graded.</p>
+        <p>Final scores include overtime. A pick is correct when the final score meets its winner, Over/Under or spread condition. A push means the final total or adjusted margin exactly matched the line; it is neither correct nor incorrect. Canceled, postponed or rescheduled games are not graded.</p>
       </details>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>

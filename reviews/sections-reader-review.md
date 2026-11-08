@@ -116,3 +116,52 @@ and statistical calculations. No dependency, paid service, file move or data rew
 was introduced. Physical-device testing was not performed; mobile verification used
 Chrome emulation. Optional methodology remains dense and is not presented as suitable
 for readers who want only the quick selections.
+
+## Follow-up Stop Slop review: Picks and Upset Watch
+
+At the user's subsequent request, the same three reviewers reassessed only Picks
+of the Day and Upset Watch, retaining their original criteria. Root used Stop Slop
+to shorten repeated qualifications, write complete introductory sentences, separate
+expected wins from error measures, and simplify the total-gap explanation. No
+numerical grade target was imposed.
+
+| Reviewer | Before minor polish | Final | Disposition |
+| --- | ---: | ---: | --- |
+| High-school reader | 93 | 94 | Ready |
+| Basketball fan/bettor | 95 | 95 | Ready |
+| Analytics reader | 98 | 98 | Ready |
+| Average | 95.3 | 95.7 | No material issues open |
+
+Final criterion breakdowns, in the original order above:
+
+- High-school reader: 28/24/19/14/9.
+- Fan/bettor: 29/29/24/13.
+- Analytics reader: 29/29/20/20.
+
+**High-school reader:** The four remaining suggestions are resolved, with clearer
+spread explanations, ordinary language for uncertainty, explicit filter scope and
+a natural source-time statement. No material copy issue remains open in Picks of
+the Day or Upset Watch.
+
+**Fan/bettor:** Picks of the Day and Upset Watch remain clear and usable under the
+same rubric, and all three minor suggestions are resolved. No material issue
+remains open from this review.
+
+**Analytics reader:** Picks of the Day and Upset Watch are ready, with no material
+issue remaining. The final wording resolves my optional polish and preserves clear
+distinctions between model projections, sportsbook comparisons, saved results, and
+uncertainty.
+
+The remaining minor suggestions prompted plain wording for spread-pick correctness,
+uncertainty around grouped win rates, the exact saved-only outcome filters,
+bookmaker quote times, Sleeper report checks, and empty-list recovery. The saving
+note explains when categories appear; the introduction now says results are added
+after games finish. Reviewers confirmed those fixes; their final confirmations
+covered the listed changes rather than a new full audit.
+
+All 136 automated tests and the deployment dry run passed. Both Picks and Upset
+browser-only checks passed on desktop and mobile, including populated/missing
+states, dates, failed refreshes, saved/preview comparisons, filtering, expiry and
+keyboard navigation. Populated-state evidence was isolated fixtures and source;
+reviewers did not assess forecast accuracy or profitability. Changes are prose only:
+selection, persistence, statistical calculations and saved predictions remain intact.
