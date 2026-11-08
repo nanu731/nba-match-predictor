@@ -60,11 +60,11 @@ try {
   assert.match(await page.locator('.archive-game').innerText(),/Boston Celtics at Atlanta Hawks/);
   await page.locator('#archive-search').fill('');
   await page.locator('#archive-range').selectOption('2026-10');
-  await page.waitForFunction(()=>document.getElementById('archive-status').textContent.includes('1 game · 1 finals'));
+  await page.waitForFunction(()=>document.getElementById('archive-status').textContent.includes('1 game · 1 final'));
   assert.equal(await page.locator('#archive-team').inputValue(),'1');
   assert.match(await page.locator('.archive-game').innerText(),/2026-10-20/);
   assert.match((await page.locator('figure.archive-figure h3').allTextContents()).join(' '),/Team model · Historical replay/);
-  assert.match(await page.locator('#archive-charts').innerText(),/No saved pregame forecasts/);
+  assert.match(await page.locator('#archive-charts').innerText(),/No completed games in this view have a saved pregame forecast/);
   await page.locator('.archive-game > summary').click();
   assert.match(await page.locator('.archive-game').innerText(),/Historical replay was calculated after the game/);
   await page.locator('#archive-range').selectOption('season');
@@ -108,6 +108,11 @@ try {
   await page.locator('#archive-calendar-button').click();await page.locator('#archive-date-clear').click();
   assert.equal(await page.locator('#archive-page-count').innerText(),'1–30 of 40');
   assert.equal(await page.locator('#archive-date-selection').isVisible(),false);
+  await page.locator('#archive-calendar-button').click();await page.locator('[data-date="2026-11-03"]').click();
+  assert.equal(await page.locator('#archive-page-count').innerText(),'1–30 of 36');
+  const axisLabels=await page.locator('figure.archive-figure').first().locator('svg').first().locator('text').allTextContents();
+  assert.equal(axisLabels.filter(label=>label==='11-03').length,1,'a one-day chart labels its date once');
+  await page.locator('#archive-calendar-button').click();await page.locator('#archive-date-clear').click();
   await page.locator('#archive-range').selectOption('2026-11');
   await page.waitForFunction(()=>document.getElementById('archive-page-count').textContent==='1–30 of 38');
   await page.locator('#archive-calendar-button').click();await page.locator('#archive-calendar-prev').click();

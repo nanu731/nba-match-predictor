@@ -26,6 +26,9 @@ try {
   assert.equal(await page.locator('#forecast-model').innerText().then(text=>text.includes('Preview')),false);
   assert.match(await page.locator('#daily-picks').innerText(),/82.0%/,'saved picks remain displayed after their source-expiry time');
   assert.match(await page.locator('#daily-picks').innerText(),/Over 220.0/);
+  assert.match(await page.locator('#daily-picks').innerText(),/more than 220 points combined/);
+  assert.match(await page.locator('#daily-picks').innerText(),/loses by 4 points or fewer/);
+  assert.match(await page.locator('#daily-picks').innerText(),/Projected cushion vs. spread/);
   assert.match(await page.locator('#daily-picks').innerText(),/Boston Celtics \+5.0/);
   assert.match(await page.locator('#daily-picks').innerText(),/✗ Incorrect/);
   await page.locator('.pick-source > summary').first().click();
@@ -35,7 +38,7 @@ try {
   await page.waitForFunction(()=>document.getElementById('picks-status').textContent.includes('Nov 08'));
   assert.match(await page.locator('#daily-picks').innerText(),/✓ Correct/);
   assert.match(await page.locator('#daily-picks').innerText(),/Push/);
-  assert.match(await page.locator('#daily-picks').innerText(),/No spread pick saved/);
+  assert.match(await page.locator('#daily-picks').innerText(),/No spread pick was saved/);
   await page.locator('#picks-today').click();
   await page.waitForFunction(()=>document.getElementById('picks-date').value==='2026-11-09');
   await page.locator('#tab-players').click();today='2026-11-10';await page.locator('#tab-picks').click();

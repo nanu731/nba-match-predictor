@@ -1,7 +1,7 @@
 const metrics = {
   win: {title:'Home win chance', unit:'%', errorUnit:'percentage points', actualLabel:'Home win or loss'},
   margin: {title:'Home scoring margin', unit:' pts', errorUnit:'points', actualLabel:'ESPN final margin'},
-  total: {title:'Combined points', unit:' pts', errorUnit:'points', actualLabel:'ESPN final total'}
+  total: {title:'Combined points', unit:' pts', errorUnit:'points', actualLabel:'ESPN combined points'}
 };
 const number = value => value.toFixed(1);
 const signed = value => `${value < -0.05 ? '−' : value >= 0.05 ? '+' : ''}${number(Math.abs(value))}`;
@@ -103,8 +103,9 @@ function drawChart(points, metric, error, width, escape, season) {
     metric==='win'?(value===100?'Win':value===0?'Loss':`${value}%`):Number(value.toFixed(1));
   const grid = ticks.map(value => `<line class="${value === 0 ? 'archive-zero' : 'archive-grid'}" x1="${left}" x2="${right}" y1="${y(value)}" y2="${y(value)}"/><text x="${left-7}" y="${y(value)+4}" text-anchor="end">${tickLabel(value)}</text>`).join('');
   const monthlyTicks = points.flatMap((point,i) => i === 0 || point.date.slice(0,7) !== points[i-1].date.slice(0,7) ? [i] : []);
-  const indices = season && monthlyTicks.length > 1 ? monthlyTicks : [0,Math.floor((points.length-1)/2),points.length-1];
-  const labels = [...new Set(indices)].map(i =>
+  const indices = season && monthlyTicks.length > 1 ? monthlyTicks : points.every(point=>point.date===points[0].date)?[Math.floor((points.length-1)/2)]:[0,Math.floor((points.length-1)/2),points.length-1];
+  const labelledDates=new Set();
+  const labels = [...new Set(indices)].filter(i=>{if(labelledDates.has(points[i].date)) return false;labelledDates.add(points[i].date);return true;}).map(i =>
     `<text x="${x(i)}" y="${height-8}" text-anchor="middle">${escape(points[i].date.slice(5))}</text>`).join('');
   const hitWidth = points.length === 1 ? 8 : Math.min(8,(right-left)/(2*(points.length-1)));
   const series = (key, getValue) => {
@@ -156,8 +157,9 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     const active=preferred?.startsWith(calendarMonth)?preferred:data.today.startsWith(calendarMonth)?data.today:days.find(day=>day&&!day.disabled)?.date;
     calendarDays.innerHTML=days.map(day=>day?`<button type="button" data-date="${day.date}" aria-label="${escape(dateRangeLabel.format(new Date(`${day.date}T12:00:00Z`)))}" aria-pressed="${selectedDate===day.date}" ${day.date===data.today?'aria-current="date"':''} tabindex="${day.date===active?0:-1}" ${day.disabled?'disabled':''}>${day.day}</button>`:'<span aria-hidden="true"></span>').join('');
     const label=$('archive-date-selection');label.hidden=!selectedDate;
-    label.textContent=selectedDate?dateRangeLabel.format(new Date(`${selectedDate}T12:00:00Z`)):'';
-    calendarButton.setAttribute('aria-label',selectedDate?`Change game date: ${label.textContent}`:'Choose a game date');
+    const dateText=selectedDate?dateRangeLabel.format(new Date(`${selectedDate}T12:00:00Z`)):'';
+    label.textContent=selectedDate?`Game date: ${dateText}`:'';
+    calendarButton.setAttribute('aria-label',selectedDate?`Change game date: ${dateText}`:'Choose a game date');
     calendarButton.classList.toggle('has-date',!!selectedDate);
     $('archive-date-clear').disabled=!selectedDate;
     if(focusDate) calendarDays.querySelector(`[data-date="${focusDate}"]`)?.focus();
@@ -267,7 +269,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     const season = data.month === SEASON;
     const coverage = season ? `${dateRangeLabel.format(new Date(data.start))} – ${dateRangeLabel.format(new Date(data.regular_season_end))} · ` : '';
     status.textContent = status.dataset.error ? 'Could not refresh the archive. Showing the last loaded games.' :
-      `${coverage}${games.length} ${games.length === 1 ? 'game' : 'games'} · ${games.filter(game=>game.final).length} finals`;
+      `${coverage}${games.length} ${games.length === 1 ? 'game' : 'games'} · ${games.filter(game=>game.final).length} final${games.filter(game=>game.final).length===1?'':'s'}`;
     charts.innerHTML=['team','darko'].map(model=>{
       const modelName=model==='darko'?'DARKO':'Team model';
       const allPoints=games.flatMap((game,index)=>{
@@ -278,17 +280,17 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       return ['saved','replay'].map(kind=>{
       const points=allPoints.filter(point=>point.kind===kind);
       const heading=`${modelName}${kind==='replay'?' · Historical replay':''} · ${key==='win'?'Home win chances and results':selected.title+' vs. actual'}`;
-      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3><p class="archive-chart-empty">No saved pregame forecasts have an ESPN final result in this view. See historical replays below when available.</p></section>`;
+      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3><p class="archive-chart-empty">No completed games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
       const availableWidth=Math.max(220,renderedWidth-40);
       const width=Math.max(availableWidth,68+points.length*(season?8:15));
       const meanError=points.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/points.length;
       const {correct,total}=archiveAccuracy(games,model,kind);
       const accuracy=total?`${correct} of ${total} picks correct · ${number(100*correct/total)}%`:'50–50 picks only';
-      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3><p>${key==='win'?accuracy:`Average error size <strong>${number(meanError)} ${selected.errorUnit}</strong>`}</p>${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
+      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3><p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong> (average miss)`}</p>${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
         ${key==='win'?'<p>Each game shows the predicted home win chance and whether home won.</p>':key==='margin'?'<p>Home points minus away points. Positive means home is ahead.</p>':'<p>Combined points add both teams’ scores.</p>'}<div class="archive-legend"><span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
         <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="${modelName} charts in game order. See game details for individual values.">
           ${drawChart(points,key,false,width,escape,season)}
-          <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is correct, incorrect or 50–50.':'Actual margin or total minus forecast. Zero means an exact match.'}</p></div>
+          <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is correct, incorrect or 50–50.':key==='margin'?'Actual home margin minus projected home margin. +3 means home’s margin was 3 points higher than projected; zero is an exact match.':'Actual combined points minus projected combined points. +3 means the teams scored 3 more points than projected; zero is an exact match.'}</p></div>
           ${drawChart(points,key,true,width,escape,season)}
         </div><p class="feed-status archive-chart-hint">Each dot is one game, spaced in game order. Select a dot for details, or browse the games below.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
       }).join('');

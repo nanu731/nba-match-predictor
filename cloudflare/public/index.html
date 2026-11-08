@@ -43,11 +43,22 @@
     </section>
     <section id="picks" class="tab-pane" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <h2>Picks of the Day</h2>
-      <p class="picks-intro">DARKO for winners and spreads. Team for total points. Daily selections saved before tipoff, with results after the final.</p>
+      <p class="picks-intro">DARKO for winners and spreads. The Team model for combined points. Daily selections saved before tipoff, with results after the final.</p>
       <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
       <p id="picks-status" class="feed-status" role="status">Loading today’s picks…</p>
+      <p id="picks-save-note" class="feed-status">Picks start saving at noon New York time. Each category stays fixed once saved.</p>
       <div id="daily-picks" class="daily-picks" aria-live="polite"><div class="forecast-skeleton" aria-hidden="true"></div></div>
-      <details class="comparison-assumptions"><summary>How the picks are chosen</summary><p>Top win chance uses the highest DARKO probability. Total-points pick uses the biggest absolute difference between the Team projected total and the sportsbook line. Spread Spotlight uses the biggest gap between DARKO’s projected margin and the spread; it is a points comparison, not a verified chance of covering.</p><p>Picks are saved from noon New York time each day, with the launch day’s picks saved on its first successful update. Only games that have not started qualify when a pick is saved. Each category waits for its first valid estimate, then stays fixed for that date. The same game can appear more than once. Use the date picker to revisit saved picks from November 8, 2026 onward. We prefer a FanDuel article line collected and updated within 70 minutes, then use DraftKings through ESPN from a schedule collected within ten minutes. Article prices can lag the sportsbook; the exact quote time is unknown. Each pick names its source. Missing or expired estimates cannot be saved as new picks. Saved picks stay visible through the day and in the date history. A push means the final total or adjusted margin exactly matched the line; it is neither correct nor incorrect. Canceled, postponed or rescheduled games are not graded.</p></details>
+      <details class="comparison-assumptions"><summary>How the picks are chosen</summary>
+        <p>Top win chance uses the highest available DARKO probability. Total-points pick uses the largest gap between the Team model’s combined-points projection and the sportsbook line, whether above or below it. Spread Spotlight uses the largest projected cushion against the spread. It ranks points, not a verified chance of covering.</p>
+        <h3>When picks are saved</h3>
+        <p>Picks begin saving on the first successful update at or after noon New York time. Launch day starts on its first successful update. Only regular-season games that have not started qualify. Each category waits for its first valid estimate, then stays fixed for that date.</p>
+        <p>The same game can appear more than once. Use the date picker to revisit saved picks from November 8, 2026 onward.</p>
+        <h3>Where lines come from</h3>
+        <p>We prefer a FanDuel article line collected and updated within 70 minutes. Otherwise, we use DraftKings through ESPN from a schedule collected within ten minutes. Each pick names its source.</p>
+        <p>Article prices can lag the sportsbook; the exact quote time is unknown. Missing or expired estimates cannot be saved as new picks.</p>
+        <h3>How results are graded</h3>
+        <p>Final scores include overtime. Correct means the winner, Over/Under or spread condition was met. A push means the final total or adjusted margin exactly matched the line; it is neither correct nor incorrect. Canceled, postponed or rescheduled games are not graded.</p>
+      </details>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
       <div class="players-toolbar"><h2>Player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
@@ -72,14 +83,14 @@
       <div class="archive-controls">
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
         <div><label for="archive-team">Team</label><select id="archive-team"><option value="all">All teams</option></select></div>
-        <div><label for="archive-search">Find a game</label><div class="archive-search-tools"><input id="archive-search" type="search" placeholder="Team or matchup" maxlength="100"><button id="archive-calendar-button" class="btn calendar-toggle" type="button" popovertarget="archive-calendar" aria-label="Choose a game date" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></svg></button></div><p id="archive-date-selection" class="feed-status" hidden></p></div>
+        <div><label for="archive-search">Find a game</label><div class="archive-search-tools"><input id="archive-search" type="search" placeholder="Team or matchup" maxlength="100"><button id="archive-calendar-button" class="btn calendar-toggle" type="button" popovertarget="archive-calendar" aria-label="Choose a game date" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span>Date</span></button></div><p id="archive-date-selection" class="feed-status" hidden></p></div>
         <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Home scoring margin</option><option value="total">Combined points</option></select></div>
       </div>
       <div id="archive-calendar" class="archive-calendar" popover role="dialog" aria-labelledby="archive-calendar-title">
         <div class="calendar-heading"><button id="archive-calendar-prev" class="btn" type="button" aria-label="Previous month"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h3 id="archive-calendar-title" aria-live="polite"></h3><button id="archive-calendar-next" class="btn" type="button" aria-label="Next month"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
         <div class="calendar-weekdays" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
         <div id="archive-calendar-days" class="calendar-days" role="group" aria-label="Choose a date"></div>
-        <div class="calendar-footer"><button id="archive-date-clear" class="btn" type="button">All dates</button><button id="archive-calendar-close" class="btn" type="button" popovertarget="archive-calendar" popovertargetaction="hide">Close</button></div>
+        <div class="calendar-footer"><button id="archive-date-clear" class="btn" type="button">Clear date filter</button><button id="archive-calendar-close" class="btn" type="button" popovertarget="archive-calendar" popovertargetaction="hide">Close</button></div>
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
       <div id="archive-placeholder" class="forecast-skeleton is-chart" aria-hidden="true" hidden></div>
@@ -119,7 +130,7 @@
       <div class="archive-controls upset-controls">
         <div><label for="upset-range">Date range</label><select id="upset-range" disabled></select></div>
         <div><label for="upset-search">Find a game</label><input id="upset-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
-        <div><label for="upset-sort">Sort games</label><select id="upset-sort"><option value="market">Most evenly matched by sportsbooks</option><option value="darko">Highest DARKO underdog chance</option><option value="difference">DARKO most above sportsbooks</option></select></div>
+        <div><label for="upset-sort">Sort games</label><select id="upset-sort"><option value="market">Most evenly matched by sportsbooks</option><option value="darko">Highest DARKO underdog chance</option><option value="difference">DARKO minus sportsbook, highest first</option></select></div>
         <div><label for="upset-view">Show</label><select id="upset-view"><option value="upcoming">Upcoming</option><option value="all">All games</option><option value="completed">Completed</option><option value="saved">Saved comparisons</option><option value="wins">Upset wins</option><option value="close">Close losses</option><option value="other">Other losses</option><option value="unclassified">Losses with overtime unknown</option></select></div>
       </div>
       <p id="upset-status" class="feed-status" role="status">Loading underdog comparisons…</p>
@@ -132,7 +143,7 @@
         <p>Odds come from DraftKings through ESPN and must have been collected within ten minutes. We know when we collected them, but not when the bookmaker last changed them. Games with missing data or a missed collection window are labeled. An even sportsbook matchup has no underdog.</p>
         <h3>Reading the results</h3>
         <p>Sorting helps you find close matchups or disagreements. Upset Watch uses the existing predictions and adds no injury, rest or matchup bonuses. Its results compare saved predictions on the same games; a betting advantage would need separate evidence.</p>
-        <p>In our five-season study, underdog wins were associated with recent results and reported absences. Those patterns did not improve predictions beyond the sportsbook odds in the test. We show recent form and medical Out reports as context and leave the win chances unchanged.</p>
+        <p>In our five-season study, underdog wins were associated with recent results and reported absences. Those patterns did not improve predictions beyond the sportsbook odds in the test. We show recent form and reports of players out for medical reasons as context and leave the win chances unchanged.</p>
         <p>Results separate upset wins, close losses and other losses. A close loss means losing by five or fewer points, or losing in overtime; it still counts as a loss. A larger loss stays unclassified if overtime is unknown. The watch predicts wins, not the chance of a close loss.</p>
         <p>This watch includes sportsbook underdogs below 50%. The study used moneyline odds of +120 or longer, or an adjusted chance of 45% or less, with prices collected closer to tipoff. Its historical results are shown separately from this watch’s saved comparisons.</p>
       </details>

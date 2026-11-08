@@ -505,3 +505,9 @@ body { font-variant-numeric: tabular-nums; }
 @media(max-width:600px) {
   #archive .archive-controls > :nth-child(3), #archive .archive-controls > :nth-child(4) { grid-column: 1 / -1; }
 }
+
+.pick-condition { max-width: 65ch; margin: .75rem 0; font-size: var(--type-detail); }
+.calendar-toggle { flex-basis: auto; gap: .35rem; }
+.calendar-toggle span { font-size: var(--type-meta); }
+
+.pick-winner > p { grid-column: 1 / -1; }

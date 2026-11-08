@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {dailyPicks,recordDailyPicks,readDailyPicks,gradePick,PICKS_START} from '../src/picks.mjs';
 import {parseGameLines,nyDate} from '../src/feeds.mjs';
+import {pickCondition} from '../public/picks.mjs';
 import {writeCache} from '../src/store.mjs';
 
 // Synthetic examples test line orientation and immutable selections, not forecast performance.
@@ -111,4 +112,15 @@ test('calendar endpoint rejects dates before launch, invalid dates and future da
     const response=await worker.fetch(new Request(`https://example.test/api/picks?date=${date}`),{});
     assert.equal(response.status,400);
   }
+});
+
+
+test('pick explanations match spread and total boundaries without implying a cover probability',()=>{
+  const team={category:'spread',side:'home',home:'Home team'};
+  assert.match(pickCondition({...team,line:5}),/loses by 4 points or fewer.*5-point loss is a push/);
+  assert.match(pickCondition({...team,line:5.5}),/loses by 5 points or fewer/);
+  assert.match(pickCondition({...team,line:-5}),/wins by more than 5 points.*5-point win is a push/);
+  assert.match(pickCondition({...team,line:.5}),/^Correct if Home team wins\.$/);
+  assert.match(pickCondition({category:'total',direction:'Over',quote:{value:220}}),/more than 220 points combined.*Exactly 220 is a push/);
+  assert.match(pickCondition({category:'total',direction:'Under',quote:{value:220.5}}),/^Correct if the teams score fewer than 220.5 points combined\.$/);
 });
