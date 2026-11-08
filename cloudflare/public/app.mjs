@@ -13,7 +13,7 @@ const gameDateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York
 const dateLabel=date=>gameDateFormat.format(new Date(`${date}T12:00:00Z`));
 const empty=(title,detail='')=>`<div class="empty-state"><h3>${escape(title)}</h3>${detail?`<p>${escape(detail)}</p>`:''}</div>`;
 let slate=null,context=null,clockSkew=0,comparisonVersion=0,loading=false,contextAt=0,selectedMatchup=null,showReports=false,showNews=false;
-let forecastModel='team', panelMotion, compareRequest;
+let forecastModel='darko', panelMotion, compareRequest;
 const comparisonCache=new Map();
 const slateCacheKey='nba-slate-v2';
 const now=()=>Date.now()+clockSkew;
