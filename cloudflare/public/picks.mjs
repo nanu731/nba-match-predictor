@@ -1,11 +1,11 @@
 export function pickCondition(pick) {
   const points=value=>String(Number(Math.abs(value).toFixed(1)));
-  if(pick.category==='winner') return `Correct if ${pick[pick.side]} wins.`;
+  if(pick.category==='winner') return 'Correct if this team wins.';
   if(pick.category==='total') return `Correct if the teams score ${pick.direction==='Over'?'more':'fewer'} than ${points(pick.quote.value)} points combined.`+
     (Number.isInteger(pick.quote.value)?` Exactly ${points(pick.quote.value)} is a push.`:'');
-  const line=pick.line,name=pick[pick.side],limit=Math.ceil(line)-1;
-  const condition=line>0&&limit>0?`Correct if ${name} wins or loses by ${limit} points or fewer.`:
-    line<0?`Correct if ${name} wins by more than ${points(line)} points.`:`Correct if ${name} wins.`;
+  const line=pick.line,limit=Math.ceil(line)-1;
+  const condition=line>0&&limit>0?`Correct if this team wins or loses by ${limit} points or fewer.`:
+    line<0?`Correct if this team wins by more than ${points(line)} points.`:`Correct if this team wins.`;
   return condition+(line!==0&&Number.isInteger(line)?` A ${points(line)}-point ${line>0?'loss':'win'} is a push.`:'');
 }
 

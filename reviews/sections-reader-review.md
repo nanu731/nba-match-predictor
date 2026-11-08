@@ -93,9 +93,9 @@ corrections under their same criteria:
 - The calendar's accessible label no longer repeats Game date twice.
 
 All three returned with no material issue open from their findings. After the final
-grades, a minor singular-pronoun ambiguity in the source explanation was changed to
-“These estimated win chances are not betting recommendations”; no grade was inferred
-for that final wording touch-up.
+grades, a minor singular-pronoun ambiguity in the source explanation was corrected,
+and pick conditions use “this team” to avoid incorrect singular verbs after plural
+team names. No grade was inferred for those final wording touch-ups.
 
 ## Evidence and limits
 
