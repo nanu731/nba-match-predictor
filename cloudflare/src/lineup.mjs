@@ -9,9 +9,10 @@ const sigmoid = z => 1 / (1 + Math.exp(-z));
 const isId = id => typeof id === 'string' && /^\d+$/.test(id);
 const darkoUnavailable = reason => ({available:false,reason,score:{available:false,reason}});
 
-export function withReportedInjuries(baseline, game, feed, now) {
+export function reportedMedicalOuts(game, feed, now) {
   const reports = new Map(), conflicts = new Set();
-  if (baseline.available && isFresh(feed, 24 * 3600, now) && Array.isArray(feed.data)) {
+  const available = isFresh(feed, 24 * 3600, now) && Array.isArray(feed.data);
+  if (available) {
     for (const row of feed.data) {
       if (![game.home_id, game.away_id].includes(row.team_id) || !isId(row.provider_player_id) ||
           typeof row.athlete !== 'string' || !row.athlete.trim() || row.athlete.startsWith('Unnamed player')) continue;
@@ -20,7 +21,7 @@ export function withReportedInjuries(baseline, game, feed, now) {
       reports.set(key, row);
     }
   }
-  const counts = {[game.home_id]:0, [game.away_id]:0};
+  const home = [], away = [];
   let validUntil = Date.parse(feed?.retrieved_at) + 24 * hours;
   for (const [id, row] of reports) {
     const newsAt = Date.parse(row.news_updated_at);
@@ -31,16 +32,23 @@ export function withReportedInjuries(baseline, game, feed, now) {
         !row.detail || /\b(rest|personal|suspension|assignment|g[ -]league|not with team)\b/i.test(row.detail) ||
         !(/^(achilles|ankle|back|calf|elbow|finger|foot|groin|hamstring|hand|hip|knee|leg|pectoral|quadriceps|ribs?|shoulder|thumb|toe|wrist)(\s*·|$)/i.test(row.detail) ||
           /\b(injury|illness|surgery|sprain|strain|fracture|soreness|contusion|concussion|recovery)\b/i.test(row.detail))) continue;
-    counts[row.team_id]++;
+    (row.team_id === game.home_id ? home : away).push(row);
     validUntil = Math.min(validUntil, newsAt + 24 * hours);
   }
-  const home = counts[game.home_id], away = counts[game.away_id];
+  return {available,home,away,observed_at:available?feed.retrieved_at:null,valid_until:validUntil,
+    ...(available?{}:{reason:'A verified Sleeper retrieval within 24 hours is unavailable.'})};
+}
+
+export function withReportedInjuries(baseline, game, feed, now) {
+  if (!baseline.available) return baseline;
+  const reports = reportedMedicalOuts(game,feed,now);
+  const home = reports.home.length, away = reports.away.length;
   if (!home && !away) return baseline;
   const delta = injuryCandidate.log_odds_per_player * (away - home);
   const p = baseline.probability;
   return {...baseline, probability:sigmoid(Math.log(p / (1 - p)) + delta),
     drivers:[...baseline.drivers, {signal:'recent injury reports', contribution:delta}],
-    injuries:{home,away,baseline_probability:p,observed_at:feed.retrieved_at,valid_until:validUntil}};
+    injuries:{home,away,baseline_probability:p,observed_at:reports.observed_at,valid_until:reports.valid_until}};
 }
 
 export function validateDarkoGame(row) {

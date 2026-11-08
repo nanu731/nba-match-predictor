@@ -1,8 +1,8 @@
 import {readCache,isFresh} from './store.mjs';
 import {SAVED_FORECAST_START as ARCHIVE_START,REGULAR_SEASON_END,readArchive} from './archive.mjs';
-import {darkoPrediction} from './lineup.mjs';
+import {darkoPrediction,reportedMedicalOuts} from './lineup.mjs';
 import {fairProbability} from './vegas.mjs';
-import {timestamp} from './feeds.mjs';
+import {timestamp,validDate} from './feeds.mjs';
 
 export const UPSET_PROTOCOL='upset-watch-v1';
 const minute=60000;
@@ -14,8 +14,23 @@ const active=game=>game.status==='STATUS_SCHEDULED'&&game.completed===false;
 const inWindow=(game,now)=>now>=stamp(game.tipoff_utc)-60*minute&&now<=stamp(game.tipoff_utc)-50*minute;
 const same=(saved,game)=>saved?.home_id===game.home_id&&saved.away_id===game.away_id&&saved.tipoff===game.tipoff_utc;
 
+function recentForm(game,state,ready) {
+  if(!ready||state.cached.data.date!==game.game_date) return {available:false,reason:'Verified current results within 20 minutes are unavailable.'};
+  const history=state.cached.data.today;
+  const season=Number(game.game_date.slice(0,4))-(Number(game.game_date.slice(5,7))<7?1:0);
+  if(history?.season!==season||!validDate(history?.last_date)||history.last_date>=game.game_date)
+    return {available:false,reason:'Verified same-season results strictly before this game date are unavailable.'};
+  const home=history.teams?.[game.home_id],away=history.teams?.[game.away_id];
+  if(![home,away].every(team=>Number.isInteger(team?.current_n)&&team.current_n>=5&&
+    Array.isArray(team.margins)&&team.margins.length===Math.min(10,team.current_n)&&team.margins.every(Number.isFinite)))
+    return {available:false,reason:'Each team needs at least five earlier same-season completed games with verified scoring margins.'};
+  const mean=team=>team.margins.reduce((sum,value)=>sum+value,0)/team.margins.length;
+  return {available:true,home_margin:mean(home),away_margin:mean(away),home_games:home.margins.length,
+    away_games:away.margins.length,observed_at:state.cached.retrieved_at,inputs_through:history.last_date};
+}
+
 // Probabilities keep their original home-team orientation; the market fixes the underdog once.
-export function upsetCandidate(bundle,game,schedule,darko,team,now=Date.now()) {
+export function upsetCandidate(bundle,game,schedule,darko,team,now=Date.now(),availability=null,includeContext=true) {
   const tip=stamp(game.tipoff_utc);
   if(!regular(game)) return {reason:'This game is outside the 2026–27 regular-season collection dates.'};
   if(!active(game)||!(tip>now)) return {reason:'This game has started, finished, or is no longer scheduled.'};
@@ -40,11 +55,32 @@ export function upsetCandidate(bundle,game,schedule,darko,team,now=Date.now()) {
   if(required.some(value=>!Number.isFinite(stamp(value))||stamp(value)>now))
     return {reason:'DARKO input acquisition times could not be verified.'};
   let until=Math.min(stamp(schedule.retrieved_at)+10*minute,stamp(darko.retrieved_at)+24*60*minute,prediction.valid_until);
+  let forecastUntil=until;
   let original=null,teamReason=team?.state?.reason??'The original Team estimate was unavailable at this observation.';
   const context=[game.neutral_site?'The game is at a neutral venue.':`The underdog is the ${q<.5?'home':'away'} team.`];
   const state=team?.state, times=state?.cached?.data?.source_times;
   const teamTimes=[state?.cached?.retrieved_at,times?.standings,times?.results];
   const teamReady=state?.ready&&isFresh(state.cached,1200,now)&&teamTimes.every(value=>Number.isFinite(stamp(value))&&stamp(value)<=now&&now-stamp(value)<=20*minute);
+  const omittedReason='Optional pregame context expired or could not be verified at save; omitted.';
+  const form=includeContext?recentForm(game,state,teamReady):{available:false,reason:omittedReason};
+  const reports=reportedMedicalOuts(game,includeContext?availability:null,now);
+  const medical={available:reports.available,source:'Sleeper',observed_at:reports.observed_at,
+    report_published_at:null,coverage:'unknown',...(reports.available?{valid_until:new Date(reports.valid_until).toISOString()}:
+      {reason:includeContext?reports.reason:omittedReason}),
+    ...Object.fromEntries(['home','away'].map(side=>[side,{count:reports[side].length,
+      reports:reports[side].map(row=>({athlete:row.athlete,news_updated_at:row.news_updated_at}))}]))};
+  if(form.available) {
+    form.valid_until=new Date(Math.min(...teamTimes.map(value=>stamp(value)+20*minute))).toISOString();
+    sources.form={state_retrieved_at:state.cached.retrieved_at,...times};
+    required.push(...teamTimes);
+    until=Math.min(until,stamp(form.valid_until));
+  }
+  if(reports.available) {
+    const news=[...reports.home,...reports.away].map(row=>row.news_updated_at);
+    sources.availability={retrieved_at:reports.observed_at,news_updated_at:news};
+    required.push(reports.observed_at,...news);
+    until=Math.min(until,reports.valid_until);
+  }
   if(teamReady&&team.infer) {
     let result;
     try {result=team.infer(game,now);}
@@ -54,6 +90,7 @@ export function upsetCandidate(bundle,game,schedule,darko,team,now=Date.now()) {
       sources.team={state_retrieved_at:state.cached.retrieved_at,...times,model_key:state.cached.data.model_key};
       required.push(...teamTimes);
       until=Math.min(until,...teamTimes.map(value=>stamp(value)+20*minute));
+      forecastUntil=Math.min(forecastUntil,...teamTimes.map(value=>stamp(value)+20*minute));
       const direction=q<.5?1:-1;
       const supporting=(result.drivers??[]).filter(row=>typeof row.signal==='string'&&Number.isFinite(row.contribution)&&row.contribution*direction>0)
         .sort((a,b)=>direction*(b.contribution-a.contribution))[0];
@@ -68,8 +105,9 @@ export function upsetCandidate(bundle,game,schedule,darko,team,now=Date.now()) {
     source_retrieved_at:schedule.retrieved_at,quote_time:null,
     source_url:`https://www.espn.com/nba/game/_/gameId/${game.game_id}`,
     model_ids:{team:original===null?null:bundle.win.model_id,darko:prediction.model_id},
-    model_artifacts:bundle.identities??null,sources,context},
-    source_times:required,valid_until:new Date(until).toISOString()};
+    model_artifacts:bundle.identities??null,sources,context,
+    evidence_version:'pregame-context-v1',evidence:{form,availability:medical}},
+    source_times:required,valid_until:new Date(until).toISOString(),forecast_valid_until:new Date(forecastUntil).toISOString()};
 }
 
 async function saveEnrollment(db,game,reason,observed) {
@@ -95,7 +133,7 @@ async function saveEnrollment(db,game,reason,observed) {
   return readCache(db,`upset-enrollment:${game.game_date}:${game.game_id}`);
 }
 
-export async function recordUpsets(db,bundle,schedule,darko,team,now=Date.now()) {
+export async function recordUpsets(db,bundle,schedule,darko,team,now=Date.now(),availability=null) {
   const started=Date.now();
   const future=(schedule?.data??[]).filter(game=>regular(game)&&active(game)&&stamp(game.tipoff_utc)>now);
   if(future.length) await db.prepare(`INSERT OR IGNORE INTO cache(key,payload,retrieved_at,attempted_at,error)
@@ -107,7 +145,7 @@ export async function recordUpsets(db,bundle,schedule,darko,team,now=Date.now())
   for(const game of schedule?.data??[]) {
     if(!regular(game)) continue;
     const observed=now+Math.max(0,Date.now()-started);
-    const candidate=upsetCandidate(bundle,game,schedule,darko,team,observed);
+    const candidate=upsetCandidate(bundle,game,schedule,darko,team,observed,availability);
     const phase=observed<stamp(game.tipoff_utc)-60*minute?'Before the 60–50 minute capture window.':
       observed>stamp(game.tipoff_utc)-50*minute?'No snapshot was saved in the 60–50 minute capture window.':null;
     const reason=candidate.reason??phase??'Eligible for capture.';
@@ -115,7 +153,7 @@ export async function recordUpsets(db,bundle,schedule,darko,team,now=Date.now())
     if(!candidate.snapshot||!inWindow(game,observed)||enrolled.data.identity_conflict||
       !(stamp(game.tipoff_utc)-50*minute>=stamp(study?.data?.started_at))) continue;
     // The database clock closes the race between inference and persistence; the first valid row wins.
-    const result=await db.prepare(`WITH clock AS (SELECT julianday('now') AS time,strftime('%Y-%m-%dT%H:%M:%fZ','now') AS issued)
+    const persist=candidate=>db.prepare(`WITH clock AS (SELECT julianday('now') AS time,strftime('%Y-%m-%dT%H:%M:%fZ','now') AS issued)
       INSERT OR IGNORE INTO cache(key,payload,retrieved_at,attempted_at,error)
       SELECT ?,json_set(?,'$.issued_at',issued),issued,issued,NULL FROM clock
       WHERE time>=julianday(?)-60.0/1440 AND time<=julianday(?)-50.0/1440
@@ -126,8 +164,16 @@ export async function recordUpsets(db,bundle,schedule,darko,team,now=Date.now())
       .bind(`upset-snapshot:${identity(game)}`,JSON.stringify(candidate.snapshot),game.tipoff_utc,game.tipoff_utc,
         candidate.valid_until,study.data.started_at,JSON.stringify(candidate.source_times),
         `upset-enrollment:${game.game_date}:${game.game_id}`,game.home_id,game.away_id).run();
+    let result=await persist(candidate);
     if(!result.meta.changes&&!await readCache(db,`upset-snapshot:${identity(game)}`)) {
-      await saveEnrollment(db,game,'The capture window or input validity elapsed before the database save.',observed);
+      if(candidate.snapshot.evidence.form.available||candidate.snapshot.evidence.availability.available) {
+        // Optional context expiring during a write must not discard an otherwise valid capture.
+        const retryAt=now+Math.max(0,Date.now()-started);
+        const fallback=upsetCandidate(bundle,game,schedule,darko,team,retryAt,null,false);
+        if(fallback.snapshot&&inWindow(game,retryAt)) result=await persist(fallback);
+      }
+      if(!result.meta.changes&&!await readCache(db,`upset-snapshot:${identity(game)}`))
+        await saveEnrollment(db,game,'The capture window or input validity elapsed before the database save.',now+Math.max(0,Date.now()-started));
     }
   }
 }
@@ -142,12 +188,12 @@ function compactEnrollment(game) {
 
 export async function readUpsets(db,month,today,bundle,now=Date.now(),team=null) {
   const archive=await readArchive(db,month,today,bundle,ARCHIVE_START);
-  const [enrolled,saved,schedule,darko,study]=await Promise.all([
+  const [enrolled,saved,schedule,darko,study,availability]=await Promise.all([
     db.prepare('SELECT payload FROM cache WHERE key BETWEEN ? AND ? AND payload IS NOT NULL')
       .bind(`upset-enrollment:${month}-01:`,`upset-enrollment:${month}-31:~`).all(),
     db.prepare('SELECT payload FROM cache WHERE key BETWEEN ? AND ? AND payload IS NOT NULL')
       .bind(`upset-snapshot:${month}-01:`,`upset-snapshot:${month}-31:~`).all(),
-    readCache(db,`schedule:${today}`),readCache(db,`darko:${today}`),readCache(db,'upset-study:v1')
+    readCache(db,`schedule:${today}`),readCache(db,`darko:${today}`),readCache(db,'upset-study:v1'),readCache(db,'availability')
   ]);
   const collectionStartedAt=Number.isFinite(stamp(study?.data?.started_at))?study.data.started_at:null;
   const enrollments=new Map(enrolled.results.map(row=>JSON.parse(row.payload)).map(row=>[row.game.game_id,row]));
@@ -178,8 +224,8 @@ export async function readUpsets(db,month,today,bundle,now=Date.now(),team=null)
       snapshots.some(row=>row.game_id===game.game_id)?'The scheduled tipoff or team identity changed; the earlier issuance is not eligible.':null;
     if(enrollment?.identity_conflict) return {...game,watch:{state:'unavailable',in_cohort:true,reason:enrollment.reason}};
     if(raw&&same({...matching,tipoff:game.tipoff},raw)&&game.date===today&&now<stamp(game.tipoff)-60*minute) {
-      const candidate=upsetCandidate(bundle,raw,schedule,darko,team,now);
-      if(candidate.snapshot) return {...game,watch:{state:'preview',in_cohort:true,snapshot:candidate.snapshot,valid_until:candidate.valid_until,
+      const candidate=upsetCandidate(bundle,raw,schedule,darko,team,now,availability);
+      if(candidate.snapshot) return {...game,watch:{state:'preview',in_cohort:true,snapshot:candidate.snapshot,valid_until:candidate.forecast_valid_until,
         reason:'Unscored live preview. The first valid snapshot is saved 60–50 minutes before tipoff.'}};
       reason??=candidate.reason;
     }
@@ -188,7 +234,7 @@ export async function readUpsets(db,month,today,bundle,now=Date.now(),team=null)
       else if(now>stamp(game.tipoff)-50*minute) {
         const issues=enrollment?.observations?.filter(row=>row.tipoff===game.tipoff&&row.reason!=='Eligible for capture.').map(row=>row.reason)??[];
         reason=`No snapshot was saved in the 60–50 minute capture window.${issues.length?' '+[...new Set(issues)].join(' '):''}`;
-      } else if(raw) reason=upsetCandidate(bundle,raw,schedule,darko,team,now).reason??'Awaiting the next scheduled capture in the 60–50 minute window.';
+      } else if(raw) reason=upsetCandidate(bundle,raw,schedule,darko,team,now,availability).reason??'Awaiting the next scheduled capture in the 60–50 minute window.';
       else reason='The required pregame inputs were not captured.';
     }
     return {...game,watch:{state:'unavailable',in_cohort:true,reason}};

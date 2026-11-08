@@ -342,12 +342,19 @@ h2 { font-weight: 500; }
 .upset-probabilities strong { font-size: clamp(1rem,3.4vw,1.65rem); font-variant-numeric: tabular-nums; }
 .upset-totals strong { display: block; font-family: var(--display); font-size: 1.8rem; font-variant-numeric: tabular-nums; }
 .upset-totals p { font-size: var(--type-meta); }
+.upset-evidence { margin-block: 1rem; }
+.upset-evidence h4 { margin-bottom: .5rem; }
+.archive-game-body .upset-evidence dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.upset-evidence dt { font-weight: 650; }
+.upset-evidence dd { margin: .3rem 0 0; font-variant-numeric: tabular-nums; }
+.upset-evidence dd span { display: block; margin-top: .35rem; font-size: var(--type-meta); color: var(--muted); }
 .upset-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
 @media (max-width:700px) {
   .archive-controls.upset-controls { grid-template-columns: minmax(0,1fr); }
   .archive-controls.upset-controls > :nth-child(2) { grid-row: auto; grid-column: auto; }
   .upset-probabilities, .upset-totals { gap: .6rem; }
   .upset-heading { gap: .4rem; }
+  .archive-game-body .upset-evidence dl { grid-template-columns: minmax(0,1fr); }
 }
 .archive-figure h3, .archive-figure h4, .archive-figure p { margin: .25rem 0; }
 .archive-figure h3, .archive-games-heading { font-family: var(--display); }

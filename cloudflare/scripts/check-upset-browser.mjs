@@ -7,7 +7,7 @@ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format
 const tipoff=new Date(now+3*3600000).toISOString();
 function game(id,state,{home=110,away=100,team=.45,market=.6,darko=.7}={}) {
   return {game_id:id,date,tipoff,home_id:'1',away_id:'27',home:'Atlanta Hawks',away:'Washington Wizards',
-    home_abbr:'ATL',away_abbr:'WSH',final:state==='saved'?{home,away}:null,
+    home_abbr:'ATL',away_abbr:'WSH',overtime:false,final:state==='saved'?{home,away}:null,
     watch:{state,in_cohort:state!=='outside',valid_until:new Date(now+120000).toISOString(),reason:'QA missing input',snapshot:{
       issued_at:at,tipoff,underdog_side:'away',market_probability:market,darko_probability:darko,team_probability:team,
       team_unavailable_reason:team===null?'Verified recent Team results are missing.':null,
@@ -18,6 +18,11 @@ const fixture={start:'2026-11-06',regular_season_end:'2027-04-11',today:date,mon
   server_time:at,collection_started_at:at,protocol:'upset-watch-v1',games:[
     game('qa-saved','saved'),game('qa-team-missing','saved',{team:null,home:100,away:110}),
     game('qa-preview','preview'),game('qa-missing','unavailable'),game('qa-outside','outside')]};
+fixture.games[0].watch.snapshot.evidence_version='pregame-context-v1';
+fixture.games[0].watch.snapshot.evidence={form:{available:true,home_margin:6,away_margin:-1,home_games:10,away_games:8,
+  observed_at:at,inputs_through:'2026-11-07'},availability:{available:true,observed_at:at,coverage:'unknown',
+  home:{count:0,reports:[]},away:{count:1,reports:[{athlete:'QA injured guard',news_updated_at:at}]}}};
+fixture.games.push({...game('qa-overtime','saved',{home:113,away:100}),overtime:true});
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
   const page=await browser.newPage({viewport:{width:1280,height:900}});
@@ -26,18 +31,34 @@ try {
   await page.route('**/api/upsets*',route=>route.fulfill({status:fail?503:200,contentType:'application/json',body:JSON.stringify(fail?{error:'QA outage'}:fixture)}));
   await page.goto('http://127.0.0.1:3851/#upsets',{waitUntil:'networkidle'});
   await page.locator('#upset-view').selectOption('all');
-  assert.equal(await page.locator('[data-upset-game]').count(),5);
-  assert.match(await page.locator('#upset-status').innerText(),/4 study games · 2 saved · 1 unavailable/);
-  assert.match(await page.locator('#upset-results').innerText(),/2\s+completed/);
+  assert.equal(await page.locator('[data-upset-game]').count(),6);
+  assert.match(await page.locator('#upset-status').innerText(),/5 study games · 3 saved · 1 unavailable/);
+  assert.match(await page.locator('#upset-results').innerText(),/3\s+completed/);
+  await page.locator('#upset-results > details > summary').click();
+  assert.match(await page.locator('#upset-results').innerText(),/1 upset win · 1 close loss · 1 other loss/);
+  await page.locator('#upset-view').selectOption('close');
+  assert.equal(await page.locator('[data-upset-game]').count(),1);
+  assert.equal(await page.locator('[data-upset-game]').first().getAttribute('data-upset-game'),'qa-overtime');
+  assert.match(await page.locator('#upset-results').innerText(),/3\s+completed/,'outcome browsing never selects the evaluation cohort');
+  await page.locator('#upset-view').selectOption('wins');
+  assert.equal(await page.locator('[data-upset-game]').count(),1);
+  assert.equal(await page.locator('[data-upset-game]').first().getAttribute('data-upset-game'),'qa-team-missing');
+  await page.locator('#upset-view').selectOption('all');
   const missing=page.locator('[data-upset-game="qa-team-missing"]');
   await missing.locator(':scope > summary').click();
   assert.match(await missing.innerText(),/Verified recent Team results are missing/);
+  assert.match(await missing.innerText(),/Recent form was not saved/);
+  const ot=page.locator('[data-upset-game="qa-overtime"]');
+  await ot.locator(':scope > summary').click();
+  assert.match(await ot.innerText(),/Close loss/);
   const displayDate=await page.locator('.archive-game-date').first().innerText();
   await page.locator('#upset-search').fill(displayDate.split(' · ')[0].replace(/^\w+, /,''));
-  assert.equal(await page.locator('[data-upset-game]').count(),5);
+  assert.equal(await page.locator('[data-upset-game]').count(),6);
   await page.locator('#upset-search').fill('');
   const card=page.locator('[data-upset-game="qa-saved"]');
   await card.locator(':scope > summary').click();
+  assert.match(await card.innerText(),/Washington Wizards -1.0 · Atlanta Hawks \+6.0/);
+  assert.match(await card.innerText(),/zero reports does not mean healthy/);
   await card.locator('details > summary').click();
   for(const locator of [card.locator(':scope > summary'),card.locator('a[href]')]) {
     await locator.focus();
@@ -52,7 +73,7 @@ try {
   fail=true;
   await page.evaluate(()=>document.getElementById('refresh').click());
   await page.waitForFunction(()=>document.getElementById('upset-status').textContent.includes('Refresh failed'));
-  assert.equal(await page.locator('[data-upset-game]').count(),5);
+  assert.equal(await page.locator('[data-upset-game]').count(),6);
   await page.setViewportSize({width:375,height:900});
   assert.ok((await page.locator('#upset-sort').boundingBox()).width>=300,'mobile ranking label needs a full row');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'page must not overflow horizontally');
@@ -65,5 +86,5 @@ try {
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#tab-guide').getAttribute('aria-selected'),'true');
   assert.deepEqual(errors,[]);
-  console.log('PASS: browser-only QA covers probabilities, cohorts, missing reasons, displayed-date search, focus/open-state preservation, failed refresh, mobile width/overflow, preview expiry and keyboard tabs.');
+  console.log('PASS: browser-only QA covers probabilities, three separate outcomes, saved context/missing history, cohorts, displayed-date search, focus/open-state preservation, failed refresh, mobile layout, preview expiry and keyboard tabs.');
 } finally {await browser.close();}

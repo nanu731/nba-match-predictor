@@ -119,3 +119,56 @@ rubrics; their scores assess this artifact, not actual forecast skill or human
 professional endorsement. Record real scores and unresolved limitations.
 
 No push or deployment before the user sees this working local draft.
+
+## Research integration amendment — November 8, 2026
+
+The [five-season study](../research/UPSET_PREGAME_REPORT.md) did not establish
+additional predictive information beyond the market for the tested proxies. Its
+simple venue/rest/form add-on worsened chronological win log loss. Consequently,
+this amendment adds context and descriptive evaluation, with no new probability
+adjustment, model selection, bonus, ranking rule or close-loss probability.
+
+New captures include optional `pregame-context-v1` evidence:
+
+- **Recent form:** each team's average margin across its previous 5–10 current-
+  season games, using the verified current state and strictly earlier dates.
+  Unknown, stale, insufficient or same/future-date history remains unavailable.
+- **Observed medical Out reports:** the existing Sleeper filtering is shared with
+  the Today overlay, preserving its behavior. Keep only identified, nonconflicting
+  recent medical Out observations. Save counts, names, news update times and
+  retrieval time, with roster coverage explicitly unknown and game-specific
+  report publication time null. Zero observed reports is not proof of health.
+  Counts are not player value, expected minutes or a new prediction input.
+
+Available optional context joins the actual SQL source-time and expiry guards.
+Missing optional context does not block an otherwise eligible comparison. These
+fields are saved once with the forecast and never refreshed on a past record.
+If optional evidence expires or cannot be verified during the save, one guarded
+retry omits that context while retaining every forecast/source/window check. An
+expired optional field in a live preview becomes unavailable independently of
+valid model probabilities. Saved as-of evidence does not expire retrospectively.
+Older records without them display missing context rather than today's reports.
+The source differs from the study's transformed NBA injury-report counts at a
+two-hour cutoff; its correlation cannot be transferred as a validated Sleeper
+coefficient. Existing Team and DARKO probabilities remain unchanged.
+
+Completed saved games now have separate descriptive outcomes: any underdog win;
+a loss by five points or fewer or any overtime loss; and other losses. A close
+loss is never a successful upset. Carry ESPN's verified final period/overtime
+metadata alongside scores. If a loss exceeds five points and overtime cannot be
+verified, retain it as an unclassified loss. It still contributes to the original
+binary win score, but is not guessed into the other-loss group. Results and
+overtime are outcome labels only, never pregame inputs. No win/close-loss groups
+are used to select a favorable evaluation cohort.
+
+All-under-50% eligibility and the original 60–50 minute capture remain unchanged.
+Show a secondary, explicitly identified subset matching the study's +120-or-
+at-most-45% price definition at our own saved cutoff. Its market/DARKO comparison
+uses identical games. It is not the study's later-closing-price cohort. Primary
+results continue to include all valid saved comparisons, independent of display
+filters. Research figures do not become prospective website results.
+
+This outcome/evidence amendment is recorded before production publication. Local
+pre-existing captures remain immutable; their newly displayed outcome categories
+are descriptive, not a newly untouched statistical test. Historical research
+results and prior reviewer grades are not validation of the added evidence cards.

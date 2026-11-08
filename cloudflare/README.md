@@ -269,3 +269,19 @@ pushed or deployed. `scripts/check-upset-browser.mjs` uses the already installed
 Chrome/Playwright against that preview for focused regression checks. Its synthetic
 examples are intercepted only in the test browser and never enter the database.
 No dependency, migration, cron trigger or additional feed is introduced.
+
+The November 8 research integration adds optional frozen pregame evidence:
+verified previous-5-to-10-game scoring margins and recent qualifying Sleeper
+medical Out observations. It reuses the Today overlay's filter without changing
+that overlay or either core forecast. Report counts have unknown roster coverage;
+publication times remain unknown, and missing old context is not backfilled.
+Available context participates in capture-time and expiry checks. These are
+descriptive facts, not validated incremental upset signals or probability bonuses.
+
+Saved finals distinguish upset wins, close losses (five or fewer points or any
+overtime loss), and other losses. Larger losses without verified overtime stay
+unclassified; every confirmed loss still counts in the original binary probability
+scores. The research-price subset (+120 or longer, or at most 45% no-vig) is
+reported separately at the watch's earlier cutoff. The research used later prices
+and NBA injury reports, so its historic results do not become this watch's results.
+No close-loss probability or new fitted model is introduced.

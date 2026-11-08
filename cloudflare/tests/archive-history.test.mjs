@@ -96,13 +96,14 @@ test('Archive merges saved, recovered, then replay targets without changing fore
 
 test('public Archive includes opening night and excludes Cup finals and postseason without deleting results',async t=>{
   const {db,raw}=memory(t);
-  await saveResults(db,[history[0],result('cup','2026-10-21',{cup_final:true}),result('playoff','2026-10-22',{season_type:3})]);
+  await saveResults(db,[{...history[0],period:5},result('cup','2026-10-21',{cup_final:true}),result('playoff','2026-10-22',{season_type:3})]);
   const response=await worker.fetch(new Request('https://example.test/api/archive?month=2026-10'),{DB:db});
   assert.equal(response.status,200);
   const archive=await response.json();
   assert.equal(archive.start,'2026-10-20');
   assert.equal(archive.regular_season_end,'2027-04-11');
   assert.deepEqual(archive.games.map(game=>game.game_id),[history[0].game_id]);
+  assert.equal(archive.games[0].overtime,true,'Archive carries verified overtime without changing the final-score shape');
   assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM results').get().n,3);
   const comparison=await worker.fetch(new Request('https://example.test/api/vegas?month=2026-10'),{DB:db});
   assert.equal(comparison.status,400,'comparison eligibility still starts on November 6');

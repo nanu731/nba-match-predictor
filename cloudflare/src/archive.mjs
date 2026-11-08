@@ -78,6 +78,8 @@ function compactGame(game) {
     home_id:game.home_id, away_id:game.away_id, home:game.home_team, away:game.away_team,
     home_abbr:game.home_abbreviation, away_abbr:game.away_abbreviation,
     final:final ? {home:game.home_score,away:game.away_score} : null,
+    overtime:typeof game.overtime==='boolean'?game.overtime:
+      Number.isInteger(game.period)&&game.period>=4?game.period>4:null,
     neutral_site:game.neutral_site,season_type:game.season_type,cup_final:game.cup_final,
     win:null, score:null, darko:{win:null,score:null}
   };

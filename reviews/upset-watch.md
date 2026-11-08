@@ -100,3 +100,27 @@ material blocker to a local user preview.
 The local study database is separate from production. Historical results and
 browser fixtures are not prospective Upset Watch performance. User approval of
 the preview is still required before push/publication.
+
+## November 8 research integration
+
+The later research-informed revision adds optional frozen recent-form and Sleeper
+medical-Out context, separate win/close-loss/other-loss outcomes, unknown-overtime
+handling and a separately labelled research-price subset. It adds no coefficients
+or probability bonuses. The original scores above apply to the earlier draft;
+this revision was independently reviewed without assigning a new numerical grade.
+
+That review found optional context could expire during persistence and block a
+valid forecast. A single guarded retry now omits unverifiable/expired optional
+evidence while preserving all core source/window/identity checks. Live previews
+expire optional fields separately; saved as-of evidence remains immutable.
+The independent re-review found no remaining material findings and passed 29
+targeted tests plus independent staggered-expiry checks. Its earlier differential
+checks matched 360 old/new injury-overlay outputs and 42 outcome cases.
+
+Coordinator checks: 125 automated tests passed; the focused desktop/mobile browser
+check passed for outcome browsing, unchanged overall totals, evidence orientation,
+legacy missing context, focus/open-state preservation, failed refresh, expiry and
+keyboard tabs. Browser fixtures never enter the database. Five of seven November
+8 matchups prepared from sourced DARKO inputs; two source/roster mismatches stayed
+unavailable. Source dates remain visible. No new forecasting advantage, close-loss
+probability, dependency, production publication or frozen-model change is claimed.

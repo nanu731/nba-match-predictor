@@ -104,7 +104,8 @@ export async function readState(db,bundle,today,now=Date.now()) {
 }
 export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
   const started=Date.now();
-  const [feed,state,darko]=await Promise.all([readCache(db,`schedule:${today}`),readState(db,bundle,today,now),readCache(db,`darko:${today}`)]);
+  const [feed,state,darko,availability]=await Promise.all([readCache(db,`schedule:${today}`),readState(db,bundle,today,now),
+    readCache(db,`darko:${today}`),readCache(db,'availability')]);
   if (!feed?.data) return;
   const ready=isFresh(feed,1200,now)&&state.ready;
   await recordForecasts(db,bundle,feed.data,game=>inferGame(bundle,state.cached?.data,game,{now,ready,reason:state.reason}),
@@ -118,7 +119,7 @@ export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
   try {
     await recordUpsets(db,bundle,feed,darko,{state,infer:(game,observed)=>
       inferGame(bundle,state.cached?.data,game,{now:observed,ready:state.ready,reason:state.reason})},
-    now+Math.max(0,Date.now()-started));
+    now+Math.max(0,Date.now()-started),availability);
   } catch(error) { console.error('Could not capture Upset Watch:',error.message); }
 }
 export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={}) {

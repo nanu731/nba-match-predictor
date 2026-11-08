@@ -5,6 +5,31 @@ const forDog=(snapshot,value)=>snapshot.underdog_side==='home'?value:1-value;
 const savedFinal=game=>game.watch?.state==='saved'&&game.watch.in_cohort===true&&game.final&&
   Number.isInteger(game.final.home)&&Number.isInteger(game.final.away)&&game.final.home!==game.final.away;
 
+export function upsetOutcome(game) {
+  const side=game.watch?.snapshot?.underdog_side;
+  if(!game.final||!['home','away'].includes(side)||![game.final.home,game.final.away].every(Number.isInteger)||game.final.home===game.final.away) return null;
+  const margin=game.final[side]-game.final[side==='home'?'away':'home'];
+  if(margin>0) return 'win';
+  if(margin>=-5||game.overtime===true) return 'close_loss';
+  return game.overtime===false?'other_loss':'unclassified_loss';
+}
+
+export function inResearchPriceRange(snapshot) {
+  if(!snapshot||!['home','away'].includes(snapshot.underdog_side)||!probability(snapshot.market_probability)) return false;
+  const q=forDog(snapshot,snapshot.market_probability),moneyline=snapshot[`${snapshot.underdog_side}_moneyline`];
+  return q<.5&&(q<=.45||Number.isInteger(moneyline)&&moneyline>=120);
+}
+
+export function pregameEvidence(snapshot) {
+  const {form,availability}=snapshot.evidence??{},side=snapshot.underdog_side,other=side==='home'?'away':'home';
+  const formKnown=form?.available&&[form.home_margin,form.away_margin].every(Number.isFinite);
+  return {form:formKnown?{available:true,dog:form[`${side}_margin`],opponent:form[`${other}_margin`],
+    dog_games:form[`${side}_games`],opponent_games:form[`${other}_games`],observed_at:form.observed_at,inputs_through:form.inputs_through}:
+    {available:false,reason:form?.reason??'Recent form was not saved with this comparison.'},
+    availability:availability?.available?{...availability,dog:availability[side],opponent:availability[other]}:
+    {available:false,reason:availability?.reason??'Availability context was not saved with this comparison.'}};
+}
+
 export function upsetStats(games) {
   const rows=games.filter(savedFinal).filter(game=>['market_probability','darko_probability'].every(key=>probability(game.watch.snapshot[key])));
   const won=game=>Number(game.final[game.watch.snapshot.underdog_side]>game.final[game.watch.snapshot.underdog_side==='home'?'away':'home']);
@@ -19,7 +44,11 @@ export function upsetStats(games) {
     return {n:sample.length,expected,brier:sample.length?brier/sample.length:null,log_loss:sample.length?log_loss/sample.length:null};
   };
   const team=rows.filter(game=>probability(game.watch.snapshot.team_probability));
+  const research=rows.filter(game=>inResearchPriceRange(game.watch.snapshot));
+  const outcomes={win:0,close_loss:0,other_loss:0,unclassified_loss:0};
+  for(const game of rows) {const outcome=upsetOutcome(game);if(outcome) outcomes[outcome]++;}
   return {n:rows.length,wins:rows.reduce((sum,game)=>sum+won(game),0),
+    outcomes,research:{n:research.length,market:score(research,'market_probability'),darko:score(research,'darko_probability')},
     market:score(rows,'market_probability'),darko:score(rows,'darko_probability'),
     team:score(team,'team_probability'),team_market:score(team,'market_probability'),
     bands:[[0,.2],[.2,.3],[.3,.4],[.4,.5]].map(([low,high])=>{
@@ -42,10 +71,18 @@ export function rankUpsets(games,sort='market') {
 }
 
 export function expireUpsetPreviews(games,now) {
-  return games.map(game=>game.watch?.state==='preview'&&
-    (!Number.isFinite(Date.parse(game.watch.valid_until))||Date.parse(game.watch.valid_until)<=now||
-      Date.parse(game.tipoff)<=now||now-Date.parse(game.watch.snapshot?.source_retrieved_at)>600000)?
-    {...game,watch:{...game.watch,state:'unavailable',snapshot:undefined,reason:'This preview has expired. Refresh for the latest comparison.'}}:game);
+  return games.map(game=>{
+    if(game.watch?.state!=='preview') return game;
+    if(!Number.isFinite(Date.parse(game.watch.valid_until))||Date.parse(game.watch.valid_until)<=now||
+      Date.parse(game.tipoff)<=now||now-Date.parse(game.watch.snapshot?.source_retrieved_at)>600000)
+      return {...game,watch:{...game.watch,state:'unavailable',snapshot:undefined,reason:'This preview has expired. Refresh for the latest comparison.'}};
+    const evidence={...game.watch.snapshot?.evidence};
+    let changed=false;
+    for(const key of ['form','availability']) if(evidence[key]?.available&&Date.parse(evidence[key].valid_until)<=now) {
+      evidence[key]={available:false,reason:'This pregame context has expired. Refresh for the latest observation.'};changed=true;
+    }
+    return changed?{...game,watch:{...game.watch,snapshot:{...game.watch.snapshot,evidence}}}:game;
+  });
 }
 
 export function setupUpsets({json,escape,dateLabel,team}) {
@@ -67,7 +104,9 @@ export function setupUpsets({json,escape,dateLabel,team}) {
     const now=Date.now()+clockSkew;
     const current=expireUpsetPreviews(data.games,now);
     clearTimeout(expiryTimer);
-    const nextExpiry=Math.min(...current.filter(game=>game.watch?.state==='preview').map(game=>Date.parse(game.watch.valid_until)));
+    const nextExpiry=Math.min(...current.filter(game=>game.watch?.state==='preview').flatMap(game=>
+      [game.watch.valid_until,...Object.values(game.watch.snapshot.evidence??{}).filter(value=>value.available).map(value=>value.valid_until)]
+        .map(Date.parse).filter(Number.isFinite)));
     if(Number.isFinite(nextExpiry)) expiryTimer=setTimeout(render,Math.max(1,nextExpiry-now+1));
     const openGames=new Map([...list.querySelectorAll('[data-upset-game]')].map(element=>[element.dataset.upsetGame,[element.open,...[...element.querySelectorAll('details')].map(detail=>detail.open)]]));
     const openResults=[...results.querySelectorAll('details')].map(element=>element.open);
@@ -77,12 +116,19 @@ export function setupUpsets({json,escape,dateLabel,team}) {
       <details><summary>Results so far</summary>${stats.n?`<p>Same ${stats.n} completed games for DARKO and the market. Small samples do not establish an advantage.</p>`:'<p>No completed saved comparisons yet. Earlier games and previews are not scored.</p>'}
       <div class="table-scroll" tabindex="0" role="region" aria-label="Underdog forecast evaluation"><table class="table model-weight-table"><caption>Saved pregame probabilities versus final results</caption><thead><tr><th scope="col">Forecast</th><th scope="col">Games</th><th scope="col">Expected wins</th><th scope="col">Brier error</th><th scope="col">Log loss</th></tr></thead><tbody>${row('Market',stats.market)}${row('DARKO',stats.darko)}</tbody></table></div>
       <p>Expected wins add up each team’s chances. Both error measures reward accurate probabilities; lower is better.</p>
+      <p><strong>Outcomes:</strong> ${stats.outcomes.win} upset win${stats.outcomes.win===1?'':'s'} · ${stats.outcomes.close_loss} close loss${stats.outcomes.close_loss===1?'':'es'} · ${stats.outcomes.other_loss} other loss${stats.outcomes.other_loss===1?'':'es'}${stats.outcomes.unclassified_loss?` · ${stats.outcomes.unclassified_loss} loss${stats.outcomes.unclassified_loss===1?'':'es'} with overtime unverified`:''}.</p>
+      <p>A close loss is a loss by five or fewer points, or any overtime loss. It never counts as a successful upset. No close-loss probability is estimated.</p>
       ${stats.team.n?`<p>Team model available in ${stats.team.n} of these ${stats.n} games. On that same subset: Team Brier ${number(stats.team.brier)}, market ${number(stats.team_market.brier)}; Team log loss ${number(stats.team.log_loss)}, market ${number(stats.team_market.log_loss)}.</p>`:'<p>No matched Team-model results yet.</p>'}
+      <details><summary>Research price range</summary><p>The five-season study used underdog moneylines of +120 or longer, or a margin-adjusted chance of 45% or less. ${stats.research.n} saved completed comparisons meet that rule at our earlier capture time.</p>
+      ${stats.research.n?`<p>On those same games: DARKO Brier ${number(stats.research.darko.brier)}, market ${number(stats.research.market.brier)}; DARKO log loss ${number(stats.research.darko.log_loss)}, market ${number(stats.research.market.log_loss)}.</p>`:''}
+      <p>This is a subset of this watch, not a reconstruction of the study’s closing-price results. Search and display filters do not change these date-range totals.</p></details>
       <details><summary>Are similar underdogs winning as often as expected?</summary><div class="table-scroll" tabindex="0" role="region" aria-label="Calibration by market underdog chance"><table class="table model-weight-table"><caption>Groups fixed by saved market chance; averages are descriptive</caption><thead><tr><th scope="col">Market group</th><th scope="col">Games</th><th scope="col">Actual wins</th><th scope="col">Average market chance</th><th scope="col">Average DARKO chance</th></tr></thead><tbody>${stats.bands.map(band=>`<tr><th scope="row">${band.low*100}–under ${band.high*100}%</th><td>${band.n}</td><td>${band.n?pct(band.wins/band.n):'—'}</td><td>${band.n?pct(band.market.expected/band.n):'—'}</td><td>${band.n?pct(band.darko.expected/band.n):'—'}</td></tr>`).join('')}</tbody></table></div><p>These groups can be noisy. No uncertainty intervals or ranking advantage have been established.</p></details></details>`;
     const terms=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const outcomeFilter={wins:'win',close:'close_loss',other:'other_loss',unclassified:'unclassified_loss'}[view.value];
     const visible=current.filter(game=>terms.every(term=>[game.home,game.away,game.home_abbr,game.away_abbr,game.date,dateLabel(game.date)].join(' ').toLowerCase().includes(term))&&
       (view.value!=='upcoming'||(!game.final&&Date.parse(game.tipoff)>now))&&
-      (view.value!=='completed'||game.final)&&(view.value!=='saved'||game.watch?.state==='saved'));
+      (view.value!=='completed'||game.final)&&(view.value!=='saved'||game.watch?.state==='saved')&&
+      (!outcomeFilter||savedFinal(game)&&upsetOutcome(game)===outcomeFilter));
     const games=rankUpsets(visible,sort.value);
     const cohort=current.filter(game=>game.watch?.in_cohort===true);
     const unavailable=cohort.filter(game=>game.watch?.state==='unavailable').length;
@@ -97,20 +143,34 @@ export function setupUpsets({json,escape,dateLabel,team}) {
       const safeLogo=typeof logo==='string'&&/^https:\/\/a\.espncdn\.com\/(i\/teamlogos\/nba\/|guid\/)[A-Za-z0-9/_-]+\.png$/.test(logo);
       const q=usable?forDog(snapshot,snapshot.market_probability):null,p=usable?forDog(snapshot,snapshot.darko_probability):null;
       const t=usable&&probability(snapshot.team_probability)?forDog(snapshot,snapshot.team_probability):null;
+      const evidence=usable?pregameEvidence(snapshot):null,opponent=side?label(game,side==='home'?'away':'home'):null;
+      const signed=value=>`${value>0?'+':''}${value.toFixed(1)}`;
+      const outcome=upsetOutcome(game),outcomeText={win:'Upset win',close_loss:'Close loss',other_loss:'Other loss',unclassified_loss:'Loss · overtime unverified'}[outcome];
+      const context=usable?`<section class="upset-evidence" aria-label="Saved pregame context"><h4>Pregame context</h4><dl>
+        <div><dt>Recent team results</dt><dd>${evidence.form.available?`${escape(name)} ${signed(evidence.form.dog)} · ${escape(opponent)} ${signed(evidence.form.opponent)} points/game.
+          <span>Average scoring margin over their previous ${evidence.form.dog_games} and ${evidence.form.opponent_games} games, respectively. Positive means outscoring opponents.</span>`:escape(evidence.form.reason)}</dd></div>
+        <div><dt>Listed medical Out reports</dt><dd>${evidence.availability.available?`${escape(name)} ${evidence.availability.dog.count} · ${escape(opponent)} ${evidence.availability.opponent.count}.
+          <span>Recent qualifying Sleeper reports. Coverage is unknown; zero reports does not mean healthy. Counts do not measure player quality.</span>`:escape(evidence.availability.reason)}</dd></div>
+      </dl><p class="feed-status">These are descriptive pregame facts. They add no probability bonus and do not establish why the market differs.</p></section>`:'';
       const text=usable?(p>.5?'DARKO favors the market underdog.':p===.5?'DARKO sees an even matchup.':'DARKO still favors the opponent.')+' '+
         (Math.abs(p-q)<.0005?'DARKO and the market are nearly level.':`DARKO is ${delta(Math.abs(p-q))} ${p>q?'higher':'lower'} than the market.`):'';
       const tag=game.final?`Final · ${game.final.away}–${game.final.home}`:time(game.tipoff);
       const body=usable?`<div class="upset-probabilities">${[['Market',q],['DARKO',p],['Team (original)',t]].map(([name,value])=>`<div><span>${name}</span><strong>${pct(value)}</strong></div>`).join('')}</div><p>${escape(text)}</p>
         ${t===null?`<p class="feed-status">Team model unavailable: ${escape(snapshot.team_unavailable_reason??'A current Team estimate was not available at this observation.')}</p>`:''}
-        ${game.final?`<p class="upset-outcome"><strong>${escape(name)} ${game.final[side]>game.final[side==='home'?'away':'home']?'won':'lost'}.</strong> ${p===.5?'DARKO made no winner pick.':`DARKO’s winner pick was ${(p>.5)===(game.final[side]>game.final[side==='home'?'away':'home'])?'correct':'incorrect'}.`}</p>`:''}
+        ${game.final?`<p class="upset-outcome"><strong>${escape(outcomeText)} · ${escape(name)} ${game.final[side]>game.final[side==='home'?'away':'home']?'won':'lost'}.</strong> ${p===.5?'DARKO made no winner pick.':`DARKO’s winner pick was ${(p>.5)===(game.final[side]>game.final[side==='home'?'away':'home'])?'correct':'incorrect'}.`}</p>`:''}
+        <p class="feed-status">${inResearchPriceRange(snapshot)?'In the study’s research price range at this capture.':'Milder underdog than the study’s research price range at this capture.'}</p>
+        ${context}
         ${(snapshot.context??[]).slice(0,2).map(note=>`<p class="feed-status">${escape(note)}</p>`).join('')}
         <details><summary>Source and saved comparison</summary><p>${watch.state==='saved'?'Saved':'Preview calculated'} ${time(snapshot.issued_at)}. Prices retrieved ${time(snapshot.source_retrieved_at)}. ${escape(snapshot.bookmaker)} full-game moneylines, including overtime.</p>
         <p>Prices: ${escape(label(game,'away'))} ${snapshot.away_moneyline>0?'+':''}${escape(snapshot.away_moneyline)} · ${escape(label(game,'home'))} ${snapshot.home_moneyline>0?'+':''}${escape(snapshot.home_moneyline)}. Exact quote time is unknown.</p>
         <p>The market chance removes the bookmaker’s margin proportionally. It is an estimate, not the true chance or a betting recommendation. Team and DARKO forecasts are shown separately; no extra bonuses are added.</p>
         <p>DARKO ratings through ${escape(snapshot.sources?.darko?.ratings_through??snapshot.sources?.ratings_through??'unavailable')}. The Team forecast uses its original inputs; the Today page may also show an injury adjustment.</p>
+        ${evidence.form.available?`<p>Form observed ${time(evidence.form.observed_at)}, using completed dates through ${escape(evidence.form.inputs_through)}.</p>`:''}
+        ${evidence.availability.available?`<p>Sleeper retrieved ${time(evidence.availability.observed_at)}. News update times are available; game-specific report publication times are unknown. These observations differ from the NBA injury reports used in the historical study.</p>
+          <ul>${[...evidence.availability.dog.reports,...evidence.availability.opponent.reports].map(report=>`<li>${escape(report.athlete)} · news updated ${time(report.news_updated_at)}</li>`).join('')}</ul>`:''}
         ${/^https:\/\/www\.espn\.com\/nba\/game\/_\/gameId\/\d+$/.test(snapshot.source_url??'')?`<a href="${escape(snapshot.source_url)}">Odds source via ESPN</a>`:''}</details>`:
         `<p>${escape(watch.reason??'No eligible pregame comparison was saved.')}</p>`;
-      return `<details class="archive-game upset-game" data-upset-game="${escape(game.game_id)}"><summary><span class="upset-heading">${safeLogo?`<img class="upset-logo" src="${escape(logo)}" alt="" width="32" height="32" loading="lazy" decoding="async">`:''}<strong>${title}</strong><span class="upset-state">${watch.state==='preview'?'Preview · not scored':watch.state==='saved'?'Saved pregame':watch.state==='outside'?'Outside study':'Unavailable'}</span></span><span class="archive-game-date">${escape(dateLabel(game.date))} · ${escape(tag)}</span>${name?`<span class="upset-matchup">${escape(label(game,'away'))} at ${escape(label(game,'home'))}</span><span class="vegas-comparison">Market ${pct(q)} · DARKO ${pct(p)} · Team ${pct(t)}</span>`:''}</summary><div class="archive-game-body">${body}</div></details>`;
+      return `<details class="archive-game upset-game" data-upset-game="${escape(game.game_id)}"><summary><span class="upset-heading">${safeLogo?`<img class="upset-logo" src="${escape(logo)}" alt="" width="32" height="32" loading="lazy" decoding="async">`:''}<strong>${title}</strong><span class="upset-state">${watch.state==='preview'?'Preview · not scored':watch.state==='saved'?'Saved pregame':watch.state==='outside'?'Outside study':'Unavailable'}${usable&&outcomeText?` · ${escape(outcomeText)}`:''}</span></span><span class="archive-game-date">${escape(dateLabel(game.date))} · ${escape(tag)}</span>${name?`<span class="upset-matchup">${escape(label(game,'away'))} at ${escape(label(game,'home'))}</span><span class="vegas-comparison">Market ${pct(q)} · DARKO ${pct(p)} · Team ${pct(t)}</span>`:''}</summary><div class="archive-game-body">${body}</div></details>`;
     }).join(''):'<p class="archive-chart-empty">No games match this view.</p>';
     $('upset-more').hidden=games.length<=limit;
     [...results.querySelectorAll('details')].forEach((element,index)=>{element.open=openResults[index]??false;});

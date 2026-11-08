@@ -105,7 +105,7 @@
         <div><label for="upset-range">Date range</label><select id="upset-range" disabled></select></div>
         <div><label for="upset-search">Find a game</label><input id="upset-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
         <div><label for="upset-sort">Order comparisons</label><select id="upset-sort"><option value="market">Closest market matchups</option><option value="darko">Highest DARKO underdog chance</option><option value="difference">DARKO − market, highest first</option></select></div>
-        <div><label for="upset-view">Show</label><select id="upset-view"><option value="upcoming">Upcoming</option><option value="all">All games</option><option value="completed">Completed</option><option value="saved">Saved comparisons</option></select></div>
+        <div><label for="upset-view">Show</label><select id="upset-view"><option value="upcoming">Upcoming</option><option value="all">All games</option><option value="completed">Completed</option><option value="saved">Saved comparisons</option><option value="wins">Upset wins</option><option value="close">Close losses</option><option value="other">Other losses</option><option value="unclassified">Losses · overtime unverified</option></select></div>
       </div>
       <p id="upset-status" class="feed-status" role="status">Loading underdog comparisons…</p>
       <details class="comparison-assumptions"><summary>How Upset Watch works</summary>
@@ -114,6 +114,9 @@
         <p>We target one hour before tipoff, saving the first valid comparison between 60 and 50 minutes before the scheduled start. Earlier previews update and are not scored. Saved odds and forecasts stay fixed even if the favorite changes later; closing odds never replace them. A changed start time requires a new comparison.</p>
         <p>Prices come from DraftKings via ESPN and must have been retrieved within ten minutes. Their exact quote time is unknown. Missing prices, forecasts and missed collection windows are shown; tied markets have no underdog.</p>
         <p>Ordering highlights probability or disagreement, not a proven advantage. No new model or extra injury, rest or matchup bonuses are added. Results measure saved probabilities on the same games; they do not establish betting value.</p>
+        <p>The five-season review found recent strength and absence counts associated with wins before accounting for the market. The tested add-on did not improve on the market baseline. Saved form and medical Out reports therefore provide context, not extra confidence or a new probability adjustment.</p>
+        <p>We distinguish upset wins, close losses (five or fewer points, or any overtime loss) and other losses. A close loss remains a failed upset. If overtime is unverified for a larger loss, its category stays unknown. We do not yet predict close-loss chances.</p>
+        <p>This watch covers all market underdogs below 50%. The research used +120 or longer, or a margin-adjusted chance of 45% or less, using prices closer to tipoff. Its historical results are separate from this watch’s earlier saved comparisons.</p>
       </details>
       <div id="upset-results"></div>
       <div id="upset-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
@@ -143,7 +146,7 @@
           <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
           <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
         </table></div>
-        <p>Each model uses its own saved pregame forecasts with ESPN finals, starting November 6, 2026. Earlier DARKO estimates reproduced from saved pregame inputs are included and labeled in the Archive. Even picks are excluded. Small samples do not establish which model is better.</p>
+        <p>Each model uses its own saved pregame forecasts with ESPN finals, including verified earlier Team records recovered from the original ledger. Historical Team replays are excluded. DARKO estimates reproduced from saved pregame inputs are included and labeled in the Archive. Even picks are excluded. Small samples do not establish which model is better.</p>
       </section>
       <h3>Win chance</h3><p id="guide-win-chance">A win chance is the model’s estimate of how likely a team is to win before tipoff. A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. The two teams’ chances add up to 100%. A favorite can still lose, so this is a probability rather than a promise.</p>
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. One linear regression estimates the combined points, and another estimates the gap between the teams. Those two estimates are combined to give each team’s projected points. The displayed score is rounded, is not an exact-score prediction, and may favor a different team from the win chance.</p>

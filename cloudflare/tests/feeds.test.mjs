@@ -32,6 +32,19 @@ test('unsafe logos/colors are omitted without losing the game or source orientat
   const row=parseSchedule(payload(decorated))[0]; assert.equal(row.home_logo,null); assert.equal(row.home_color,null); assert.equal(row.home_abbreviation,'HME');
 });
 
+test('finals preserve verified overtime and never treat an absent or invalid period as regulation',()=>{
+  const event=game();event.status.period=5;
+  assert.equal(parseSchedule(payload(event))[0].overtime,true);
+  event.status.period=4;
+  assert.equal(parseSchedule(payload(event))[0].overtime,false);
+  for(const period of [undefined,null,0,-1,4.5,'4']) {
+    event.status.period=period;
+    assert.equal(parseSchedule(payload(event))[0].overtime,null);
+  }
+  delete event.status.period;event.competitions[0].status={period:6};
+  assert.equal(parseSchedule(payload(event))[0].overtime,true);
+});
+
 test('team catalogue preserves IDs/names and allows only default ESPN logo', () => {
   const teams={sports:[{leagues:[{teams:[{team:{id:'1',displayName:'Team fixture',abbreviation:'TST',logos:[{href:'https://a.espncdn.com/i/teamlogos/nba/500/atl.png',rel:['default']}]}},{team:{id:'2',displayName:'Second team',logos:[{href:'https://evil.example/logo.png',rel:['default']}]}}]}]}]};
   const rows=parseTeams(teams); assert.equal(rows[0].team,'Team fixture'); assert.equal(rows[1].logo,null);

@@ -91,6 +91,8 @@ export function parseSchedule(payload) {
     if (homeId === awayId) throw new Error('Home and away IDs must differ');
     const homeScore = points(home.score), awayScore = points(away.score);
     const completed = event.status.type.completed;
+    const rawPeriod=event.status.period??competition.status?.period;
+    const period=Number.isInteger(rawPeriod)&&rawPeriod>=0?rawPeriod:null;
     if (completed && (homeScore === null || awayScore === null || homeScore === awayScore || !Number.isInteger(homeScore) || !Number.isInteger(awayScore))) throw new Error('Invalid completed game scores');
     const date = nyDate(tipoff);
     const startYear = Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) < 7 ? 1 : 0);
@@ -102,7 +104,8 @@ export function parseSchedule(payload) {
       home_team: requiredText(home.team.displayName, 'home team name'), away_team: requiredText(away.team.displayName, 'away team name'),
       home_score: homeScore, away_score: awayScore,
       market:parseMarketOdds(competition.odds,homeId,awayId),
-      status: identifier(event.status.type.name, 'game status'), completed,
+      status: identifier(event.status.type.name, 'game status'), completed,period,
+      overtime:completed&&period!==null&&period>=4?period>4:null,
       season: year - 1, season_type: seasonType,
       neutral_site: typeof competition.neutralSite === 'boolean' ? competition.neutralSite : null,
       cup_final: notes.some(note => typeof note.headline === 'string' && /(NBA Cup|In-Season Tournament).*Championship/iu.test(note.headline)),

@@ -41,6 +41,139 @@ async function prepare(db,f) {
 }
 const savedRows=db=>db.raw.prepare("SELECT payload FROM cache WHERE key LIKE 'upset-snapshot:%'").all().map(row=>JSON.parse(row.payload));
 const read=(db,f,now=f.now)=>readUpsets(db,f.date.slice(0,7),f.date,bundle,now,f.team);
+function contextFixture() {
+  const f=fixture(),at=new Date(f.now).toISOString();
+  f.team.state.cached.data.today={season:2026,last_date:new Date(Date.parse(`${f.date}T12:00:00Z`)-86400000).toISOString().slice(0,10),
+    teams:{'1':{current_n:12,margins:[1,2,3,4,5,6,7,8,9,10]},'27':{current_n:5,margins:[-3,-2,-1,0,1]}}};
+  f.availability={retrieved_at:at,data:[{team_id:'27',provider_player_id:'10',athlete:'Example Away',
+    normalized_status:'out',reported_status:'Out',detail:'Ankle',news_updated_at:new Date(f.now-3600000).toISOString()}]};
+  return f;
+}
+
+test('new context uses strictly prior same-season margins and observed medical reports without changing model probabilities',()=>{
+  const f=contextFixture();
+  const baseline=upsetCandidate(bundle,f.game,f.schedule,f.darko,f.team,f.now);
+  const result=upsetCandidate(bundle,f.game,f.schedule,f.darko,f.team,f.now,f.availability);
+  const snapshot=result.snapshot;
+  assert.equal(snapshot.evidence_version,'pregame-context-v1');
+  assert.deepEqual(snapshot.evidence.form,{available:true,home_margin:5.5,away_margin:-1,home_games:10,away_games:5,
+    observed_at:f.team.state.cached.retrieved_at,inputs_through:f.team.state.cached.data.today.last_date,
+    valid_until:new Date(f.now+20*minute).toISOString()});
+  assert.deepEqual(snapshot.evidence.availability,{available:true,source:'Sleeper',observed_at:f.availability.retrieved_at,
+    report_published_at:null,coverage:'unknown',valid_until:new Date(f.now+23*60*minute).toISOString(),home:{count:0,reports:[]},
+    away:{count:1,reports:[{athlete:'Example Away',news_updated_at:f.availability.data[0].news_updated_at}]}});
+  assert.ok(result.source_times.includes(f.availability.retrieved_at));
+  assert.ok(result.source_times.includes(f.availability.data[0].news_updated_at));
+  for(const key of ['market_probability','darko_probability','team_probability','model_ids','context'])
+    assert.deepEqual(snapshot[key],baseline.snapshot[key]);
+  for(const report of [{...f.availability.data[0],identity_conflict:true},
+    {...f.availability.data[0],news_updated_at:new Date(f.now+1).toISOString()},
+    {...f.availability.data[0],news_updated_at:new Date(f.now-25*3600000).toISOString()}]) {
+    const excluded=upsetCandidate(bundle,f.game,f.schedule,f.darko,f.team,f.now,{...f.availability,data:[report]}).snapshot;
+    assert.equal(excluded.evidence.availability.away.count,0);
+    assert.equal(excluded.evidence.availability.coverage,'unknown');
+    assert.equal(excluded.team_probability,snapshot.team_probability);assert.equal(excluded.darko_probability,snapshot.darko_probability);
+  }
+  f.availability.data[0].news_updated_at=new Date(f.now-24*3600000+minute).toISOString();
+  const expiring=upsetCandidate(bundle,f.game,f.schedule,f.darko,f.team,f.now,f.availability);
+  assert.equal(expiring.valid_until,new Date(f.now+minute).toISOString());
+  assert.equal(expiring.forecast_valid_until,baseline.forecast_valid_until);
+  assert.equal(expiring.snapshot.evidence.availability.valid_until,expiring.valid_until);
+  const formOnly=contextFixture();formOnly.team.infer=null;
+  formOnly.team.state.cached.data.source_times.results=new Date(formOnly.now-20*minute+minute).toISOString();
+  const formExpiry=upsetCandidate(bundle,formOnly.game,formOnly.schedule,formOnly.darko,formOnly.team,formOnly.now);
+  assert.equal(formExpiry.snapshot.evidence.form.valid_until,new Date(formOnly.now+minute).toISOString());
+  assert.equal(formExpiry.valid_until,formExpiry.snapshot.evidence.form.valid_until);
+  assert.equal(formExpiry.forecast_valid_until,new Date(formOnly.now+10*minute).toISOString());
+  for(const change of [history=>{history.teams['27'].current_n=4;history.teams['27'].margins.pop();},
+    history=>{history.last_date=f.date;},history=>{history.season=2025;}]) {
+    const changed=structuredClone(f.team.state);change(changed.cached.data.today);
+    const candidate=upsetCandidate(bundle,f.game,f.schedule,f.darko,{...f.team,state:changed},f.now,f.availability);
+    assert.equal(candidate.snapshot.evidence.form.available,false);assert.ok(candidate.snapshot.evidence.form.reason);
+  }
+  f.team.state.cached.data.source_times.results=new Date(f.now-21*minute).toISOString();
+  const stale=upsetCandidate(bundle,f.game,f.schedule,f.darko,f.team,f.now);
+  assert.equal(stale.snapshot.evidence.form.available,false);assert.equal(stale.snapshot.evidence.availability.available,false);
+  assert.equal(stale.snapshot.darko_probability,baseline.snapshot.darko_probability);
+});
+
+test('captured context is frozen and older payloads never borrow current form or availability',async t=>{
+  const db=memory(t),f=contextFixture();await prepare(db,f);
+  await writeCache(db,'availability',f.availability.data,f.availability.retrieved_at);
+  await recordUpsets(db,bundle,f.schedule,f.darko,f.team,f.now,f.availability);
+  const saved=savedRows(db)[0];assert.equal(saved.evidence.availability.away.count,1);
+  f.team.state.cached.data.today.teams['1'].margins.fill(99);
+  f.availability.data[0].athlete='Changed Player';
+  await writeCache(db,'availability',f.availability.data,f.availability.retrieved_at);
+  await recordUpsets(db,bundle,f.schedule,f.darko,f.team,f.now,f.availability);
+  assert.deepEqual((await read(db,f)).games[0].watch.snapshot,saved);
+  const legacy={...saved};delete legacy.evidence;delete legacy.evidence_version;
+  db.raw.prepare("UPDATE cache SET payload=? WHERE key LIKE 'upset-snapshot:%'").run(JSON.stringify(legacy));
+  await recordUpsets(db,bundle,f.schedule,f.darko,f.team,f.now,f.availability);
+  assert.deepEqual((await read(db,f)).games[0].watch.snapshot,legacy);
+});
+
+test('schedule captures and read-only previews use cached availability while source guards omit future optional acquisition',async t=>{
+  const db=memory(t),f=contextFixture();await prepare(db,f);
+  await writeCache(db,'availability',f.availability.data,f.availability.retrieved_at);
+  const {saveScheduledPredictions}=await import('../src/service.mjs');
+  await saveScheduledPredictions(db,bundle,f.date,f.now);
+  assert.equal(savedRows(db)[0].evidence.availability.away.count,1);
+  const preview=contextFixture();preview.game.tipoff_utc=new Date(preview.now+90*minute).toISOString();
+  preview.availability.data[0].news_updated_at=new Date(preview.now-24*3600000+minute).toISOString();
+  await prepare(db,preview);
+  await writeCache(db,'availability',preview.availability.data,preview.availability.retrieved_at);
+  const watch=(await read(db,preview)).games[0].watch;
+  assert.equal(watch.snapshot.evidence.availability.away.count,1);
+  assert.equal(watch.valid_until,new Date(preview.now+10*minute).toISOString());
+  assert.equal(watch.snapshot.evidence.availability.valid_until,new Date(preview.now+minute).toISOString());
+  assert.equal(savedRows(db).length,1);
+  const guarded=memory(t),future=contextFixture();
+  future.availability.retrieved_at=new Date(future.now+minute).toISOString();
+  await recordUpsets(guarded,bundle,future.schedule,future.darko,future.team,future.now+minute,future.availability);
+  assert.equal(savedRows(guarded).length,1);
+  assert.equal(savedRows(guarded)[0].evidence.availability.available,false);
+  assert.equal(savedRows(guarded)[0].sources.availability,undefined);
+  await recordUpsets(guarded,bundle,future.schedule,future.darko,future.team,Date.now());
+  assert.equal(savedRows(guarded).length,1);
+  assert.equal(savedRows(guarded)[0].evidence.availability.available,false);
+});
+
+test('context expiry during SQL persistence retries once without context, preserving core clock guards',async t=>{
+  for(const expiring of ['availability','form','market','darko','window']) {
+    let attempts=0;
+    const db=memory(t,async sql=>{
+      if(sql.startsWith('WITH clock')&&++attempts===1) await new Promise(resolve=>setTimeout(resolve,180));
+    });
+    const f=contextFixture(),expires=new Date(f.now+100).toISOString();
+    f.availability.data[0].news_updated_at=new Date(f.now-24*3600000+100).toISOString();
+    if(expiring==='form') {
+      f.team.infer=null;
+      f.team.state.cached.data.source_times.results=new Date(f.now-20*minute+100).toISOString();
+    }
+    if(expiring==='market') f.schedule.retrieved_at=new Date(f.now-10*minute+100).toISOString();
+    if(expiring==='darko') f.darko.data.rotation_as_of=new Date(f.now-24*3600000+100).toISOString();
+    if(expiring==='window') {
+      f.game.tipoff_utc=new Date(f.now+50*minute+100).toISOString();
+      await writeCache(db,'upset-study:v1',{started_at:new Date(f.now-minute).toISOString()},new Date(f.now-minute).toISOString());
+    }
+    const before=upsetCandidate(bundle,f.game,f.schedule,f.darko,f.team,f.now,f.availability);
+    assert.equal(before.valid_until,expires);
+    await recordUpsets(db,bundle,f.schedule,f.darko,f.team,f.now,f.availability);
+    const saved=savedRows(db);
+    if(['availability','form'].includes(expiring)) {
+      assert.equal(attempts,2);assert.equal(saved.length,1);
+      for(const evidence of Object.values(saved[0].evidence)) {
+        assert.equal(evidence.available,false);assert.match(evidence.reason,/at save/);
+      }
+      assert.equal(saved[0].sources.form,undefined);assert.equal(saved[0].sources.availability,undefined);
+      assert.equal(saved[0].darko_probability,before.snapshot.darko_probability);
+      assert.equal(saved[0].team_probability,before.snapshot.team_probability);
+      await recordUpsets(db,bundle,f.schedule,f.darko,f.team,Date.now(),f.availability);
+      assert.deepEqual(savedRows(db),saved);
+    } else {assert.equal(saved.length,0);assert.equal(attempts,1);}
+  }
+});
 
 test('the first valid in-window issuance is immutable, fixes the underdog, and keeps results and closing lines separate',async t=>{
   const db=memory(t),f=fixture();await prepare(db,f);
