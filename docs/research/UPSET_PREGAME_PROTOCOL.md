@@ -20,6 +20,20 @@ quote type. Source-labelled closing prices retrieved retrospectively are not
 the project's own archived pregame observations. Missing quote timestamps
 remain missing. Pool providers as the user requested; disclose coverage.
 
+Coverage amendment before association results: ESPN's 2021–22 records lack
+explicit close/open pairs. Fill missing paired records from Bet Better's
+published no-vig consensus probabilities only when date, teams and both scores
+match. The publisher describes collection approximately 30 minutes pregame.
+Preserve the CSV hash and source; never fabricate missing raw moneylines or
+de-vig an already normalized probability again. This supports the <=45% arm,
+but cannot recover the +120-only arm when probability exceeds 45%. Show the
+paired-only sensitivity separately. Rounded consensus probabilities at the
+45% boundary need an exclusion sensitivity. Do not call this exact-tick data.
+Selection order is explicit close, approximately 30-minute consensus, then
+explicit opening pair; the one opening-only pair found also has a later
+consensus snapshot. Its opening price does not determine eligibility when the
+consensus probability is selected.
+
 For American odds a, raw probability is 100/(100+a) for positive a and
 abs(a)/(100+abs(a)) otherwise. Divide each side by the paired sum. Select the
 lower-probability team, and include it if its moneyline is >= +120 OR its
@@ -64,14 +78,32 @@ features are later work unless basic measures leave an answer unresolved.
 
 Report coverage before results; count wins, close losses and other losses by
 season and market-probability band. Compare feature associations adjusting for
-market log-odds and season. Analyze wins and close losses separately; also
+market log-odds, season, and home venue (except when venue itself is tested).
+Analyze wins and close losses separately; also
 estimate close loss conditional on losing to distinguish competitiveness from
 simply converting close losses into wins. Report sample sizes, uncertainty and
 multiple-comparison adjustment; do not select only favorable nominal p-values.
+Availability amendment before fitting its effects: existing audited 120-minute
+snapshots support an eleventh term, favorite minus underdog medically reported
+Out counts, for 2023–24 onward. No minutes/impact weighting or absent-report
+imputation is introduced. The eleven terms across three outcome definitions
+form one 33-comparison Holm family in the pooled analysis. Paired-price-only
+and rounded-consensus-boundary exclusions are source-sensitivity checks, each
+reported separately rather than used to select a winning specification.
+Coefficient intervals use weekly score clusters;
+paired prediction differences use weekly resampling. Both are approximate:
+neither fully models repeated-team dependence spanning multiple weeks.
 
 A fixed small chronological diagnostic may compare a calibrated-market model
 against market plus home/rest/recent margin, training on earlier seasons and
 scoring later seasons. No search over feature combinations or thresholds.
+For full-cohort close-loss forecasts, fit the conditional close-loss probability
+using earlier losing underdogs, then multiply by one minus the separately fitted
+win probability. This yields coherent win/close-loss/other-loss probabilities.
+Score close-loss forecasts on all eligible test games; conditional-on-loss
+scores are an additional diagnostic only. Compare against an equally constructed
+market-only calibration baseline because a moneyline alone does not specify
+the probability of losing narrowly.
 2025–26 has already been examined elsewhere in the project: it is not a fresh
 untouched test, even for this separately labelled study. Such diagnostics are
 retrospective, not prospective validation or permission to tune the frozen
