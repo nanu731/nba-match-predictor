@@ -22,19 +22,19 @@ export function setupVegas({json,escape,dateLabel}) {
   const $=id=>document.getElementById(id);
   const range=$('vegas-range'),view=$('vegas-view'),search=$('vegas-search'),status=$('vegas-status');
   const list=$('vegas-games'),summary=$('vegas-summary'),more=$('vegas-more');
-  const pct=value=>Number.isFinite(value)?(100*value).toFixed(1)+'%':'—';
-  const delta=value=>`${value>0?'+':value<0?'−':''}${Math.abs(value*100).toFixed(1)} pp`;
+  const pct=value=>Number.isFinite(value)?(100*value).toFixed(1)+'%':'Unavailable';
+  const delta=value=>`${value>0?'+':value<0?'−':''}${Math.abs(value*100).toFixed(1)} percentage points`;
   const time=value=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(value));
   let data,loading=false,limit=30;
   function render() {
     if(!data) return;
-    summary.innerHTML=[['Pregame forecasts',data.games.filter(game=>game.comparable)],
-      ['Retrospective comparisons',data.games.filter(game=>game.market?.kind==='retrospective')]].map(([title,games])=>{
+    summary.innerHTML='<p class="feed-status">Results for the selected date range. Search and game filters do not change these totals.</p>'+[['Pregame forecasts',data.games.filter(game=>game.comparable)],
+      ['Comparisons made after the game',data.games.filter(game=>game.market?.kind==='retrospective')]].map(([title,games])=>{
       const stats=comparisonStats(games);
       const result=value=>`${value.correct} / ${value.picks} correct${value.picks?` · ${(100*value.correct/value.picks).toFixed(1)}%`:''}`;
       return `<section><h3>${title}</h3>${stats.games?`<p><strong>DARKO:</strong> ${result(stats.darko)}<br><strong>Sportsbook:</strong> ${result(stats.market)}</p>
-        <p>Opposite picks: ${stats.disagreements}. DARKO picked the winner in ${stats.darko_disagreements_correct}.</p>
-        <details><summary>Probability error</summary><p>DARKO ${stats.darko.brier.toFixed(3)} · Sportsbook ${stats.market.brier.toFixed(3)}. Lower is better. This is the average squared difference between home win chance and the outcome (win = 1, loss = 0), called a Brier score.</p></details>`:
+        <p>${stats.disagreements?`Different winner picks: ${stats.disagreements}. DARKO picked the winner in ${stats.darko_disagreements_correct} of those games.`:'Both picked the same winner in every completed comparison.'}</p>
+        <details><summary>Probability error</summary><p>DARKO ${stats.darko.brier.toFixed(3)} · Sportsbook ${stats.market.brier.toFixed(3)}. This checks how close the predicted chances were to the outcomes. The Brier score measures the average squared difference between the home win probability and the result (win = 1, loss = 0). Lower scores mean less error.</p></details>`:
         '<p>No completed comparisons yet.</p>'}</section>`;
     }).join('');
     const terms=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -53,21 +53,22 @@ export function setupVegas({json,escape,dateLabel}) {
       const opposite=paired&&p!==.5&&q!==.5&&(p>.5)!==(q>.5);
       const underdog=q<.5?home:away;
       const higher=paired&&q!==.5&&(q<.5?p-q:q-p)>.0005;
-      const tag=opposite?`DARKO picks market underdog · ${underdog}`:higher?`Higher on market underdog · ${underdog}`:'';
-      const lean=paired?`<span class="vegas-comparison">${p===.5?'Even pick · ':''}${p>=.5?home:away}: DARKO ${pct(p>=.5?p:1-p)} · ${book} ${pct(p>=.5?q:1-q)} · ${delta(p>=.5?p-q:q-p)}</span>`:'';
+      const tag=opposite?`DARKO favors the market underdog · ${underdog}`:higher?`DARKO gives the market underdog a higher chance · ${underdog}`:'';
+      const showHome=higher?q<.5:p>=.5;
+      const lean=paired?`<span class="vegas-comparison">${p===.5?'50–50 pick · ':''}${showHome?home:away}: DARKO ${pct(showHome?p:1-p)} · ${book} ${pct(showHome?q:1-q)} · ${delta(showHome?p-q:q-p)}</span>`:'';
       const names=[['away',away],['home',home]];
-      const details=quote?`<p class="feed-status">${quote.kind==='retrospective'?(quote.closing?'Retrospective comparison · ESPN-reported closing line':'Retrospective article prices · not a verified pregame capture'):!Number.isFinite(quote.darko_probability)?'Published pregame prices · DARKO not available':quote.stale&&!game.final?'Last captured comparison · updates delayed':quote.closing?'DARKO captured before tipoff · ESPN-reported closing line':'Latest captured pregame comparison'}</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="DARKO and sportsbook comparison"><table class="table model-weight-table vegas-table"><thead><tr><th scope="col">Team</th><th scope="col">DARKO</th><th scope="col">${book}</th><th scope="col">Difference</th><th scope="col">Result</th></tr></thead><tbody>${names.map(([side,name])=>{
+      const details=quote?`<p class="feed-status">${quote.kind==='retrospective'?(quote.closing?'After-game comparison · closing odds reported by ESPN':'After-game article prices · pregame timing unverified'):!Number.isFinite(quote.darko_probability)?'Published pregame prices · DARKO unavailable':quote.stale&&!game.final?'Last captured comparison · updates delayed':quote.closing?'DARKO saved before tipoff · closing odds reported by ESPN':'Latest captured pregame comparison'}</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="DARKO and sportsbook comparison"><table class="table model-weight-table vegas-table"><caption>Difference = DARKO chance minus sportsbook chance.</caption><thead><tr><th scope="col">Team</th><th scope="col">DARKO</th><th scope="col">${book}</th><th scope="col">Difference</th><th scope="col">Result</th></tr></thead><tbody>${names.map(([side,name])=>{
           const model=Number.isFinite(p)?side==='home'?p:1-p:null,book=side==='home'?q:1-q;
-          return `<tr><th scope="row">${name}</th><td>${pct(model)}</td><td>${pct(book)}</td><td>${model===null?'—':delta(model-book)}</td><td>${game.final?(game.final[side]>game.final[side==='home'?'away':'home']?'Win':'Loss'):'Pending'}</td></tr>`;
+          return `<tr><th scope="row">${name}</th><td>${pct(model)}</td><td>${pct(book)}</td><td>${model===null?'Unavailable':delta(model-book)}</td><td>${game.final?(game.final[side]>game.final[side==='home'?'away':'home']?'Win':'Loss'):'Pending'}</td></tr>`;
         }).join('')}</tbody></table></div>
         ${game.final?`<p>DARKO ${pickResult(p,game.final)} · ${book} ${pickResult(q,game.final)}</p>`:''}
-        ${paired?'':'<p>DARKO was unavailable at this capture. No comparison is graded.</p>'}
+        ${paired?'':'<p>DARKO was unavailable when these prices were captured, so this comparison does not count toward results.</p>'}
         <details><summary>Prices and source</summary><p>${away}: ${quote.away_moneyline>0?'+':''}${quote.away_moneyline} · ${home}: ${quote.home_moneyline>0?'+':''}${quote.home_moneyline}</p>
-        ${quote.bookmaker==='DraftKings'?`<p>${quote.closing?'Closing line reported by ESPN.':'Latest captured moneyline.'} Price retrieved ${time(quote.source_retrieved_at)}. ${game.comparable?'DARKO captured '+time(quote.captured_at)+'.':''} The quote has no separate timestamp.</p>`:`<p>Article updated ${time(quote.updated_at)}. Retrieved ${time(quote.source_retrieved_at??quote.captured_at)}. Comparison captured ${time(quote.captured_at)}. The price itself has no separate timestamp.</p>`}
+        ${quote.bookmaker==='DraftKings'?`<p>${quote.closing?'ESPN reported these as the closing odds, the final prices before the game.':'Latest captured moneyline, the odds for an outright win.'} Price retrieved ${time(quote.source_retrieved_at)}. ${game.comparable?'DARKO prediction saved '+time(quote.captured_at)+'.':''} The source does not give the time of the quote.</p>`:`<p>Article updated ${time(quote.updated_at)}. Retrieved ${time(quote.source_retrieved_at??quote.captured_at)}. Comparison captured ${time(quote.captured_at)}. The source does not give the time of the price.</p>`}
         ${/^https:\/\/(www\.fanduel\.com\/research\/nba-predictions-odds-\d+-\d+-\d{4}|www\.espn\.com\/nba\/game\/_\/gameId\/\d+)$/.test(quote.source_url)?`<a href="${escape(quote.source_url)}">${book} source${quote.bookmaker==='DraftKings'?' via ESPN':''}</a>`:''}
-        ${game.darko?.reconstructed&&quote.kind==='retrospective'?'<p>DARKO estimate reproduced from inputs saved before tipoff.</p>':''}</details>`:
-        '<p>Sportsbook moneylines are not available for this game yet.</p>';
+        ${game.darko?.reconstructed&&quote.kind==='retrospective'?'<p>DARKO estimate recalculated using inputs saved before tipoff.</p>':''}</details>`:
+        '<p>No sportsbook odds for an outright win are available for this game yet.</p>';
       return `<details class="archive-game vegas-game"><summary><span class="archive-game-date">${escape(dateLabel(game.date))}</span><strong>${away} at ${home}</strong><span class="archive-game-status">${game.final?`Final · ${game.final.away}–${game.final.home}`:escape(time(game.tipoff))}</span>${lean}${tag?`<span class="vegas-tag">${tag}</span>`:''}</summary><div class="archive-game-body">${details}</div></details>`;
     }).join(''):'<p class="archive-chart-empty">No games match this view.</p>';
     more.hidden=games.length<=limit;

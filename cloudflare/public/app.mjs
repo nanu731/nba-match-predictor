@@ -38,46 +38,46 @@ async function refreshAccuracy() {
   rows.setAttribute('aria-busy','true');
   try {
     const data=await loadArchiveSeason(json,await json('/api/archive'));
-    rows.innerHTML=[['team','Team (original)'],['darko','DARKO']].map(([model,label])=>{
+    rows.innerHTML=[['team','Team model (original)'],['darko','DARKO']].map(([model,label])=>{
       const {correct,total}=archiveAccuracy(data.games,model);
-      return `<tr><th scope="row">${label}</th><td>${correct} / ${total}</td><td>${total?(100*correct/total).toFixed(1)+'%':'—'}</td></tr>`;
+      return `<tr><th scope="row">${label}</th><td>${correct} / ${total}</td><td>${total?(100*correct/total).toFixed(1)+'%':'No picks'}</td></tr>`;
     }).join('');
     const through=data.today<data.regular_season_end?data.today:data.regular_season_end;
     status.textContent=`${formatDate(data.start+'T12:00:00Z')} – ${formatDate(through+'T12:00:00Z')}`;
   } catch {
-    status.textContent=rows.children.length?'Could not refresh. Showing the last loaded results.':'Results are unavailable. Try Refresh.';
+    status.textContent=rows.children.length?'Could not refresh results. Showing the saved results.':'Results unavailable. Select Refresh to try again.';
   } finally {accuracyLoading=false;rows.removeAttribute('aria-busy');}
 }
 
 let guideLoaded=false,guideLoading=false;
 $('model-guide').addEventListener('toggle',async()=>{
   if(!$('model-guide').open||guideLoaded||guideLoading) return;
-  guideLoading=true;$('model-weights').textContent='Loading learned weights…';
+  guideLoading=true;$('model-weights').textContent='Loading model weights…';
   try {
     const model=await json('/api/model');
     if(model.win?.method!=='logistic'||model.score?.method!=='ols'||
        ![model.win.weights,model.score.margin_weights].every(values=>Array.isArray(values)&&values.length===5&&values.every(Number.isFinite))||
        ![model.score.total_intercept,model.score.total_slope].every(Number.isFinite)) throw new Error('Invalid model details.');
     const inputs=[
-      ['Home court','1 at a normal home venue; 0 at a known neutral venue.'],
-      ['Team strength','Home minus away Elo-style rating, per 100 rating points.'],
-      ['Recent form','Home minus away average scoring margin, per point over the previous ten current-season games.'],
-      ['Days since last game','Home minus away calendar days since the last completed game, per day; each team’s value is capped at seven.'],
-      ['Back-to-back schedule','1 if home alone played yesterday; −1 if away alone did; 0 if both or neither did.']
+      ['Home court','1 at the home team’s venue; 0 at a confirmed neutral venue.'],
+      ['Team strength','Home rating minus away rating, in units of 100 points. Elo-style ratings measure team strength from past results.'],
+      ['Recent form','Home average scoring margin minus away average, per point. Each average uses the team’s previous ten games this season.'],
+      ['Days since last game','Home days since the last completed game minus away days, per calendar day. Each team has a seven-day maximum.'],
+      ['Back-to-back schedule','1 if the home team alone played yesterday; −1 if the away team alone did; 0 if both or neither did.']
     ];
     const signed=value=>`${value<0?'−':'+'}${Math.abs(value).toFixed(6)}`;
     const table=(values,caption,heading,definitions,display)=>`<div class="table-scroll" tabindex="0" role="region" aria-label="${caption}"><table class="table model-weight-table"><caption>${caption}</caption><thead><tr><th scope="col">Input</th><th scope="col">${heading}</th></tr></thead><tbody>${inputs.map(([label,meaning],i)=>`<tr><th scope="row"><span class="input-label">${label}</span>${definitions?`<span class="input-meaning">${meaning}</span>`:''}</th><td>${display(values[i])}<span class="weight-detail">Weight ${signed(values[i])}</span></td></tr>`).join('')}</tbody></table></div>`;
     const chanceExample=value=>`<span class="weight-effect">50% → ${(100/(1+Math.exp(-value))).toFixed(1)}%</span>`;
     const marginEffect=value=>`<span class="weight-effect">${Math.abs(value)<.005?'Almost 0':`${value<0?'−':'+'}${Math.abs(value).toFixed(2)}`} pts</span>`;
-    $('model-weights').innerHTML='<p><strong>A shared starting point:</strong> each example starts at an even 50–50 chance and adds only the listed input’s contribution, with all other evidence held at zero. These are illustrations, not forecasts for an actual matchup.</p>'+
-      table(model.win.weights,'One-input illustrations, using the input sizes below','Home chance',true,chanceExample)+
-      '<p>For example, the team-strength row shows the effect of a 100-rating-point advantage. A different starting chance gives a different percentage-point change, so do not add these percentages together. The rows use different input units and are not a ranking of importance or percentage shares. Learned weights appear beneath each example, rounded for readability; predictions use full precision.</p>';
-    $('score-margin-weights').innerHTML=table(model.score.margin_weights,'Expected gap contributions, using the same input sizes as above','Gap change',false,marginEffect)+
-      '<p>The margin is the sum of these five weighted inputs, with no extra constant. The separate rest-day weight is almost zero in this fitted score model; the back-to-back input has its own weight. These are learned associations, not causal effects.</p>';
-    $('score-total-equation').innerHTML=`<p><strong>Total points = ${model.score.total_intercept.toFixed(6).replace('-','−')} + ${model.score.total_slope.toFixed(6)} × scoring environment.</strong> The constant sets the baseline, and the learned multiplier determines how much recent combined scoring changes the total. The four scoring averages enter the environment equally.</p>`;
+    $('model-weights').innerHTML='<p>Each example starts at a 50% home win chance and changes one input by the amount described below. All other inputs stay at zero. Use these examples to read the weights; a matchup forecast combines the inputs.</p>'+
+      table(model.win.weights,'Effect of each input from a 50% starting chance','Home win chance',true,chanceExample)+
+      '<p>The team-strength example uses a 100-point rating advantage. The change in win chance depends on the starting chance, so you cannot add the percentages in this table. Each row uses its own input unit; compare weights with those units in mind. We round the displayed weights and use their full precision for forecasts.</p>';
+    $('score-margin-weights').innerHTML=table(model.score.margin_weights,'Effect on the home scoring margin, using the input sizes above','Margin change',false,marginEffect)+
+      '<p>To calculate the home scoring margin, we add the five weighted inputs without an extra constant. The days-since-last-game weight is close to zero; the back-to-back input has a separate weight. We estimated these relationships from past games. They do not establish cause and effect.</p>';
+    $('score-total-equation').innerHTML=`<p><strong>Total points = ${model.score.total_intercept.toFixed(6).replace('-','−')} + ${model.score.total_slope.toFixed(6)} × scoring environment.</strong> We multiply the scoring environment by the fitted weight, then add the constant. The four recent scoring averages have equal weight in that environment.</p>`;
     guideLoaded=true;
   } catch {
-    $('model-weights').textContent='Weights are unavailable. Close and reopen this section to retry.';
+    $('model-weights').textContent='Model weights unavailable. Close and reopen this section to try again.';
   } finally {guideLoading=false;}
 });
 
@@ -116,9 +116,9 @@ function score(result,home,away,p) {
   const value=result.score;
   if(!value?.available) return `<p class="score-unavailable">${escape(value?.reason??'Score unavailable.')}</p>`;
   const {home:h,away:a}=roundedScore(value.home_points,value.away_points);
-  return `<div class="score-preview"><p class="score-label">Projected score</p><p class="expected-points">${h===a?'Even scoring projection':`${escape(home)} <strong>${h}</strong> · ${escape(away)} <strong>${a}</strong>`}</p>
-    <details class="score-explanation"><summary>Why this score?</summary><p>${result.model_id?.startsWith('darko_')?'Projected players, expected pace and home court shape the score.':'Recent scoring sets the total; team strength, home court and rest shape the gap.'}</p><p>Projected margin: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>An estimated average, including overtime, not an exact-score prediction.</p></details>
-    ${Number.isFinite(p)&&(p-.5)*value.margin<0?'<p class="score-disagreement">The win chance and projected score favor different teams; they are separate estimates.</p>':''}</div>`;
+  return `<div class="score-preview"><p class="score-label">Projected score</p><p class="expected-points">${h===a?'Equal projected scores':`${escape(home)} <strong>${h}</strong> · ${escape(away)} <strong>${a}</strong>`}</p>
+    <details class="score-explanation"><summary>Score calculation</summary><p>${result.model_id?.startsWith('darko_')?'We use projected player contributions, the expected number of possessions and home court to estimate the score.':'We estimate total points from recent scoring and the margin from team strength, home court and rest.'}</p><p>Projected lead: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>These scores are estimated averages, including overtime. Actual scores will vary.</p></details>
+    ${Number.isFinite(p)&&(p-.5)*value.margin<0?'<p class="score-disagreement">We calculate win chance and projected score as separate estimates. In this matchup, they favor different teams.</p>':''}</div>`;
 }
 function estimate(result,row) {
   const p=result?.available?result.probability:null;
@@ -130,12 +130,12 @@ function estimate(result,row) {
   const drivers=[...(result?.drivers??[])].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution));
   const explanation=[true,false].map(home=>{
     const signals=drivers.filter(item=>home?item.contribution>1e-10:item.contribution< -1e-10).slice(0,2);
-    return signals.length?`<p class="driver-summary"><strong>For ${escape(home?row.home_team:row.away_team)}:</strong> ${signals.map(item=>escape(item.signal)).join(', ')}.</p>`:'';
+    return signals.length?`<p class="driver-summary"><strong>For ${escape(home?row.home_team:row.away_team)}:</strong> ${signals.map(item=>escape(item.signal==='projected players and minutes'?'player ratings and expected playing time':item.signal)).join(', ')}.</p>`:'';
   }).join('');
   const ratingDate=result?.ratings_through?formatDate(`${result.ratings_through}T12:00:00Z`):'';
-  return `${side('home')}${side('away')}${known?`<div class="probability-labels"><span>Home win chance</span><span class="bar-midpoint-label" aria-hidden="true">50%</span><span>Away win chance</span></div><div class="probability-track" aria-hidden="true"><span class="probability-side ${p>.5?'is-favored':''}" style="width:${100*p}%"></span><span class="probability-side ${p<.5?'is-favored':''}" style="width:${100*(1-p)}%"></span></div>${p===.5?'<p class="favorite-label">Even matchup · 50.0% each</p>':''}`:empty('Win chance unavailable',result?.reason)}
-    ${result?.injuries? `<p class="injury-context-note">Injury adjustment · ${result.injuries.home} home / ${result.injuries.away} away recent medical Out reports. Home chance before adjustment ${(100*result.injuries.baseline_probability).toFixed(1)}%.</p>` : ''}
-    ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>Why this pick?</summary>${explanation||'<p>An estimate from previous games.</p>'}${ratingDate?`<p class="feed-status">DARKO ratings through ${escape(ratingDate)} · ESPN player reports</p>`:''}</details>`:''}`;
+  return `${side('home')}${side('away')}${known?`<div class="probability-labels"><span>Home win chance</span><span class="bar-midpoint-label" aria-hidden="true">50%</span><span>Away win chance</span></div><div class="probability-track" aria-hidden="true"><span class="probability-side ${p>.5?'is-favored':''}" style="width:${100*p}%"></span><span class="probability-side ${p<.5?'is-favored':''}" style="width:${100*(1-p)}%"></span></div>${p===.5?'<p class="favorite-label">Equal win chances · 50.0% each</p>':''}`:empty('Win chance unavailable',result?.reason)}
+    ${result?.injuries? `<p class="injury-context-note">Injury adjustment: ${result.injuries.home} home and ${result.injuries.away} away players reported out for medical reasons. Home win chance before adjustment: ${(100*result.injuries.baseline_probability).toFixed(1)}%.</p>` : ''}
+    ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>${result.model_id?.startsWith('darko_')?'What DARKO uses':'Factors behind the pick'}</summary>${explanation||'<p>We estimate win chance from previous games.</p>'}${ratingDate?`<p class="feed-status">DARKO ratings through ${escape(ratingDate)} · ESPN player reports</p>`:''}</details>`:''}`;
 }
 function renderToday() {
   const darko=forecastModel==='darko';
@@ -144,18 +144,18 @@ function renderToday() {
   const darkoMissing=darko&&slateRows.some(pregameRow)&&!slateRows.some(row=>
     pregameRow(row)&&row.darko_prediction?.available&&row.darko_prediction.valid_until>now());
   $('forecast-model-note').textContent=darkoMissing?
-    'DARKO forecasts are unavailable for today’s games. The Team model uses the latest available injury reports.':
-    darko?'Experimental player-based forecast. Uses projected rotations in place of Elo.':
-    'Team strength, recent results, rest, and reported injuries when available.';
+    'DARKO forecasts are unavailable for today’s games. You can switch to the Team model, which uses the latest available injury reports.':
+    darko?'Experimental forecast using player ratings, expected lineups and playing time.':
+    'Forecasts use team strength, recent results, rest and available injury reports.';
   $('use-team-forecast').hidden=!darkoMissing;
-  if(!slate) {$('schedule').innerHTML=empty('Games unavailable','Try Refresh.');return;}
+  if(!slate) {$('schedule').innerHTML=empty('Games unavailable','Select Refresh to try again.');return;}
   let rows=slateRows;
   $('date-label').textContent=`${dateLabel(slate.date)} · ${rows.length} games`;
   const stale=slate.schedule.stale||now()-Date.parse(slate.schedule.retrieved_at)>1200000;
-  $('today-freshness').textContent=[stale?'Showing saved games; updates unavailable':slate.refreshFailed?'Showing recent games while updates are unavailable':null,formatTime(slate.schedule.retrieved_at)?`Updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
+  $('today-freshness').textContent=[stale?'Showing saved games. Updates unavailable':slate.refreshFailed?'Showing the last loaded games. Updates unavailable':null,formatTime(slate.schedule.retrieved_at)?`Updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
   const filter=$('schedule-team').value;
   if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
-  if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'No games are listed for today.':'Choose All teams or another team.');return;}
+  if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'The schedule has no games for today.':'Choose All teams or another team.');return;}
   rows=[...rows].sort((a,b)=>a.tipoff_utc.localeCompare(b.tipoff_utc));
   const available=[],other=[];
   for(const row of rows) {
@@ -168,16 +168,16 @@ function renderToday() {
     const playable=pregame&&fresh&&(result?.available||result?.score?.available);
     const reports=`<button type="button" class="game-context-button" data-game="${escape(row.game_id)}" aria-label="Player reports for ${escape(row.away_team)} and ${escape(row.home_team)}">Player reports</button>`;
     const label=`${row.away_team} at ${row.home_team}`;
-    const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' '))}</span></div>`;
+    const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase()))}</span></div>`;
     if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
     else {
-      const reason=darkoMissing&&pregame?'':stale||!fresh?'Fresh pregame estimates are unavailable.':
-        !pregame?'Pregame estimates close at tipoff.':result?.reason??'Prediction unavailable.';
+      const reason=darkoMissing&&pregame?'':stale||!fresh?'Updated pregame forecasts unavailable.':
+        !pregame?'Pregame forecasts are available until tipoff.':result?.reason??'Forecast unavailable.';
       other.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${heading}${reason?`<p class="withheld-note">${escape(reason)}</p>`:''}${reports}</article>`);
     }
   }
   const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
-  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming pregame estimates</h3><div class="game-list">${available.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Other games · no pregame estimate</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
+  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming games</h3><div class="game-list">${available.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Games without a pregame forecast</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
   for(const [id,className] of opened) {if(id) $('schedule').querySelector(`[data-game-card="${CSS.escape(id)}"] details.${className}`)?.setAttribute('open','');}
   for(const button of $('schedule').querySelectorAll('[data-game]')) button.addEventListener('click',()=>{
     selectedMatchup=slate.schedule.data.find(row=>row.game_id===button.dataset.game);setupTeams();$('availability-team').value='matchup';renderPlayers();activate('players');
@@ -185,22 +185,22 @@ function renderToday() {
 }
 function feedLabel(feed,label) {
   const date=formatDate(feed?.retrieved_at),time=formatTime(feed?.retrieved_at);
-  return [label,date&&time?`Updated ${date} · ${time}`:null,feed?.stale?'Saved reports; may be out of date':null,feed?.error?'Could not load updates.':null].filter(Boolean).join(' · ');
+  return [label,date&&time?`Updated ${date} · ${time}`:null,feed?.stale?'Saved information may be out of date':null,feed?.error?'Could not load updates.':null].filter(Boolean).join(' · ');
 }
 function renderPlayers() {
   const feed=context?.availability;
-  $('availability-status').textContent=feedLabel(feed,'Sleeper · daily updates');
+  $('availability-status').textContent=feedLabel(feed,'Sleeper player reports · daily updates');
   let rows=feed?.data??[];
   const filter=$('availability-team').value;
   if(filter==='today') {const ids=new Set((slate?.schedule.data??[]).flatMap(row=>[row.home_id,row.away_id]));rows=rows.filter(row=>ids.has(row.team_id));}
   else if(filter==='matchup'&&selectedMatchup) rows=rows.filter(row=>[selectedMatchup.home_id,selectedMatchup.away_id].includes(row.team_id));
   else if(filter!=='all') rows=rows.filter(row=>row.team_id===filter);
   const total=rows.length;if(!showReports) rows=rows.slice(0,8);
-  $('availability').innerHTML=total?`${total>8?`<label class="show-all"><input id="reports-all" type="checkbox" ${showReports?'checked':''}> Show all ${total} matching player reports</label>`:''}<p class="feed-status">Showing ${rows.length} of ${total} matching reports.</p><div class="player-reports">${rows.map(row=>`<article class="player-report"><div class="player-heading"><h3>${escape(row.athlete)}</h3><span class="source-status">${escape(row.reported_status||'Availability unknown')}</span></div><p class="report-metadata">${escape(row.team)}${formatDate(row.reported_at)?` · Reported ${formatDate(row.reported_at)}`:''}</p>${row.detail?`<p class="source-comment"><span class="comment-label">Injury</span>${escape(row.detail)}</p>`:''}${row.conflict?'<p>Status and report text differ; availability is unclear.</p>':''}</article>`).join('')}</div>`:empty('No matching player reports','Availability is unknown for players without a report. Try another team filter.');
+  $('availability').innerHTML=total?`${total>8?`<label class="show-all"><input id="reports-all" type="checkbox" ${showReports?'checked':''}> Show all ${total} reports</label>`:''}<p class="feed-status">Showing ${rows.length} of ${total} matching reports.</p><div class="player-reports">${rows.map(row=>`<article class="player-report"><div class="player-heading"><h3>${escape(row.athlete)}</h3><span class="source-status">${escape(({DTD:'Day-to-day (DTD)',IR:'Injured reserve (IR)'})[row.reported_status]||row.reported_status||'Availability unknown')}</span></div><p class="report-metadata">${escape(team(row.team_id)?.team??row.team)}${formatDate(row.reported_at)?` · Reported ${formatDate(row.reported_at)}`:''}</p>${row.detail?`<p class="source-comment"><span class="comment-label">Report details</span>${escape(row.detail)}</p>`:''}${row.conflict?'<p>The reported status and injury details conflict. Player availability is unclear.</p>':''}</article>`).join('')}</div>`:empty('No matching player reports','Try another team. A missing report leaves player availability unknown.');
   $('reports-all')?.addEventListener('change',event=>{showReports=event.target.checked;renderPlayers();});
   const news=context?.news,items=news?.data??[],shown=showNews?items:items.slice(0,6);
   $('news-status').textContent=feedLabel(news,'ESPN news');
-  $('news').innerHTML=items.length?`${items.length>6?`<label class="show-all"><input id="news-all" type="checkbox" ${showNews?'checked':''}> Show all ${items.length} headlines</label>`:''}<ul class="news-list">${shown.map(row=>`<li>${safeNews(row.url)?`<a href="${escape(row.url)}" target="_blank" rel="noopener noreferrer">${escape(row.headline)}</a>`:`<span>${escape(row.headline)}</span>`}<p class="feed-status">ESPN${formatDate(row.published)?` · ${formatDate(row.published)}`:''}</p></li>`).join('')}</ul>`:empty('No headlines available','Try Refresh for the latest headlines.');
+  $('news').innerHTML=items.length?`${items.length>6?`<label class="show-all"><input id="news-all" type="checkbox" ${showNews?'checked':''}> Show all ${items.length} headlines</label>`:''}<ul class="news-list">${shown.map(row=>`<li>${safeNews(row.url)?`<a href="${escape(row.url)}" target="_blank" rel="noopener noreferrer">${escape(row.headline)}</a>`:`<span>${escape(row.headline)}</span>`}<p class="feed-status">ESPN${formatDate(row.published)?` · ${formatDate(row.published)}`:''}</p></li>`).join('')}</ul>`:empty('No headlines available','Select Refresh to check for headlines.');
   $('news-all')?.addEventListener('change',event=>{showNews=event.target.checked;renderPlayers();});
 }
 function setupTeams() {
@@ -219,13 +219,13 @@ function setupTeams() {
   }
   $('compare-form').querySelector('[type="submit"]').disabled=!choices.length;
 }
-function invalidateComparison() {comparisonVersion++;compareRequest?.abort();$('custom-result').removeAttribute('aria-busy');$('custom-result').innerHTML=empty('Choose a matchup','Select two teams and a date, then compare.');}
+function invalidateComparison() {comparisonVersion++;compareRequest?.abort();$('custom-result').removeAttribute('aria-busy');$('custom-result').innerHTML=empty('Select a matchup','Choose two teams and a date, then select Compare matchup.');}
 function updateRestControls(rest=null) {
   for(const side of ['home','away']) {
     $(`${side}-rest-team`).textContent=team($(side).value)?.team??`${side==='home'?'Home':'Away'} team`;
     const selected=$(`${side}-rest`).value,info=rest?.[side];
-    $(`${side}-rest-status`).textContent=selected?`Back-to-back: ${selected==='1'?'Yes (1)':'No (0)'}`:
-      info?`${info.known?`${info.recorded_days===7?'7+':info.recorded_days} ${info.recorded_days===1?'day':'days'} from game history`:'Last game unknown; 7-day fallback'} · Back-to-back: ${info.back_to_back?'Yes (1)':'No (0)'}`:'Back-to-back: from game history';
+    $(`${side}-rest-status`).textContent=selected?`Back-to-back: ${selected==='1'?'Yes':'No'}`:
+      info?`${info.known?`${info.recorded_days===7?'7+':info.recorded_days} ${info.recorded_days===1?'day':'days'} from game history`:'Last game unknown; using 7 days'} · Back-to-back: ${info.back_to_back?'Yes':'No'}`:'Back-to-back: from game history';
   }
 }
 function clearRestAssumptions() {for(const side of ['home','away']) $(`${side}-rest`).value='';updateRestControls();}
@@ -236,11 +236,11 @@ function restComparison(result,row) {
   if(!result.custom_rest) return '<p class="scenario-label">Using game history</p>';
   const base=result.baseline,scenario=result.prediction;
   const delta=(value,unit)=>Math.abs(value)<1e-10?'unchanged from game history':Math.abs(value)<.005?`less than 0.01 ${unit} ${value>0?'higher':'lower'} than game history`:`${Math.abs(value).toFixed(2)} ${unit} ${value>0?'higher':'lower'} than game history`;
-  const assumptions=['home','away'].map(side=>`${escape(side==='home'?row.home_team:row.away_team)}: ${result.rest[side].days===7?'7+':result.rest[side].days} ${result.rest[side].days===1?'day':'days'}${result.rest[side].overridden?' (your choice)':result.rest[side].known?' (game history)':' (unknown; 7-day fallback)'}`).join(' · ');
+  const assumptions=['home','away'].map(side=>`${escape(side==='home'?row.home_team:row.away_team)}: ${result.rest[side].days===7?'7+':result.rest[side].days} ${result.rest[side].days===1?'day':'days'}${result.rest[side].overridden?' (your choice)':result.rest[side].known?' (game history)':' (last game unknown; using 7 days)'}`).join(' · ');
   const chance=base.available?`${escape(row.home_team)} ${(100*base.probability).toFixed(1)}% · ${escape(row.away_team)} ${(100*(1-base.probability)).toFixed(1)}%`:'Win chance unavailable';
   const display=base.score.available?roundedScore(base.score.home_points,base.score.away_points):null;
-  const score=display?(display.home===display.away?'Even scoring projection':`${escape(row.away_team)} ${display.away} – ${escape(row.home_team)} ${display.home}`):'Projected score unavailable';
-  return `<div class="rest-baseline"><h4>Game-history estimate</h4><p>${chance}</p><p>${score}</p></div><p class="scenario-label">With your rest assumptions</p><p class="feed-status">${assumptions}</p>${base.available&&scenario.available?`<p class="feed-status">Home win chance: ${delta((scenario.probability-base.probability)*100,'percentage points')}.</p>`:''}${base.score.available&&scenario.score.available?`<p class="feed-status">Home scoring margin: ${delta(scenario.score.margin-base.score.margin,'points')}.</p>`:''}`;
+  const score=display?(display.home===display.away?'Equal projected scores':`${escape(row.away_team)} ${display.away} – ${escape(row.home_team)} ${display.home}`):'Projected score unavailable';
+  return `<div class="rest-baseline"><h4>Using recorded rest days</h4><p>${chance}</p><p>${score}</p></div><p class="scenario-label">With your chosen rest days</p><p class="feed-status">${assumptions}</p>${base.available&&scenario.available?`<p class="feed-status">Home win chance: ${delta((scenario.probability-base.probability)*100,'percentage points')}.</p>`:''}${base.score.available&&scenario.score.available?`<p class="feed-status">Home scoring margin: ${delta(scenario.score.margin-base.score.margin,'points')}.</p>`:''}`;
 }
 $('schedule-team').addEventListener('change',renderToday);
 $('availability-team').addEventListener('change',()=>{showReports=false;renderPlayers();});
@@ -265,9 +265,9 @@ $('compare-form').addEventListener('submit',async event=>{
   for(const side of ['home','away']) if($(`${side}-rest`).value) params.set(`${side}_rest`,$(`${side}-rest`).value);
   const key=params.toString(),cached=comparisonCache.get(key);
   const row={home_id:home,away_id:away,home_team:team(home)?.team??'Home team',away_team:team(away)?.team??'Away team'};
-  const card=result=>`<section class="comparison-scorecard" aria-label="Hypothetical matchup result"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
+  const card=result=>`<section class="comparison-scorecard" aria-label="Hypothetical matchup forecast"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
   target.setAttribute('aria-busy','true');
-  target.innerHTML=`<p class="loading-status" role="status">${cached?'Checking for an updated comparison…':'Calculating matchup…'}</p>${cached?card(cached):skeleton}`;
+  target.innerHTML=`<p class="loading-status" role="status">${cached?'Checking for an updated comparison…':'Calculating forecast…'}</p>${cached?card(cached):skeleton}`;
   try {
     const result=await json(`/api/compare?${key}`,compareRequest.signal);
     if(version!==comparisonVersion) return;
@@ -279,7 +279,7 @@ $('compare-form').addEventListener('submit',async event=>{
     if(!$('compare').hidden) glide(target);
   } catch(error) {
     if(version===comparisonVersion) target.innerHTML=cached?
-      `<p class="feed-status" role="status">Showing your last comparison. Updates are unavailable.</p>${card(cached)}`:empty('Comparison unavailable',error.message);
+      `<p class="feed-status" role="status">Could not update this comparison. Showing your saved result.</p>${card(cached)}`:empty('Comparison unavailable',error.message);
   } finally {
     if(version===comparisonVersion) target.removeAttribute('aria-busy');
   }
@@ -295,13 +295,13 @@ async function load({full=false}={}) {
     try {sessionStorage.setItem(slateCacheKey,JSON.stringify({slate,clockSkew,saved:Date.now()}));} catch {}
     const input=$('matchup-date'),end=new Date(Date.parse(`${slate.date}T12:00:00Z`)+7*86400000).toISOString().slice(0,10);
     if(input.min!==slate.date) {input.min=slate.date;input.max=end;input.value=slate.date;clearRestAssumptions();invalidateComparison();}
-    $('date-help').textContent=`Allowed: ${formatDate(`${slate.date}T12:00:00Z`)} – ${formatDate(`${end}T12:00:00Z`)}`;
-  } else {problems.push('Games could not be refreshed.');if(slate) slate.refreshFailed=true;}
+    $('date-help').textContent=`Choose a date from ${formatDate(`${slate.date}T12:00:00Z`)} – ${formatDate(`${end}T12:00:00Z`)}`;
+  } else {problems.push('Could not refresh games.');if(slate) slate.refreshFailed=true;}
   if(results[1].status==='fulfilled') {context=results[1].value;if(fetchContext) contextAt=Date.now();} else {
-    problems.push('Player reports and news could not be refreshed.');
+    problems.push('Could not refresh player reports or news.');
     if(context) for(const key of ['teams','availability','news']) context[key].stale=true;
   }
-  setupTeams();updateRestControls();renderToday();$('schedule').removeAttribute('aria-busy');renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Try Refresh.':'');
+  setupTeams();updateRestControls();renderToday();$('schedule').removeAttribute('aria-busy');renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Select Refresh to try again.':'');
   $('refresh').disabled=false;loading=false;
 }
 $('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();});

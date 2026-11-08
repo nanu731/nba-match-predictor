@@ -38,33 +38,33 @@
       <p id="forecast-model-note" class="feed-status" role="status">Team strength, recent results, rest, and reported injuries when available.</p>
       <button id="use-team-forecast" class="btn" type="button" hidden>Show Team forecasts</button>
       <div id="schedule" aria-busy="true"><div class="game-list" aria-hidden="true"><div class="forecast-skeleton"></div><div class="forecast-skeleton"></div></div></div>
-      <details class="freshness-details"><summary>Sources</summary><p>Games and news: ESPN. Player reports: Sleeper.</p></details>
+      <details class="freshness-details"><summary>Sources</summary><p>Games and news: ESPN. Injury reports: Sleeper for the Team adjustment; ESPN for DARKO.</p></details>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
       <div class="players-toolbar"><h2>Player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
-      <p class="players-intro">Reported injuries. Missing status means unknown; lineups are not confirmed.</p>
+      <p class="players-intro">Check reported injuries by team. A missing report does not confirm that a player is available. DTD means day-to-day; IR is Sleeper’s injured-reserve label.</p>
       <div class="context-layout"><section class="availability-section" aria-label="Reported injuries"><label for="availability-team">Team</label><select id="availability-team"><option value="today">Playing today</option><option value="all">All teams</option></select><p id="availability-status" class="feed-status"></p><div id="availability"></div></section>
-      <section id="league-news"><h3>Around the league</h3><p class="news-intro">ESPN headlines · opens the original article</p><p id="news-status" class="feed-status"></p><div id="news"></div></section></div>
+      <section id="league-news"><h3>Around the league</h3><p class="news-intro">Read the full stories on ESPN.</p><p id="news-status" class="feed-status"></p><div id="news"></div></section></div>
     </section>
     <section id="compare" class="tab-pane" role="tabpanel" aria-labelledby="tab-compare" hidden>
-      <h2>Compare matchups</h2><p class="compare-intro">Compare any two teams using today’s information.</p>
+      <h2>Compare matchups</h2><p class="compare-intro">Compare any two teams with the Team model using current game results. This comparison does not apply an injury adjustment.</p>
       <form id="compare-form" class="matchup-controls"><div><label for="home">Home team</label><select id="home" required></select></div><div><label for="away">Away team</label><select id="away" required></select></div><div class="date-control"><label for="matchup-date">Hypothetical game date</label><input id="matchup-date" type="date" required><p id="date-help" class="feed-status"></p></div><details class="rest-assumptions"><summary>Rest assumptions <span class="feed-status">Optional</span></summary>
-        <p>Try a different schedule for each team. One day means they played yesterday: back-to-back = 1. Two or more days sets it to 0.</p>
+        <p>Choose how many days have passed since each team last played. One day means a back-to-back: the team played yesterday and plays again on the chosen date.</p>
         <div class="rest-controls"><div><label for="home-rest"><span id="home-rest-team">Home team</span> · days since last game</label><select id="home-rest" aria-describedby="home-rest-status"><option value="">Use game history</option><option value="1">1 day (played yesterday)</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7+ days</option></select><p id="home-rest-status" class="feed-status">Back-to-back: from game history</p></div><div><label for="away-rest"><span id="away-rest-team">Away team</span> · days since last game</label><select id="away-rest" aria-describedby="away-rest-status"><option value="">Use game history</option><option value="1">1 day (played yesterday)</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7+ days</option></select><p id="away-rest-status" class="feed-status">Back-to-back: from game history</p></div></div>
-        <p class="feed-status">Long rest intervals have limited historical support. Seven or more days share one capped input. These are model scenarios, not proof of what extra rest causes.</p>
+        <p class="feed-status">The model treats seven or more days alike. Long breaks are rare in the training data, so those estimates are less well supported. Changing rest here shows how the model responds to a hypothetical schedule. It does not prove that extra rest changes a game’s result.</p>
         <button id="reset-rest" class="btn" type="button">Use game history</button>
       </details><button class="btn compare-button" type="submit">Compare matchup</button></form>
       <div id="custom-result" aria-live="polite"></div>
-      <details class="comparison-assumptions"><summary>About this comparison</summary><p>A hypothetical matchup for the chosen date. Future results and player availability are unknown.</p></details>
+      <details class="comparison-assumptions"><summary>About this comparison</summary><p>The chosen date sets the hypothetical schedule. The Team model uses results available today, without an injury adjustment.</p></details>
     </section>
     <section id="archive" class="tab-pane" role="tabpanel" aria-labelledby="tab-archive" hidden>
       <h2>Game archive</h2>
-      <p>Regular-season games from opening night, October 20, 2026. Compare Team and DARKO estimates with ESPN finals, and follow each team’s season toward 82 games.</p>
+      <p>Compare Team and DARKO predictions with final scores from ESPN. The archive covers the regular season from opening night, October 20, 2026, and lets you follow each team’s 82-game schedule.</p>
       <div class="archive-controls">
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
         <div><label for="archive-team">Team</label><select id="archive-team"><option value="all">All teams</option></select></div>
         <div><label for="archive-search">Find a game</label><input id="archive-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
-        <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Scoring margin (spread)</option><option value="total">Total points (over/under)</option></select></div>
+        <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Home scoring margin</option><option value="total">Combined points</option></select></div>
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
       <div id="archive-placeholder" class="forecast-skeleton is-chart" aria-hidden="true" hidden></div>
@@ -78,11 +78,11 @@
           <button type="button" id="archive-next" class="btn">Next games</button>
         </div>
       </div>
-      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Team and DARKO picks are checked separately against ESPN finals, including overtime. A check means the model favored the winner. A cross means it favored the loser. An exact 50% chance is an even pick. Score errors are the final result minus the estimate.</p><p>Genuine pregame records take priority. Earlier Team games can have a labeled historical replay using only earlier game dates; these have separate charts and are excluded from saved-pick accuracy. Opening games may lack a Team score because the original model requires five earlier games that season. DARKO stays unavailable where no dated pregame ratings and rotations were saved; today’s ratings are never substituted. DARKO estimates reproduced from saved pregame inputs are labeled in the game details.</p></details>
+      <details class="comparison-assumptions"><summary>How games are compared</summary><p>Each model gets its own result against the ESPN final, including overtime. A check means it picked the winner; a cross means it picked the loser. Exactly 50% counts as an even pick. The scoring margin is home points minus away points: +3 means home won by three. Combined points add both teams’ scores. These are model estimates, not sportsbook spread or total lines. Error means the actual margin or total minus the prediction.</p><p>Saved pregame predictions come first. Some earlier Team predictions were calculated afterward using only results from earlier game dates. These are labeled “historical replay,” have separate charts, and do not count toward saved-pick accuracy. Team score predictions need five earlier games per team that season. DARKO needs ratings and projected minutes saved before the game; a missing record stays missing. Game details identify any DARKO estimate rebuilt from those saved inputs.</p></details>
     </section>
     <section id="vegas" class="tab-pane" role="tabpanel" aria-labelledby="tab-vegas" hidden>
       <h2>DARKO vs. sportsbooks</h2>
-      <p>Compare win chances, spot opposite picks and see the results. Sportsbook probabilities remove the bookmaker’s margin from both moneylines.</p>
+      <p>See where DARKO and sportsbooks disagree, then check the results. Sportsbook win chances are calculated from both teams’ moneyline odds (odds of winning outright), with the bookmaker’s built-in markup removed.</p>
       <div class="archive-controls">
         <div><label for="vegas-range">Date range</label><select id="vegas-range" disabled></select></div>
         <div><label for="vegas-search">Find a game</label><input id="vegas-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
@@ -91,32 +91,35 @@
       <p id="vegas-status" class="feed-status" role="status">Loading comparisons…</p>
       <div id="vegas-summary" class="vegas-summary"></div>
       <details class="comparison-assumptions"><summary>How to read the comparison</summary>
-        <p>A +7 percentage-point difference means DARKO gives that team a 72% chance while the sportsbook’s margin-adjusted chance is 65%. A higher chance for an underdog does not always mean DARKO picks it to win.</p>
-        <p>DraftKings moneylines published by ESPN are the primary source. We check pregame prices every five minutes and freeze the DARKO forecast once a game starts. After the final, ESPN-reported closing lines are used where available. The exact final executable quote is not guaranteed. Missing forecasts or prices are not counted.</p>
-        <p>The November 6 comparisons use ESPN-reported closing lines retrieved afterward, so they are labeled retrospective and kept separate. FanDuel article prices remain a labeled fallback when a primary quote is missing. Small samples and a positive difference do not establish a betting advantage.</p>
+        <p>If DARKO gives a team a 72% chance and the sportsbook gives it 65%, the difference is +7 percentage points. DARKO can give an underdog a better chance than the sportsbook does while still expecting it to lose.</p>
+        <p>We check DraftKings moneylines on ESPN every five minutes before tipoff and stop updating the DARKO prediction once the game starts. After the game, we use ESPN’s reported closing odds where available. Those odds may differ from the final price you could have placed a bet at. Games with missing predictions or prices are excluded from the comparison.</p>
+        <p>The November 6 odds were collected after the games and appear in a separate retrospective comparison. A labeled FanDuel article price may fill a gap in the primary source. A positive difference, especially over a few games, is not enough to show a betting advantage.</p>
       </details>
       <div id="vegas-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
       <button id="vegas-more" class="btn" type="button" hidden>Show 30 more games</button>
     </section>
     <section id="upsets" class="tab-pane" role="tabpanel" aria-labelledby="tab-upsets" hidden>
       <h2>Upset Watch</h2>
-      <p>Which underdogs look competitive? Compare the market, DARKO and the original Team model—without changing their forecasts.</p>
+      <p>Compare each underdog’s win chance from the sportsbooks, DARKO and the original Team model. Recent results and injury reports add context to those predictions.</p>
       <div class="archive-controls upset-controls">
         <div><label for="upset-range">Date range</label><select id="upset-range" disabled></select></div>
         <div><label for="upset-search">Find a game</label><input id="upset-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
-        <div><label for="upset-sort">Order comparisons</label><select id="upset-sort"><option value="market">Closest market matchups</option><option value="darko">Highest DARKO underdog chance</option><option value="difference">DARKO − market, highest first</option></select></div>
-        <div><label for="upset-view">Show</label><select id="upset-view"><option value="upcoming">Upcoming</option><option value="all">All games</option><option value="completed">Completed</option><option value="saved">Saved comparisons</option><option value="wins">Upset wins</option><option value="close">Close losses</option><option value="other">Other losses</option><option value="unclassified">Losses · overtime unverified</option></select></div>
+        <div><label for="upset-sort">Sort games</label><select id="upset-sort"><option value="market">Most evenly matched by sportsbooks</option><option value="darko">Highest DARKO underdog chance</option><option value="difference">DARKO most above sportsbooks</option></select></div>
+        <div><label for="upset-view">Show</label><select id="upset-view"><option value="upcoming">Upcoming</option><option value="all">All games</option><option value="completed">Completed</option><option value="saved">Saved comparisons</option><option value="wins">Upset wins</option><option value="close">Close losses</option><option value="other">Other losses</option><option value="unclassified">Losses with overtime unknown</option></select></div>
       </div>
       <p id="upset-status" class="feed-status" role="status">Loading underdog comparisons…</p>
       <details class="comparison-assumptions"><summary>How Upset Watch works</summary>
-        <p>The market underdog is the team with a lower than 50% chance after removing the bookmaker’s margin. All displayed percentages refer to that same team. A 40% chance still means a loss is more likely than a win.</p>
-        <p>DARKO uses projected players and minutes; the original Team model uses team strength, recent results, home court and rest. Market 30% versus DARKO 40% is a difference of 10 percentage points, and DARKO still expects more losses than wins.</p>
-        <p>We target one hour before tipoff, saving the first valid comparison between 60 and 50 minutes before the scheduled start. Earlier previews update and are not scored. Saved odds and forecasts stay fixed even if the favorite changes later; closing odds never replace them. A changed start time requires a new comparison.</p>
-        <p>Prices come from DraftKings via ESPN and must have been retrieved within ten minutes. Their exact quote time is unknown. Missing prices, forecasts and missed collection windows are shown; tied markets have no underdog.</p>
-        <p>Ordering highlights probability or disagreement, not a proven advantage. No new model or extra injury, rest or matchup bonuses are added. Results measure saved probabilities on the same games; they do not establish betting value.</p>
-        <p>The five-season review found recent strength and absence counts associated with wins before accounting for the market. The tested add-on did not improve on the market baseline. Saved form and medical Out reports therefore provide context, not extra confidence or a new probability adjustment.</p>
-        <p>We distinguish upset wins, close losses (five or fewer points, or any overtime loss) and other losses. A close loss remains a failed upset. If overtime is unverified for a larger loss, its category stays unknown. We do not yet predict close-loss chances.</p>
-        <p>This watch covers all market underdogs below 50%. The research used +120 or longer, or a margin-adjusted chance of 45% or less, using prices closer to tipoff. Its historical results are separate from this watch’s earlier saved comparisons.</p>
+        <h4>Which games are included</h4>
+        <p>The underdog is the team with a sportsbook win chance below 50%, after removing the bookmaker’s margin. All three percentages refer to that team. At 40%, it is still more likely to lose than win.</p>
+        <p>DARKO uses player ratings and expected minutes. The original Team model uses team strength, recent results, home court and rest. If the sportsbook gives an underdog 30% and DARKO gives it 40%, DARKO rates its chance 10 percentage points higher.</p>
+        <h4>When comparisons are saved</h4>
+        <p>We save the first valid comparison between 60 and 50 minutes before scheduled tipoff. Earlier previews can change and do not count in the results. Saved odds and predictions stay fixed, even if the favorite changes. A rescheduled start needs a new comparison.</p>
+        <p>Odds come from DraftKings through ESPN and must have been collected within ten minutes. We know when we collected them, but not when the bookmaker last changed them. Games with missing data or a missed collection window are labeled. An even sportsbook matchup has no underdog.</p>
+        <h4>Reading the results</h4>
+        <p>Sorting helps you find close matchups or disagreements. Upset Watch uses the existing predictions and adds no injury, rest or matchup bonuses. Its results compare saved predictions on the same games; a betting advantage would need separate evidence.</p>
+        <p>In our five-season study, underdog wins were associated with recent results and reported absences. Those patterns did not improve predictions beyond the sportsbook odds in the test. We show recent form and medical Out reports as context and leave the win chances unchanged.</p>
+        <p>Results separate upset wins, close losses and other losses. A close loss means losing by five or fewer points, or losing in overtime; it still counts as a loss. A larger loss stays unclassified if overtime is unknown. The watch predicts wins, not the chance of a close loss.</p>
+        <p>This watch includes sportsbook underdogs below 50%. The study used moneyline odds of +120 or longer, or an adjusted chance of 45% or less, with prices collected closer to tipoff. Its historical results are shown separately from this watch’s saved comparisons.</p>
       </details>
       <div id="upset-results"></div>
       <div id="upset-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
@@ -124,9 +127,14 @@
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
+      <h3>Win chance</h3><p id="guide-win-chance">Win chance estimates how likely a team is to win before tipoff. A reliable 60% estimate would mean about 60 wins in 100 comparable games. The two teams’ chances add up to 100%. Even a strong favorite can lose.</p>
+      <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
+      <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p>
+      <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>
+      <p><strong>Which model am I seeing?</strong> Today lets you choose Team or DARKO. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
       <section aria-labelledby="historical-accuracy-title">
         <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
-        <p>How often each model picked the winner in historical testing.</p>
+        <p>The share of games where each model picked the winning team.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Historical winner accuracy by model and season"><table class="table model-weight-table historical-accuracy">
           <thead><tr><th scope="col">Season</th><th scope="col">Team (original)</th><th scope="col">DARKO</th></tr></thead>
           <tbody>
@@ -136,8 +144,8 @@
           </tbody>
         </table></div>
         <p>A home win chance above 50% picks home. Below 50% picks away. Exactly 50% is an even pick and is excluded from the percentage.</p>
-        <p>The 2024–25 results helped select the model. The 2025–26 results tested the selected model on a later season. Comparable test predictions were not saved for the 2023–24 training season. These results cover the original model before the injury adjustment. Today’s model was subsequently refitted on all three seasons.</p>
-        <p>DARKO has not been backtested for these seasons. That requires historical ratings and projected rotations from before each game.</p>
+        <p>The 2024–25 results helped select the model. The 2025–26 results tested the selected model on a later season. Comparable test predictions were not saved for the 2023–24 training season. These results cover the original model before the injury adjustment. We then trained today’s model on all three seasons using the selected method.</p>
+        <p>DARKO has not been tested against past games in these seasons. That requires historical ratings and projected rotations from before each game.</p>
       </section>
       <section aria-labelledby="live-accuracy-title">
         <h3 id="live-accuracy-title">Current season · saved picks</h3>
@@ -146,19 +154,15 @@
           <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
           <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
         </table></div>
-        <p>Each model uses its own saved pregame forecasts with ESPN finals, including verified earlier Team records recovered from the original ledger. Historical Team replays are excluded. DARKO estimates reproduced from saved pregame inputs are included and labeled in the Archive. Even picks are excluded. Small samples do not establish which model is better.</p>
+        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log and labeled DARKO estimates rebuilt from saved pregame inputs. Historical Team replays and even picks are excluded. Each model may cover different games, and a small sample cannot establish which is better.</p>
       </section>
-      <h3>Win chance</h3><p id="guide-win-chance">A win chance is the model’s estimate of how likely a team is to win before tipoff. A 60% chance means about 60 wins in 100 comparable games if the estimates are reliable. The two teams’ chances add up to 100%. A favorite can still lose, so this is a probability rather than a promise.</p>
-      <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. One linear regression estimates the combined points, and another estimates the gap between the teams. Those two estimates are combined to give each team’s projected points. The displayed score is rounded, is not an exact-score prediction, and may favor a different team from the win chance.</p>
-      <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Even scoring projection.” Margin, total and error calculations use the precise estimates.</p>
-      <h3>Why this pick?</h3><p id="guide-why-pick">Each pick combines team strength, recent scoring margins, home court and rest. The explanation highlights up to two signals supporting each team, ranked by their actual contribution to that game’s win estimate. A larger input difference is not automatically more important, because each input has its own learned weight. The Team model can also adjust the win chance when it has recent medical Out reports.</p>
       <details id="model-guide" class="model-guide">
         <summary>How the model works</summary>
         <h3>Win model: logistic regression</h3>
-        <p>The win model uses ridge-regularized logistic regression: it learns a weight for each input, adds their contributions, and converts the result into a probability. Ridge regularization discourages large weights on the four team-difference inputs to reduce sensitivity to noise; the home-court weight is unpenalized.</p>
-        <p>Every difference is home minus away. Multiply each input by its learned weight, then add the five contributions to get a combined evidence value called <var>z</var>. Positive evidence favors the home team; negative evidence favors the away team.</p>
+        <p>The Team win model uses logistic regression. It learns how much weight to give each input and converts their combined contributions into a win chance. A method called ridge regularization limits large weights on the four team-difference inputs, reducing the influence of noise. The home-court weight has no such penalty.</p>
+        <p>Team differences are measured as home minus away. The model multiplies each input by its weight and adds the five contributions to get <var>z</var>. A positive result favors home; a negative result favors away.</p>
         <div id="model-weights" aria-live="polite"><p>Open this section to load the learned weights.</p></div>
-        <p>The conversion is <strong>home win chance = 1 ÷ (1 + exp(−z))</strong>, where exp means the exponential function. Zero combined evidence gives a 50% chance, and there is no extra intercept. A weight changes the combined evidence, not a fixed number of percentage points.</p>
+        <p>The formula is <strong>home win chance = 1 ÷ (1 + exp(−z))</strong>, where exp is the exponential function. A combined value of zero gives a 50% chance. The formula adds no extra constant. The same input change can move a close game’s probability more than a heavily favored game’s probability.</p>
         <h4>Where the inputs come from</h4>
         <p><strong>Elo in plain English:</strong> Elo is a running team-strength rating based on wins, losses and the strength of each opponent. An upset win earns more rating points than an expected win, while an unexpected loss costs more. The predictor uses the gap between the two ratings as one input; rating points measure team strength, while basketball scoring margins are handled separately.</p>
         <p>Team-strength ratings start at 1,500 and update after each completed game using the win or loss relative to the rating-based expectation, with an update factor of 20. Rating updates allow 65 rating points for home court, or zero at a neutral venue; this is separate from the learned home-court weight used in predictions. At a new season, half of each rating’s distance from 1,500 is retained, and recent scoring histories reset.</p>
@@ -172,17 +176,18 @@
         <p><strong>Home points = (total + margin) ÷ 2.</strong><br><strong>Away points = (total − margin) ÷ 2.</strong> A margin contribution moves the two teams’ projected points in opposite directions by half that amount. A total-points contribution is split equally between them.</p>
         <h4>What the models can see</h4>
         <p>Scheduled predictions use completed regular-season games from strictly earlier New York game dates. Future hypothetical comparisons can also use today’s already-known finals. The win model needs at least five earlier games per team across seasons; the score model needs at least five earlier games per team in the current season.</p>
-        <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs. On Today, recent medical Out reports can move the Team model’s win chance. The experimental adjustment adds 0.071 to home’s win evidence for each additional away-team Out compared with home. It uses recent Sleeper news timestamps as a freshness check. The projected score and the Archive’s baseline forecasts use game results.</p>
+        <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs.</p>
+        <p>On Today, recent reports of players out for medical reasons can move the Team model’s win chance. The experimental adjustment adds 0.071 to the combined value, z, for each additional away-team Out compared with home. It uses recent Sleeper news timestamps as a freshness check. The projected score and the Archive’s baseline forecasts use game results.</p>
         <h4>DARKO preview</h4>
-        <p>The player ratings come from DARKO’s Daily Plus Minus (DPM). DPM estimates how many points a player adds on offense or prevents on defense per 100 possessions, compared with an average player. <a href="https://www.darko.app/about">DARKO methodology</a></p>
+        <p>A possession is a team’s turn with the ball. The player ratings come from DARKO’s Daily Plus Minus (DPM). DPM estimates how many points a player adds on offense or prevents on defense per 100 possessions, compared with an average player. <a href="https://www.darko.app/about">DARKO methodology</a></p>
         <p>Our preview starts with DARKO’s expected minutes and removes players listed as Out by ESPN. It projects up to ten available players per team and divides 240 minutes among them, up to 42 minutes per player. A replacement’s rating counts in proportion to the minutes they are expected to play. Players with uncertain status are assumed to play.</p>
-        <p>Expected pace, league scoring and home court turn the two rotations into projected scores. The projected scoring gap then sets the win chance. These are experimental estimates based on projected rotations.</p>
+        <p>Expected pace (possessions per game), league scoring and home court turn the two rotations into projected scores. The projected scoring gap then sets the win chance. These are experimental estimates based on projected rotations.</p>
         <h4>How the models were trained</h4>
-        <p>Training started with 1,230 real regular-season games from 2023–24. For each game, we built inputs from earlier game dates and used the recorded winner and final score as the answers to learn from. The score model used games where both teams already had at least five games that season.</p>
-        <p>We compared candidate models on later games in 2024–25. We then tested the selected win model on 2025–26 and later ran a separate historical replay for the score model on that season. The live site uses the selected methods refitted on eligible games across all three seasons.</p>
+        <p>Training started with 1,230 regular-season games from 2023–24. For each game, we built inputs from earlier game dates and used the recorded winner and final score as the answers to learn from. The score model used games where both teams already had at least five games that season.</p>
+        <p>We compared candidate models on later games in 2024–25. We then tested the selected win model on 2025–26 and later ran a separate historical replay for the score model on that season. We then trained the selected methods again using eligible games across all three seasons for the live site.</p>
       </details>
-      <h3>Player reports</h3><p>Injuries and news are separate context for these team-based predictions. Reports do not confirm a starting lineup; missing information means unknown.</p>
-      <p>Games and news come from ESPN. Injury reports come from Sleeper and refresh daily.</p>
+      <h3>Player reports</h3><p>Sleeper reports can affect the experimental Team win adjustment. DARKO removes players ESPN lists as Out from its projected rotation. Neither source confirms a starting lineup, and a missing report does not mean a player is healthy.</p>
+      <p>Games and news come from ESPN. Sleeper injury reports refresh daily; ESPN Out statuses also inform DARKO rotations.</p>
     </section>
   </main>
 </div>

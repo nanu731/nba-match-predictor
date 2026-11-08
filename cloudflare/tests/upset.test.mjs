@@ -235,17 +235,17 @@ test('missing, stale, tied and unverified inputs remain enrolled with reasons; o
   assert.equal(watch('123').state,'saved');assert.match(watch('124').reason,/tied/);assert.match(watch('125').reason,/moneylines/);
   assert.match(watch('126').reason,/DARKO/);assert.match(watch('127').reason,/Venue/);assert.match(watch('128').reason,/regular-season/);
   const stale={...f.schedule,retrieved_at:new Date(f.now-10*minute-1).toISOString()};
-  assert.match(upsetCandidate(bundle,f.game,stale,f.darko,f.team,f.now).reason,/10 minutes/);
+  assert.match(upsetCandidate(bundle,f.game,stale,f.darko,f.team,f.now).reason,/out of date/);
   for(const value of [null,1,f.date,'unknown',new Date(f.now+minute).toISOString()]) {
     const darko=structuredClone(f.darko);darko.data.ratings_acquired_at=value;
-    assert.match(upsetCandidate(bundle,f.game,f.schedule,darko,f.team,f.now).reason,/acquisition times/);
+    assert.match(upsetCandidate(bundle,f.game,f.schedule,darko,f.team,f.now).reason,/when the DARKO inputs were collected/);
   }
   const missingAcquisition=structuredClone(f.darko);delete missingAcquisition.data.ratings_acquired_at;
-  assert.match(upsetCandidate(bundle,f.game,f.schedule,missingAcquisition,f.team,f.now).reason,/acquisition times/);
+  assert.match(upsetCandidate(bundle,f.game,f.schedule,missingAcquisition,f.team,f.now).reason,/when the DARKO inputs were collected/);
   missingAcquisition.data.games[0].source={ratings_acquired_at:f.darko.retrieved_at};
   assert.ok(upsetCandidate(bundle,f.game,f.schedule,missingAcquisition,f.team,f.now).snapshot);
   const overriddenAcquisition=structuredClone(f.darko);overriddenAcquisition.data.games[0].source={ratings_acquired_at:null};
-  assert.match(upsetCandidate(bundle,f.game,f.schedule,overriddenAcquisition,f.team,f.now).reason,/acquisition times/);
+  assert.match(upsetCandidate(bundle,f.game,f.schedule,overriddenAcquisition,f.team,f.now).reason,/when the DARKO inputs were collected/);
   for(const value of [null,'unknown',new Date(f.now+minute).toISOString()]) {
     const darko={...f.darko,retrieved_at:value};
     assert.match(upsetCandidate(bundle,f.game,f.schedule,darko,f.team,f.now).reason,/DARKO/);
@@ -381,7 +381,7 @@ test('study start is immutable and prospective coverage includes games missed en
   assert.equal(watch('123').in_cohort,true);assert.equal(watch('126').in_cohort,true);
   assert.equal(watch('126').state,'unavailable');assert.match(watch('126').reason,/No snapshot/);
   for(const id of ['124','125','127','128']) {assert.equal(watch(id).state,'outside');assert.equal(watch(id).in_cohort,false);}
-  assert.match(watch('124').reason,/before prospective collection/);
+  assert.match(watch('124').reason,/before Upset Watch tracking began/);
   assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM cache').get().n,count);
   await recordUpsets(db,bundle,f.schedule,f.darko,f.team,Date.now());
   assert.equal((await readCache(db,'upset-study:v1')).data.started_at,start);

@@ -79,7 +79,7 @@ test('pregame evidence orients saved facts to the underdog and never manufacture
   assert.equal(facts.availability.dog.count,0);assert.equal(facts.availability.opponent.count,2);
   const old=pregameEvidence({underdog_side:'home'});
   assert.equal(old.form.available,false);assert.equal(old.availability.available,false);
-  assert.match(old.form.reason,/not saved/);
+  assert.match(old.form.reason,/No recent team results were saved/);
 });
 
 test('optional preview context expires independently while saved evidence remains an immutable as-of record',()=>{

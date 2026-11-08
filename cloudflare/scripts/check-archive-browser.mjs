@@ -63,9 +63,9 @@ try {
   assert.equal(await page.locator('#archive-team').inputValue(),'1');
   assert.match(await page.locator('.archive-game').innerText(),/2026-10-20/);
   assert.match((await page.locator('figure.archive-figure h3').allTextContents()).join(' '),/Team model · Historical replay/);
-  assert.match(await page.locator('#archive-charts').innerText(),/No saved pregame estimates/);
+  assert.match(await page.locator('#archive-charts').innerText(),/No saved pregame forecasts/);
   await page.locator('.archive-game > summary').click();
-  assert.match(await page.locator('.archive-game').innerText(),/Historical replay uses this fixed Team model/);
+  assert.match(await page.locator('.archive-game').innerText(),/Historical replay was calculated after the game/);
   await page.locator('#archive-range').selectOption('season');
   await page.waitForFunction(()=>document.getElementById('archive-status').textContent.includes('3 games · 3 finals'));
   await page.locator('#archive-search').fill('2026-10-20');

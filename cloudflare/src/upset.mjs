@@ -35,7 +35,7 @@ export function upsetCandidate(bundle,game,schedule,darko,team,now=Date.now(),av
   if(!regular(game)) return {reason:'This game is outside the 2026–27 regular-season collection dates.'};
   if(!active(game)||!(tip>now)) return {reason:'This game has started, finished, or is no longer scheduled.'};
   if(typeof game.neutral_site!=='boolean') return {reason:'Venue is unconfirmed.'};
-  if(!isFresh(schedule,600,now)) return {reason:'A schedule and market retrieval within 10 minutes is required.'};
+  if(!isFresh(schedule,600,now)) return {reason:'The schedule or sportsbook odds are out of date. Refresh to check again.'};
   if(game.market?.bookmaker!=='DraftKings') return {reason:'Paired DraftKings full-game moneylines are unavailable.'};
   let q;
   try {q=fairProbability(game.market.home_moneyline,game.market.away_moneyline);}
@@ -46,14 +46,14 @@ export function upsetCandidate(bundle,game,schedule,darko,team,now=Date.now(),av
   const row=darko.data.games.find(row=>row.game_id===game.game_id);
   const rawSource={...darko.data,...row.source};
   if(!timestamp(rawSource.ratings_acquired_at)||stamp(rawSource.ratings_acquired_at)>now)
-    return {reason:'DARKO input acquisition times could not be verified.'};
+    return {reason:'We could not verify when the DARKO inputs were collected.'};
   const sources={schedule_retrieved_at:schedule.retrieved_at,market_retrieved_at:schedule.retrieved_at,
     darko:{retrieved_at:darko.retrieved_at,observed_at:row.source?.observed_at??darko.retrieved_at,...prediction.input_source,
       source_sha256:typeof rawSource.source_sha256==='string'&&/^[a-f0-9]{64}$/i.test(rawSource.source_sha256)?rawSource.source_sha256:null},team:null};
   const required=[schedule.retrieved_at,darko.retrieved_at,sources.darko.observed_at,
     prediction.input_source.ratings_retrieved_at,prediction.input_source.ratings_as_of,prediction.input_source.rotation_as_of];
   if(required.some(value=>!Number.isFinite(stamp(value))||stamp(value)>now))
-    return {reason:'DARKO input acquisition times could not be verified.'};
+    return {reason:'We could not verify when the DARKO inputs were collected.'};
   let until=Math.min(stamp(schedule.retrieved_at)+10*minute,stamp(darko.retrieved_at)+24*60*minute,prediction.valid_until);
   let forecastUntil=until;
   let original=null,teamReason=team?.state?.reason??'The original Team estimate was unavailable at this observation.';
@@ -208,8 +208,8 @@ export async function readUpsets(db,month,today,bundle,now=Date.now(),team=null)
   }
   archive.games=[...games.values()].sort((a,b)=>a.tipoff.localeCompare(b.tipoff)||a.game_id.localeCompare(b.game_id)).map(game=>{
     const outsideReason=!regular({...game,game_date:game.date})?'This game is outside the 2026–27 regular-season collection.':
-      !collectionStartedAt?'Prospective collection has not started; this game is not in the collection.':
-      !(stamp(game.tipoff)-50*minute>=stamp(collectionStartedAt))?'This game’s capture window ended before prospective collection began.':null;
+      !collectionStartedAt?'Upset Watch has not started saving comparisons yet.':
+      !(stamp(game.tipoff)-50*minute>=stamp(collectionStartedAt))?'The time to save this game’s comparison passed before Upset Watch tracking began.':null;
     if(outsideReason) return {...game,watch:{state:'outside',in_cohort:false,reason:outsideReason}};
     const enrollment=enrollments.get(game.game_id);
     const raw=game.date===today?current.get(game.game_id):enrollment?.game;

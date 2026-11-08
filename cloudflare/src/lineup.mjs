@@ -83,7 +83,7 @@ export function validDarkoSnapshot(snapshot, now) {
 }
 
 export function darkoPrediction(bundle, game, feed, now) {
-  const missing = 'A current DARKO rating snapshot and projected rotations for both teams are needed.';
+  const missing = 'Current DARKO player ratings or expected minutes are missing or out of date for one or both teams.';
   if (!isFresh(feed, 24 * 3600, now) || feed.data.date !== game.game_date ||
       !Array.isArray(feed.data.games)) return darkoUnavailable(missing);
   const rows = feed.data.games.filter(item => item?.game_id === game.game_id);

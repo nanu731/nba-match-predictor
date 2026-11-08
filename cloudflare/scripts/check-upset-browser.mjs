@@ -32,7 +32,7 @@ try {
   await page.goto('http://127.0.0.1:3851/#upsets',{waitUntil:'networkidle'});
   await page.locator('#upset-view').selectOption('all');
   assert.equal(await page.locator('[data-upset-game]').count(),6);
-  assert.match(await page.locator('#upset-status').innerText(),/5 study games · 3 saved · 1 unavailable/);
+  assert.match(await page.locator('#upset-status').innerText(),/5 eligible games · 3 saved · 1 unavailable/);
   assert.match(await page.locator('#upset-results').innerText(),/3\s+completed/);
   await page.locator('#upset-results > details > summary').click();
   assert.match(await page.locator('#upset-results').innerText(),/1 upset win · 1 close loss · 1 other loss/);
@@ -47,7 +47,7 @@ try {
   const missing=page.locator('[data-upset-game="qa-team-missing"]');
   await missing.locator(':scope > summary').click();
   assert.match(await missing.innerText(),/Verified recent Team results are missing/);
-  assert.match(await missing.innerText(),/Recent form was not saved/);
+  assert.match(await missing.innerText(),/No recent team results were saved/);
   const ot=page.locator('[data-upset-game="qa-overtime"]');
   await ot.locator(':scope > summary').click();
   assert.match(await ot.innerText(),/Close loss/);
@@ -58,10 +58,11 @@ try {
   const card=page.locator('[data-upset-game="qa-saved"]');
   await card.locator(':scope > summary').click();
   assert.match(await card.innerText(),/Washington Wizards -1.0 · Atlanta Hawks \+6.0/);
-  assert.match(await card.innerText(),/zero reports does not mean healthy/);
+  assert.match(await card.innerText(),/zero count cannot confirm a healthy roster/);
   await card.locator('details > summary').click();
   for(const locator of [card.locator(':scope > summary'),card.locator('a[href]')]) {
     await locator.focus();
+    await page.waitForFunction(()=>!document.getElementById('refresh').disabled);
     await Promise.all([
       page.waitForResponse(response=>response.url().includes('/api/upsets')),
       page.evaluate(()=>document.getElementById('refresh').click())
@@ -70,6 +71,7 @@ try {
     assert.equal(await locator.evaluate(element=>element===document.activeElement),true);
     assert.equal(await card.evaluate(element=>element.open),true);
   }
+  await page.waitForFunction(()=>!document.getElementById('refresh').disabled);
   fail=true;
   await page.evaluate(()=>document.getElementById('refresh').click());
   await page.waitForFunction(()=>document.getElementById('upset-status').textContent.includes('Refresh failed'));
