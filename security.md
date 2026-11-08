@@ -161,10 +161,10 @@ storage or protect against an authorized publisher supplying plausible false dat
   cookie/session/CSRF controls, data minimization and retention. They are not
   claimed as implemented features of this account-free site.
 
-**Private vulnerability contact: `TODO_SECURITY_CONTACT`.** The owner must choose a
-private reporting contact or enable an appropriate private GitHub reporting channel
-before treating this as a complete disclosure policy. Do not post credentials or
-exploit details in public issues. No contact address has been invented.
+Report vulnerabilities privately to **[happybuddha1008@gmail.com](mailto:happybuddha1008@gmail.com)**.
+Include the affected URL or revision, steps to reproduce, and the expected and
+actual behavior. Do not post credentials or exploit details in public issues.
+This contact was supplied by the owner; no response-time commitment is implied.
 
 ## Verification and limits
 
@@ -180,7 +180,7 @@ verification or a guarantee against unknown vulnerabilities. No native RLS,
 private-user isolation, guaranteed distributed throttling or paid security product
 is claimed. See the [primary-source research](docs/research/WEBSITE_SECURITY.md).
 
-Verification record for this change: 147 automated tests passed, deployment dry
+Verification record for this change: 148 automated tests passed, deployment dry
 run passed, and Picks/Upset/Archive desktop/mobile browser checks passed. The npm
 advisory service reported zero known vulnerabilities for the existing lockfile at
 check time. A limited scan of 222 current tracked text files found no high-confidence
@@ -188,3 +188,8 @@ private-key or GitHub-token patterns; it did not inspect full Git history or
 constitute a comprehensive secret audit. An independent source reviewer found no
 material bypass in the implemented changes. Live deployment and refresh verification
 are recorded separately when performed.
+
+Live checks after publication confirmed the page/API headers, 405 on visitor writes,
+401 on unauthenticated rating-cache access, and 400 on duplicate query parameters.
+The real GitHub DARKO workflow completed its authenticated publication step under
+the new controls: [verification run](https://github.com/nanu731/nba-match-predictor/actions/runs/42515513945).

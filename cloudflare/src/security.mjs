@@ -35,7 +35,10 @@ export function requestGuard(request,url,now=Date.now()) {
     headers:{'Retry-After':String(Math.max(1,Math.ceil((entry.until-now)/1000)))}};
   return null;
 }
-const bodyError=(message,status)=>Object.assign(new Error(message),{status});
+export class RefreshBodyError extends Error {
+  constructor(message,status) {super(message);this.status=status;}
+}
+const bodyError=(message,status)=>new RefreshBodyError(message,status);
 export async function readRefreshBody(request,{maxBytes=524288,timeoutMs=15000}={}) {
   if(request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json')
     throw bodyError('Use application/json for refresh uploads.',415);

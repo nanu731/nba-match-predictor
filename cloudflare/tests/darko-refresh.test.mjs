@@ -105,3 +105,11 @@ test('failed signing-key refreshes and concurrent misses share the attempt coold
   assert.equal(await verifyRefreshIdentity(req,now+62000,unavailable),false);
   assert.equal(calls,1,'failed and in-flight fetches cannot create a repeated-fetch loop');
 });
+
+
+test('internal errors cannot impersonate safe upload errors to expose database details',async()=>{
+  const signed=await request({...claims,jti:'internal-error'});
+  const post=new Request(signed,{method:'POST',headers:{Authorization:signed.headers.get('Authorization'),'Content-Type':'application/json'},body:'{}'});
+  const result=await worker.fetch(post,{DB:{prepare(){throw Object.assign(new Error('synthetic-private-database-detail'),{status:400});}}});
+  assert.equal(result.status,409);assert.ok(!(await result.text()).includes('synthetic-private-database-detail'));
+});

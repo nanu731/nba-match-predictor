@@ -6,7 +6,7 @@ import {ARCHIVE_START,SAVED_FORECAST_START,REGULAR_SEASON_END,archiveMonth,readA
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
 import {readUpsets} from './upset.mjs';
 import {readDailyPicks,PICKS_START} from './picks.mjs';
-import {SECURITY_HEADERS,API_CSP,requestGuard,readRefreshBody} from './security.mjs';
+import {SECURITY_HEADERS,API_CSP,requestGuard,readRefreshBody,RefreshBodyError} from './security.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
 import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
@@ -34,7 +34,7 @@ export default {
         await captureMarket(env.DB,bundle,today);
         return response({...result,vegas:vegas?{status:vegas.error?'unavailable':'updated',games:vegas.data?.games?.length??0}:null});
       } catch(error) {
-        if([400,408,413,415].includes(error.status)) return response({error:error.message},error.status);
+        if(error instanceof RefreshBodyError) return response({error:error.message},error.status);
         console.error('DARKO refresh failed:',error.message);
         return response({error:'Refresh rejected. The last valid forecasts remain available.'},409);
       }
