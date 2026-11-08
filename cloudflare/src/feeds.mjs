@@ -66,6 +66,27 @@ export function parseMarketOdds(rows,home,away,closingOnly=false) {
   const h=price('home'),a=price('away');
   return h===null||a===null?null:{bookmaker:'DraftKings',home_moneyline:h,away_moneyline:a};
 }
+export function parseGameLines(rows,home,away) {
+  if(!Array.isArray(rows)) return null;
+  const matches=rows.filter(row=>row?.provider?.id==='100'&&row.provider.name==='DraftKings');
+  if(matches.length!==1) return null;
+  const row=matches[0];
+  for(const [side,id] of [['home',home],['away',away]]) {
+    const supplied=row[side+'TeamOdds']?.teamId??row[side+'TeamOdds']?.team?.id;
+    if(supplied!==undefined&&String(supplied)!==id) return null;
+  }
+  const number=value=>typeof value==='number'&&Number.isFinite(value)?value:
+    typeof value==='string'&&/^[+−-]?\d+(?:\.\d+)?$/.test(value)?Number(value.replace('−','-')):null;
+  const h=number(row.pointSpread?.home?.close?.line),a=number(row.pointSpread?.away?.close?.line);
+  const spread=h!==null&&a!==null&&Math.abs(h)<=60&&Math.abs(h+a)<1e-9&&Number.isInteger(h*2)?h:null;
+  const over=row.total?.over?.close?.line,under=row.total?.under?.close?.line;
+  const total=over!==undefined||under!==undefined?
+    typeof over==='string'&&typeof under==='string'&&/^o\d+(?:\.\d+)?$/.test(over)&&/^u\d+(?:\.\d+)?$/.test(under)&&over.slice(1)===under.slice(1)?Number(over.slice(1)):null:
+    number(row.overUnder);
+  const validTotal=total!==null&&total>=100&&total<=400&&Number.isInteger(total*2)?total:null;
+  return spread===null&&validTotal===null?null:{bookmaker:'DraftKings',home_spread:spread,total:validTotal};
+}
+
 function points(value) {
   if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && !/^\d+(?:\.\d+)?$/u.test(value))) return null;
   const number = Number(value);
@@ -104,6 +125,7 @@ export function parseSchedule(payload) {
       home_team: requiredText(home.team.displayName, 'home team name'), away_team: requiredText(away.team.displayName, 'away team name'),
       home_score: homeScore, away_score: awayScore,
       market:parseMarketOdds(competition.odds,homeId,awayId),
+      betting_lines:parseGameLines(competition.odds,homeId,awayId),
       status: identifier(event.status.type.name, 'game status'), completed,period,
       overtime:completed&&period!==null&&period>=4?period>4:null,
       season: year - 1, season_type: seasonType,

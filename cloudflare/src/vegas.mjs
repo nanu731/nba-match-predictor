@@ -33,16 +33,26 @@ export function parseFanduelArticle(article,date,games,now=Date.now()) {
     throw new Error('FanDuel article identity or dates are unavailable.');
   const blocks=JSON.parse(article.body);
   if(!Array.isArray(blocks)||blocks.length>1000) throw new Error('Invalid FanDuel article body.');
-  const quotes=new Map();let matchup=null;
+  const quotes=new Map();let matchup=null,lines={};
   for(const block of blocks) {
     const text=Array.isArray(block.children)?block.children.map(child=>typeof child.text==='string'?child.text:'').join(''):'';
     if(block.style==='h3') {
+      lines={};
       const names=text.split(/\s+vs\.?\s+/i).map(normalize);
       const matches=games.filter(game=>game.game_date===date&&names.length===2&&new Set(names).size===2&&
         names.includes(normalize(game.home_team))&&names.includes(normalize(game.away_team)));
       matchup=matches.length===1?matches[0]:null;
     }
-    if(!matchup||!text.startsWith('Moneyline:')) continue;
+    if(!matchup) continue;
+    const spread=text.match(/^Spread:\s*(.+?)\s*\(([+−-]?\d+(?:\.\d+)?)\)\s*$/);
+    if(spread) {
+      const matching=['home','away'].filter(side=>normalize(matchup[side+'_team']).endsWith(normalize(spread[1])));
+      const value=Number(spread[2].replace('−','-'));
+      if(matching.length===1&&Math.abs(value)<=60&&Number.isInteger(value*2)) lines.home_spread=matching[0]==='home'?value:-value;
+    }
+    const total=text.match(/^Total:\s*(\d+(?:\.\d+)?)\s*$/);
+    if(total&&Number(total[1])>=100&&Number(total[1])<=400&&Number.isInteger(Number(total[1])*2)) lines.total=Number(total[1]);
+    if(!text.startsWith('Moneyline:')) continue;
     const match=text.match(/^Moneyline:\s*(.+?)\s+([+−-]\d+),\s*(.+?)\s+([+−-]\d+)\s*$/);
     if(!match) throw new Error('Unrecognized FanDuel moneyline format.');
     const sides=[[match[1],match[2]],[match[3],match[4]]];
@@ -54,7 +64,7 @@ export function parseFanduelArticle(article,date,games,now=Date.now()) {
     const home=price(matchup.home_team),away=price(matchup.away_team);
     if(normalize(sides[0][0])===normalize(sides[1][0])||quotes.has(matchup.game_id)) throw new Error('Duplicate FanDuel matchup.');
     quotes.set(matchup.game_id,{game_id:matchup.game_id,home_id:matchup.home_id,away_id:matchup.away_id,tipoff:matchup.tipoff_utc,
-      home_moneyline:home,away_moneyline:away,home_probability:fairProbability(home,away)});
+      home_moneyline:home,away_moneyline:away,home_probability:fairProbability(home,away),...lines});
   }
   if(!quotes.size) throw new Error('No matched FanDuel moneylines are published.');
   return {source:'FanDuel Research',source_url:fanduelArticle(date),published_at:published,updated_at:updated,quotes:[...quotes.values()]};

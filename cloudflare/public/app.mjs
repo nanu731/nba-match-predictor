@@ -1,6 +1,7 @@
 import {setupArchive,loadArchiveSeason,archiveAccuracy,roundedScore} from './archive.mjs';
 import {setupVegas} from './vegas.mjs';
 import {setupUpsets} from './upset.mjs';
+import {setupPicks} from './picks.mjs';
 
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -29,6 +30,7 @@ const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</
 const archive=setupArchive({json,team,teams,escape,empty,dateLabel});
 const vegas=setupVegas({json,escape,dateLabel});
 const upsets=setupUpsets({json,escape,dateLabel,team});
+const picks=setupPicks({json,escape,logo,dateLabel});
 
 let accuracyLoading=false;
 async function refreshAccuracy() {
@@ -90,6 +92,7 @@ function activate(panel,focus=false) {
   }
   window.scrollTo({top:0,behavior:'instant'});
   glide($(panel));
+  if(panel==='picks') picks.refresh();
   if(panel==='archive') archive.refresh();
   if(panel==='guide') refreshAccuracy();
   if(panel==='vegas') vegas.refresh();
@@ -304,7 +307,7 @@ async function load({full=false}={}) {
   setupTeams();updateRestControls();renderToday();$('schedule').removeAttribute('aria-busy');renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Select Refresh to try again.':'');
   $('refresh').disabled=false;loading=false;
 }
-$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();});
+$('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();});
 document.addEventListener('load',event=>{if(event.target.matches?.('.team-logo img')) event.target.parentElement.classList.remove('is-loading');},true);
 document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo img')) {event.target.hidden=true;event.target.parentElement.classList.remove('is-loading');}},true);
 setInterval(()=>{
@@ -314,9 +317,9 @@ setInterval(()=>{
     Date.parse(row.tipoff_utc), Date.parse(slate.schedule.retrieved_at)+1200000,
     (forecastModel==='darko'?row.darko_prediction?.valid_until:slate.team_valid_until)??Infinity)<=now())) renderToday();
 },60000);
-setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();}},300000);
+setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
-if(['archive','upsets'].includes(location.hash.slice(1))) activate(location.hash.slice(1));
+if(['archive','upsets','picks'].includes(location.hash.slice(1))) activate(location.hash.slice(1));
 try {
   const cached=JSON.parse(sessionStorage.getItem(slateCacheKey));
   const age=Date.now()-cached?.saved;
@@ -325,3 +328,5 @@ try {
   }
 } catch {}
 load({full:true});
+
+setInterval(()=>{if(!document.hidden&&!$('picks').hidden) picks.refresh();},60000);

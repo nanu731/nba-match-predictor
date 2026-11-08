@@ -63,3 +63,6 @@ AGENTS.md
 /cloudflare/.dev.vars
 /cloudflare/bootstrap*.sql
 /cloudflare/.env*
+
+# Local design review captures
+.impeccable/review/

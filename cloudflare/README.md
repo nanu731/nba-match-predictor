@@ -285,3 +285,52 @@ scores. The research-price subset (+120 or longer, or at most 45% no-vig) is
 reported separately at the watch's earlier cutoff. The research used later prices
 and NBA injury reports, so its historic results do not become this watch's results.
 No close-loss probability or new fitted model is introduced.
+
+### Picks of the Day
+
+`GET /api/picks?date=YYYY-MM-DD` reads permanent daily selections from November 8,
+2026 onward. The default is the current New York date. Earlier, invalid and future
+dates are rejected. The tab follows Today across midnight unless the reader chooses
+a historical date.
+
+Selection starts at noon America/New_York on the next successful scheduled refresh;
+launch day starts on its first successful refresh. Each category independently
+waits for its first valid pregame candidate. An insert-only `daily-pick:v1:DATE:TYPE`
+cache record fixes that selection and line for the day. SQL checks tipoff and input
+expiry against the database clock before accepting the first write. Later refreshes,
+stronger candidates and line changes cannot replace it. No historical picks are
+fabricated or backfilled.
+
+- Winner: largest available DARKO win probability, taking either side.
+- Total: largest absolute Team projected total minus sportsbook total. Its sign
+  determines Over or Under. Squaring this gap would give the same ranking.
+- Spread Spotlight: DARKO home margin plus the home sportsbook handicap. Positive
+  chooses home; negative chooses away with the opposite handicap. Rank the absolute
+  gap in points. This is not a calibrated probability of covering or a proven edge.
+
+The same game may fill multiple categories. Only unstarted 2026–27 regular-season
+matchups with current inputs qualify. A missing category stays empty until a valid
+estimate arrives before tipoff. Exact zero gaps produce no directional pick. Ties
+in rankings use scheduled tipoff, then game ID, for repeatability.
+
+FanDuel Research article spread/total lines are preferred when the matched pregame
+article update and retrieval are within 70 minutes. Missing or stale FanDuel markets
+fall back independently to paired DraftKings lines in ESPN's schedule, retrieved
+within ten minutes. Article lines can lag the sportsbook; neither source establishes
+the bookmaker's exact quote time. FanDuel's separate projected favorite/probability
+is never used as our prediction. Parser failures preserve existing cache policy.
+The existing schedule job refreshes the article through its existing 14-minute
+attempt limiter; no new paid feed, dependency or scheduler is introduced.
+
+ESPN finals, including overtime, grade each fixed selection separately. Total or
+spread equality is a push. Changed teams/tipoff, cancellation or postponement is
+ungraded. Results update on read from the existing results/observed-game records;
+the saved prediction and sportsbook line remain unchanged. Accuracy here describes
+these selected picks, not the full model's performance or betting return.
+
+`src/picks.mjs` owns ranking, first-write persistence and grading; `public/picks.mjs`
+owns the date picker and display. `tests/picks.test.mjs` covers signs, chronology,
+freshness, source priority, immutability, database-clock rejection, grading and date
+validation. `scripts/check-picks-browser.mjs` uses browser-only examples to check
+history, fixed expired-source selections, all result states, source disclosures,
+failed updates, keyboard navigation, mobile, landscape and reduced motion.

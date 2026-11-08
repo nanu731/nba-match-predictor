@@ -10,6 +10,7 @@ future predictive accuracy. Original scores and subsequent corrections remain.
 | Methodology | [Source audit](methodology/independent-source-audit.md), [reliability follow-up](methodology/reliability-follow-up.md) | Original expert rounds and limitations |
 | Usability | [Final recorded round](usability/usability-round-4.json), [fan copy review 1](usability/fan-copy-review-1.md), [fan copy review 2](usability/fan-copy-review-2.md) | Four usability rounds and two fan copy reviews |
 | Appearance | [Appearance summary](appearance/appearance-summary.md) | Design critiques, all rounds, references, and mechanical checks |
+| Picks of the Day | [Implementation review](picks-of-the-day.md) | Confirmed rules, scoped design review and verification |
 | Website copy | [Three-reader review](copy-review.md) | Original and revised grades, reviewer summaries, corrections and coverage limits |
 | Upset Watch | [Local draft reviews](upset-watch.md) | Three independent rubrics, original grades, corrections and final 96/100 average |
 

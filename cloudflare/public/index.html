@@ -20,6 +20,7 @@
   <main id="main-content">
     <nav aria-label="Predictor sections"><ul class="nav-tabs" role="tablist">
       <li role="presentation"><button class="nav-link active" id="tab-today" role="tab" aria-selected="true" aria-controls="today" data-panel="today">Today</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-picks" role="tab" aria-selected="false" aria-controls="picks" tabindex="-1" data-panel="picks">Picks of the Day</button></li>
       <li role="presentation"><button class="nav-link" id="tab-players" role="tab" aria-selected="false" aria-controls="players" tabindex="-1" data-panel="players">Players</button></li>
       <li role="presentation"><button class="nav-link" id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1" data-panel="compare">Compare</button></li>
       <li role="presentation"><button class="nav-link" id="tab-archive" role="tab" aria-selected="false" aria-controls="archive" tabindex="-1" data-panel="archive">Archive</button></li>
@@ -39,6 +40,14 @@
       <button id="use-team-forecast" class="btn" type="button" hidden>Show Team forecasts</button>
       <div id="schedule" aria-busy="true"><div class="game-list" aria-hidden="true"><div class="forecast-skeleton"></div><div class="forecast-skeleton"></div></div></div>
       <details class="freshness-details"><summary>Sources</summary><p>Games and news: ESPN. Injury reports: Sleeper for the Team adjustment; ESPN for DARKO.</p></details>
+    </section>
+    <section id="picks" class="tab-pane" role="tabpanel" aria-labelledby="tab-picks" hidden>
+      <h2>Picks of the Day</h2>
+      <p class="picks-intro">DARKO for winners and spreads. Team for total points. Daily selections saved before tipoff, with results after the final.</p>
+      <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
+      <p id="picks-status" class="feed-status" role="status">Loading today’s picks…</p>
+      <div id="daily-picks" class="daily-picks" aria-live="polite"><div class="forecast-skeleton" aria-hidden="true"></div></div>
+      <details class="comparison-assumptions"><summary>How the picks are chosen</summary><p>Top win chance uses the highest DARKO probability. Total-points pick uses the biggest absolute difference between the Team projected total and the sportsbook line. Spread Spotlight uses the biggest gap between DARKO’s projected margin and the spread; it is a points comparison, not a verified chance of covering.</p><p>Picks are saved from noon New York time each day, with the launch day’s picks saved on its first successful update. Only games that have not started qualify when a pick is saved. Each category waits for its first valid estimate, then stays fixed for that date. The same game can appear more than once. Use the date picker to revisit saved picks from November 8, 2026 onward. We prefer a FanDuel article line collected and updated within 70 minutes, then use DraftKings through ESPN from a schedule collected within ten minutes. Article prices can lag the sportsbook; the exact quote time is unknown. Each pick names its source. Missing or expired estimates cannot be saved as new picks. Saved picks stay visible through the day and in the date history. A push means the final total or adjusted margin exactly matched the line; it is neither correct nor incorrect. Canceled, postponed or rescheduled games are not graded.</p></details>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
       <div class="players-toolbar"><h2>Player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
@@ -109,13 +118,13 @@
       </div>
       <p id="upset-status" class="feed-status" role="status">Loading underdog comparisons…</p>
       <details class="comparison-assumptions"><summary>How Upset Watch works</summary>
-        <h4>Which games are included</h4>
+        <h3>Which games are included</h3>
         <p>The underdog is the team with a sportsbook win chance below 50%, after removing the bookmaker’s margin. All three percentages refer to that team. At 40%, it is still more likely to lose than win.</p>
         <p>DARKO uses player ratings and expected minutes. The original Team model uses team strength, recent results, home court and rest. If the sportsbook gives an underdog 30% and DARKO gives it 40%, DARKO rates its chance 10 percentage points higher.</p>
-        <h4>When comparisons are saved</h4>
+        <h3>When comparisons are saved</h3>
         <p>We save the first valid comparison between 60 and 50 minutes before scheduled tipoff. Earlier previews can change and do not count in the results. Saved odds and predictions stay fixed, even if the favorite changes. A rescheduled start needs a new comparison.</p>
         <p>Odds come from DraftKings through ESPN and must have been collected within ten minutes. We know when we collected them, but not when the bookmaker last changed them. Games with missing data or a missed collection window are labeled. An even sportsbook matchup has no underdog.</p>
-        <h4>Reading the results</h4>
+        <h3>Reading the results</h3>
         <p>Sorting helps you find close matchups or disagreements. Upset Watch uses the existing predictions and adds no injury, rest or matchup bonuses. Its results compare saved predictions on the same games; a betting advantage would need separate evidence.</p>
         <p>In our five-season study, underdog wins were associated with recent results and reported absences. Those patterns did not improve predictions beyond the sportsbook odds in the test. We show recent form and medical Out reports as context and leave the win chances unchanged.</p>
         <p>Results separate upset wins, close losses and other losses. A close loss means losing by five or fewer points, or losing in overtime; it still counts as a loss. A larger loss stays unclassified if overtime is unknown. The watch predicts wins, not the chance of a close loss.</p>
@@ -131,7 +140,7 @@
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
       <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p>
       <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>
-      <p><strong>Which model am I seeing?</strong> Today lets you choose Team or DARKO. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
+      <p><strong>Which model am I seeing?</strong> Today lets you choose Team or DARKO. Picks of the Day uses DARKO for winners and spreads, and Team for totals. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
       <section aria-labelledby="historical-accuracy-title">
         <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
         <p>The share of games where each model picked the winning team.</p>
@@ -154,7 +163,7 @@
           <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
           <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
         </table></div>
-        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log and labeled DARKO estimates rebuilt from saved pregame inputs. Historical Team replays and even picks are excluded. Each model may cover different games, and a small sample cannot establish which is better.</p>
+        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log and labeled DARKO estimates rebuilt from saved pregame inputs. Historical Team replays and even picks are excluded. This table covers all saved game forecasts, not just Picks of the Day. Each model may cover different games, and a small sample cannot establish which is better.</p>
       </section>
       <details id="model-guide" class="model-guide">
         <summary>How the model works</summary>

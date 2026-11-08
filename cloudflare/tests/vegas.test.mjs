@@ -260,3 +260,13 @@ test('closing recovery includes games finalized across a month boundary',async t
   assert.equal(calls,1);
   assert.ok(db.raw.prepare('SELECT payload FROM cache WHERE key=?').get(`market-close:${date}:123`).payload);
 });
+
+test('FanDuel spread and total lines follow the named team, not the article projection',()=>{
+  const now=Date.now(),date=nyDate(new Date(now).toISOString()),game=matchup(date,now);
+  const parsed=parseFanduel(html(date,now,{blocks:[block('Washington Wizards vs. Atlanta Hawks','h3'),
+    block('Projected Favorite: Wizards (99%)'),block('Spread: Hawks (-6.5)'),block('Total: 224.5'),block('Moneyline: Hawks -150, Wizards +130')]}),date,[game],now);
+  assert.equal(parsed.quotes[0].home_spread,-6.5);assert.equal(parsed.quotes[0].total,224.5);
+  const away=parseFanduel(html(date,now,{blocks:[block('Washington Wizards vs. Atlanta Hawks','h3'),
+    block('Spread: Wizards (-4.5)'),block('Total: 0'),block('Moneyline: Hawks -150, Wizards +130')]}),date,[game],now);
+  assert.equal(away.quotes[0].home_spread,4.5);assert.equal(away.quotes[0].total,undefined);
+});

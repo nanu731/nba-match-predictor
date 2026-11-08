@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {dailyPicks,recordDailyPicks,readDailyPicks,gradePick,PICKS_START} from '../src/picks.mjs';
+import {parseGameLines,nyDate} from '../src/feeds.mjs';
+import {writeCache} from '../src/store.mjs';
+
+// Synthetic examples test line orientation and immutable selections, not forecast performance.
+const now=Date.now(),date=nyDate(new Date(now).toISOString()),stamp=new Date(now).toISOString();
+const game=(id,p,margin,total,homeSpread=-5)=>({game_id:id,game_date:date,tipoff_utc:new Date(now+7200000).toISOString(),
+  home_id:'1',away_id:'2',home_team:'Home',away_team:'Away',completed:false,status:'STATUS_SCHEDULED',season_type:2,cup_final:false,
+  prediction:{available:true,score:{available:true,total}},darko_prediction:{available:true,probability:p,valid_until:now+600000,score:{available:true,margin}},
+  betting_lines:{bookmaker:'DraftKings',home_spread:homeSpread,total:220}});
+const options={date,now,schedule:{data:[],retrieved_at:stamp},teamValidUntil:now+600000};
+function memory(t) {
+  const raw=new DatabaseSync(':memory:');raw.exec(readFileSync(new URL('../migrations/0001_initial.sql',import.meta.url),'utf8'));t.after(()=>raw.close());
+  return {raw,prepare(sql){const statement=raw.prepare(sql);const bound=args=>({bind:(...values)=>bound(values),first:async()=>statement.get(...args)??null,
+    all:async()=>({results:statement.all(...args)}),run:async()=>({meta:{changes:Number(statement.run(...args).changes)}})});return bound([]);}};
+}
+
+test('line parsing uses paired home/away signs, ignores mismatched identities and rejects inconsistent totals',()=>{
+  const row={provider:{id:'100',name:'DraftKings'},homeTeamOdds:{team:{id:'1'}},awayTeamOdds:{team:{id:'2'}},
+    pointSpread:{home:{close:{line:'-5.5'}},away:{close:{line:'+5.5'}}},total:{over:{close:{line:'o220.5'}},under:{close:{line:'u220.5'}}}};
+  assert.deepEqual(parseGameLines([row],'1','2'),{bookmaker:'DraftKings',home_spread:-5.5,total:220.5});
+  assert.equal(parseGameLines([row],'2','1'),null);
+  const inconsistent=structuredClone(row);inconsistent.pointSpread.away.close.line='-5.5';inconsistent.total.under.close.line='u221.5';
+  assert.equal(parseGameLines([inconsistent],'1','2'),null);
+  assert.equal(parseGameLines([row,row],'1','2'),null);
+  assert.equal(parseGameLines([{...row,pointSpread:undefined,total:undefined,overUnder:0}],'1','2'),null);
+});
+
+test('winner, total and spread rank their intended models and preserve spread sign for favorites and underdogs',()=>{
+  const rows=[game('a',.8,8,224),game('b',.35,1,208),game('c',.6,3,226)];
+  const picks=dailyPicks(rows,options);
+  assert.equal(picks.winner[0].game_id,'a');assert.equal(picks.winner[0].side,'home');
+  assert.equal(picks.total[0].game_id,'b');assert.equal(picks.total[0].direction,'Under');assert.equal(picks.total[0].gap,12);
+  assert.equal(picks.spread[0].game_id,'b');assert.equal(picks.spread[0].side,'away');assert.equal(picks.spread[0].line,5);assert.equal(picks.spread[0].gap,4);
+  const same=dailyPicks([rows[0]],options);assert.equal(same.spread[0].gap,3);assert.equal(same.total[0].projection,224);
+  assert.equal(rows[0].betting_lines.home_spread,-5,'selection does not mutate feed data');
+});
+
+test('only unstarted games and fresh estimates qualify; equal lines produce no lean',()=>{
+  const row=game('a',.8,8,224);
+  for(const change of [{completed:true},{status:'STATUS_IN_PROGRESS'},{tipoff_utc:stamp},{game_date:'2020-01-01'},{season_type:3},{cup_final:true}])
+    assert.equal(dailyPicks([{...row,...change}],options).winner.length,0);
+  assert.equal(dailyPicks([row],{...options,schedule:{data:[],retrieved_at:new Date(now-600001).toISOString()}}).winner.length,0);
+  const expired={...row,darko_prediction:{...row.darko_prediction,valid_until:now}};
+  assert.equal(dailyPicks([expired],options).spread.length,0);
+  assert.equal(dailyPicks([row],{...options,teamValidUntil:now}).total.length,0);
+  const even=game('even',.5,5,220);assert.equal(dailyPicks([even],options).winner.length,0);assert.equal(dailyPicks([even],options).total.length,0);assert.equal(dailyPicks([even],options).spread.length,0);
+});
+
+test('recent matched FanDuel article lines take priority by market; stale or mismatched articles use DraftKings',()=>{
+  const row=game('a',.8,8,224),quote={game_id:'a',home_id:'1',away_id:'2',tipoff:row.tipoff_utc,kind:'pregame',
+    source_retrieved_at:stamp,updated_at:stamp,total:230,home_spread:-7,source_url:'https://www.fanduel.com/research/example'};
+  const fd=q=>({...options,fanduel:{data:{games:[q]},retrieved_at:stamp}});
+  const preferred=dailyPicks([row],fd(quote));assert.equal(preferred.total[0].quote.bookmaker,'FanDuel');assert.equal(preferred.total[0].direction,'Under');assert.equal(preferred.spread[0].gap,1);
+  for(const changed of [{...quote,home_id:'2'},{...quote,tipoff:stamp},{...quote,updated_at:new Date(now-4200001).toISOString()},{...quote,updated_at:new Date(now+1).toISOString()}])
+    assert.equal(dailyPicks([row],fd(changed)).total[0].quote.bookmaker,'DraftKings');
+  assert.equal(dailyPicks([row],fd({...quote,total:undefined})).total[0].quote.bookmaker,'DraftKings');
+});
+
+test('daily picks are first-write permanent, wait per category and cannot be saved after tipoff',async t=>{
+  const db=memory(t),first=dailyPicks([game('first',.8,8,224)],options);
+  const captureDate=PICKS_START;
+  await recordDailyPicks(db,{winner:first.winner,total:[],spread:[]},captureDate,now);
+  const later=dailyPicks([game('later',.9,10,230)],options);
+  await recordDailyPicks(db,later,captureDate,now);
+  const saved=await readDailyPicks(db,captureDate,date,now);
+  assert.equal(saved.entries.winner.game_id,'first');assert.equal(saved.entries.total.game_id,'later');assert.equal(saved.entries.spread.game_id,'later');
+  const after=await readDailyPicks(db,captureDate,date,now+86400000);
+  assert.equal(after.entries.winner.game_id,'first','saved picks remain visible after their source expires');
+  const race=memory(t);
+  await recordDailyPicks(race,{winner:[{...first.winner[0],tipoff:new Date(now-60000).toISOString(),valid_until:now+600000}]},PICKS_START,now-120000);
+  assert.equal(race.raw.prepare('SELECT count(*) AS n FROM cache').get().n,0,'database clock blocks a stale inference from saving after tipoff');
+  const beforeNoon=Date.parse('2026-11-09T16:59:00Z');
+  const future={...first.winner[0],valid_until:beforeNoon+3600000,tipoff:new Date(beforeNoon+3600000).toISOString()};
+  await recordDailyPicks(db,{winner:[future]},'2026-11-09',beforeNoon);
+  assert.equal(db.raw.prepare("SELECT count(*) AS n FROM cache WHERE key LIKE 'daily-pick:v1:2026-11-09%'").get().n,0);
+});
+
+test('settlement grades winner, totals and spreads including pushes; schedule changes are not graded',()=>{
+  const final={...game('a',.8,8,224),status:'STATUS_FINAL',completed:true,home_score:112,away_score:108};
+  const base={game_id:'a',home_id:'1',away_id:'2',tipoff:final.tipoff_utc};
+  assert.equal(gradePick({...base,category:'winner',side:'home'},final).state,'correct');
+  assert.equal(gradePick({...base,category:'winner',side:'away'},final).state,'incorrect');
+  assert.equal(gradePick({...base,category:'total',direction:'Over',quote:{value:220}},final).state,'push');
+  assert.equal(gradePick({...base,category:'total',direction:'Under',quote:{value:221}},final).state,'correct');
+  assert.equal(gradePick({...base,category:'spread',side:'home',line:-5},final).state,'incorrect');
+  assert.equal(gradePick({...base,category:'spread',side:'away',line:4},final).state,'push');
+  assert.equal(gradePick({...base,category:'winner',side:'home'},{...final,tipoff_utc:stamp}).state,'ungraded');
+  assert.equal(gradePick({...base,category:'winner',side:'home'},{...final,home_score:108}).state,'pending');
+});
+
+test('ESPN finals update the displayed result without altering the saved pick or price',async t=>{
+  const db=memory(t),picks=dailyPicks([game('first',.8,8,224)],options);
+  await recordDailyPicks(db,picks,PICKS_START,now);
+  const original=db.raw.prepare("SELECT payload FROM cache WHERE key=?").get(`daily-pick:v1:${PICKS_START}:total`).payload;
+  const final={...game('first',.8,8,224),status:'STATUS_FINAL',completed:true,home_score:112,away_score:108};
+  db.raw.prepare('INSERT INTO results(game_id,game_date,season,payload) VALUES(?,?,?,?)').run('first',date,2026,JSON.stringify(final));
+  const displayed=await readDailyPicks(db,PICKS_START,date,now+86400000);
+  assert.equal(displayed.entries.winner.result.state,'correct');
+  assert.equal(displayed.entries.total.result.state,'push');assert.equal(displayed.entries.spread.result.state,'incorrect');
+  assert.equal(db.raw.prepare('SELECT payload FROM cache WHERE key=?').get(`daily-pick:v1:${PICKS_START}:total`).payload,original);
+});
+
+test('calendar endpoint rejects dates before launch, invalid dates and future dates before reading the database',async()=>{
+  const {default:worker}=await import('../src/worker.mjs');
+  for(const date of ['2026-11-07','2026-02-30','2099-01-01','nonsense']) {
+    const response=await worker.fetch(new Request(`https://example.test/api/picks?date=${date}`),{});
+    assert.equal(response.status,400);
+  }
+});
