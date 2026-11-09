@@ -40,7 +40,7 @@ async function refreshAccuracy() {
   rows.setAttribute('aria-busy','true');
   try {
     const data=await loadArchiveSeason(json,await json('/api/archive'));
-    rows.innerHTML=[['team','Team model (original)'],['darko','DARKO']].map(([model,label])=>{
+    rows.innerHTML=[['darko','DARKO'],['team','Team model (original)']].map(([model,label])=>{
       const {correct,total}=archiveAccuracy(data.games,model);
       return `<tr><th scope="row">${label}</th><td>${correct} / ${total}</td><td>${total?(100*correct/total).toFixed(1)+'%':'No picks'}</td></tr>`;
     }).join('');

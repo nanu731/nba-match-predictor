@@ -49,7 +49,7 @@ export function archiveTableRows(game) {
     const outcome=value=>key==='win'?pickResult(value==null?null:value/100,game.final):
       value==null||actual==null?'Unavailable':`${signed(actual-value)} ${errorUnit}`;
     const result=key==='win'?(actual==null?'Pending':actual===100?'Win':'Loss'):estimate(actual);
-    return `<tr><th scope="row">${title}</th><td>${estimate(original)}</td><td>${estimate(alternative)}</td><td>${result}</td><td>${outcome(original)}</td><td>${outcome(alternative)}</td></tr>`;
+    return `<tr><th scope="row">${title}</th><td>${estimate(alternative)}</td><td>${estimate(original)}</td><td>${result}</td><td>${outcome(alternative)}</td><td>${outcome(original)}</td></tr>`;
   }).join('');
 }
 
@@ -218,12 +218,12 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       return `Win chance: ${chance}<br>Projected score: ${projected}`;
     };
     const source = /^\d+$/.test(game.game_id) ? `<a href="https://www.espn.com/nba/game/_/gameId/${game.game_id}">View on ESPN</a>` : '';
-    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}</span>${final?`<span class="archive-picks">${game.win?.kind==='replay'?'Team replay':'Team'} ${pickResult(game.win?.probability,final)} · DARKO ${pickResult(game.darko?.win?.probability,final)}</span>`:''}</summary>
+    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}</span>${final?`<span class="archive-picks">DARKO ${pickResult(game.darko?.win?.probability,final)} · ${game.win?.kind==='replay'?'Team replay':'Team'} ${pickResult(game.win?.probability,final)}</span>`:''}</summary>
       <div class="archive-game-body"><dl>
-        <div><dt>Team model</dt><dd>${modelSummary(game,game.team_unavailable)}</dd></div>
         <div><dt>DARKO</dt><dd>${modelSummary(game.darko,game.darko?.unavailable)}</dd></div>
+        <div><dt>Team model</dt><dd>${modelSummary(game,game.team_unavailable)}</dd></div>
         <div><dt>ESPN result</dt><dd>${actual}</dd></div>
-      </dl><div class="table-scroll" tabindex="0" role="region" aria-label="Forecast comparisons for ${escape(game.label)}"><table class="table archive-errors"><caption>Win and loss refer to the home team. Score error is the actual margin or total minus the forecast.</caption><thead><tr><th scope="col">Measure</th><th scope="col">Team estimate</th><th scope="col">DARKO estimate</th><th scope="col">Actual</th><th scope="col">Team result / error</th><th scope="col">DARKO result / error</th></tr></thead><tbody>${archiveTableRows(game)}</tbody></table></div>
+      </dl><div class="table-scroll" tabindex="0" role="region" aria-label="Forecast comparisons for ${escape(game.label)}"><table class="table archive-errors"><caption>Win and loss refer to the home team. Score error is the actual margin or total minus the forecast.</caption><thead><tr><th scope="col">Measure</th><th scope="col">DARKO estimate</th><th scope="col">Team estimate</th><th scope="col">Actual</th><th scope="col">DARKO result / error</th><th scope="col">Team result / error</th></tr></thead><tbody>${archiveTableRows(game)}</tbody></table></div>
       ${game.team_recovered?'<p class="feed-status">Saved Team estimates come from their original pregame records.</p>':''}
       ${game.win?.kind==='replay'||game.score?.kind==='replay'?'<p class="feed-status">An estimate labeled Historical replay was calculated after the game using earlier game dates. Only that estimate is excluded from saved-pick accuracy.</p>':''}
       ${game.darko?.reconstructed?'<p class="feed-status">DARKO estimate recalculated using inputs saved before tipoff.</p>':''}${source}</div>
@@ -270,7 +270,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     const coverage = season ? `${dateRangeLabel.format(new Date(data.start))} – ${dateRangeLabel.format(new Date(data.regular_season_end))} · ` : '';
     status.textContent = status.dataset.error ? 'Could not refresh the archive. Showing the last loaded games.' :
       `${coverage}${games.length} ${games.length === 1 ? 'game' : 'games'} · ${games.filter(game=>game.final).length} final${games.filter(game=>game.final).length===1?'':'s'}`;
-    charts.innerHTML=['team','darko'].map(model=>{
+    charts.innerHTML=['darko','team'].map(model=>{
       const modelName=model==='darko'?'DARKO':'Team model';
       const allPoints=games.flatMap((game,index)=>{
         const [estimate,actual]=comparisons(game,model)[key];

@@ -79,7 +79,7 @@
     </section>
     <section id="archive" class="tab-pane" role="tabpanel" aria-labelledby="tab-archive" hidden>
       <h2>Game archive</h2>
-      <p>Compare Team and DARKO predictions with final scores from ESPN. The archive covers the regular season from opening night, October 20, 2026, and lets you follow each team’s 82-game schedule.</p>
+      <p>Compare DARKO and Team predictions with final scores from ESPN. The archive covers the regular season from opening night, October 20, 2026, and lets you follow each team’s 82-game schedule.</p>
       <div class="archive-controls">
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
         <div><label for="archive-team">Team</label><select id="archive-team"><option value="all">All teams</option></select></div>
@@ -157,16 +157,16 @@
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
       <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p>
       <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>
-      <p><strong>Which model am I seeing?</strong> Today lets you choose Team or DARKO. Picks of the Day uses DARKO for winners and spreads, and Team for totals. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
+      <p><strong>Which model am I seeing?</strong> Today lets you choose DARKO or Team. Picks of the Day uses DARKO for winners and spreads, and Team for totals. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
       <section aria-labelledby="historical-accuracy-title">
         <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
         <p>The share of games where each model picked the winning team.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Historical winner accuracy by model and season"><table class="table model-weight-table historical-accuracy">
-          <thead><tr><th scope="col">Season</th><th scope="col">Team (original)</th><th scope="col">DARKO</th></tr></thead>
+          <thead><tr><th scope="col">Season</th><th scope="col">DARKO</th><th scope="col">Team (original)</th></tr></thead>
           <tbody>
-            <tr data-accuracy-season="2023"><th scope="row">2023–24</th><td>Training season</td><td>Not tested</td></tr>
-            <tr data-accuracy-season="2024"><th scope="row">2024–25</th><td>66.2%<span class="weight-detail">814 / 1,230</span></td><td>Not tested</td></tr>
-            <tr data-accuracy-season="2025"><th scope="row">2025–26</th><td>68.3%<span class="weight-detail">840 / 1,230</span></td><td>Not tested</td></tr>
+            <tr data-accuracy-season="2023"><th scope="row">2023–24</th><td>Not tested</td><td>Training season</td></tr>
+            <tr data-accuracy-season="2024"><th scope="row">2024–25</th><td>Not tested</td><td>66.2%<span class="weight-detail">814 / 1,230</span></td></tr>
+            <tr data-accuracy-season="2025"><th scope="row">2025–26</th><td>Not tested</td><td>68.3%<span class="weight-detail">840 / 1,230</span></td></tr>
           </tbody>
         </table></div>
         <p>A home win chance above 50% picks home. Below 50% picks away. Exactly 50% is an even pick and is excluded from the percentage.</p>
@@ -184,7 +184,11 @@
       </section>
       <details id="model-guide" class="model-guide">
         <summary>How the model works</summary>
-        <h3>Win model: logistic regression</h3>
+        <h3>DARKO-based model</h3>
+        <p>A possession is a team’s turn with the ball. The player ratings come from DARKO’s Daily Plus Minus (DPM). DPM estimates how many points a player adds on offense or prevents on defense per 100 possessions, compared with an average player. <a href="https://www.darko.app/about">DARKO methodology</a></p>
+        <p>The DARKO model starts with DARKO’s expected minutes and removes players listed as Out by ESPN. It projects up to ten available players per team and divides 240 minutes among them, up to 42 minutes per player. A replacement’s rating counts in proportion to the minutes they are expected to play. Players with uncertain status are assumed to play.</p>
+        <p>Expected pace (possessions per game), league scoring and home court turn the two rotations into projected scores. The projected scoring gap then sets the win chance. These are experimental estimates based on projected rotations.</p>
+        <h3>Team win model: logistic regression</h3>
         <p>The Team win model uses logistic regression. It learns how much weight to give each input and converts their combined contributions into a win chance. A method called ridge regularization limits large weights on the four team-difference inputs, reducing the influence of noise. The home-court weight has no such penalty.</p>
         <p>Team differences are measured as home minus away. The model multiplies each input by its weight and adds the five contributions to get <var>z</var>. A positive result favors home; a negative result favors away.</p>
         <div id="model-weights" aria-live="polite"><p>Open this section to load the learned weights.</p></div>
@@ -204,10 +208,6 @@
         <p>Scheduled predictions use completed regular-season games from strictly earlier New York game dates. Future hypothetical comparisons can also use today’s already-known finals. The win model needs at least five earlier games per team across seasons; the score model needs at least five earlier games per team in the current season.</p>
         <p>During win-model training, each earlier season received half the fitting weight of the next; the score regressions weighted eligible training games equally. Learned weights stay fixed while new results update the inputs.</p>
         <p>On Today, recent reports of players out for medical reasons can move the Team model’s win chance. The experimental adjustment adds 0.071 to the combined value, z, for each additional away-team Out compared with home. It uses recent Sleeper news timestamps as a freshness check. The projected score and the Archive’s baseline forecasts use game results.</p>
-        <h4>DARKO model</h4>
-        <p>A possession is a team’s turn with the ball. The player ratings come from DARKO’s Daily Plus Minus (DPM). DPM estimates how many points a player adds on offense or prevents on defense per 100 possessions, compared with an average player. <a href="https://www.darko.app/about">DARKO methodology</a></p>
-        <p>The DARKO model starts with DARKO’s expected minutes and removes players listed as Out by ESPN. It projects up to ten available players per team and divides 240 minutes among them, up to 42 minutes per player. A replacement’s rating counts in proportion to the minutes they are expected to play. Players with uncertain status are assumed to play.</p>
-        <p>Expected pace (possessions per game), league scoring and home court turn the two rotations into projected scores. The projected scoring gap then sets the win chance. These are experimental estimates based on projected rotations.</p>
         <h4>How the models were trained</h4>
         <p>Training started with 1,230 regular-season games from 2023–24. For each game, we built inputs from earlier game dates and used the recorded winner and final score as the answers to learn from. The score model used games where both teams already had at least five games that season.</p>
         <p>We compared candidate models on later games in 2024–25. We then tested the selected win model on 2025–26 and later ran a separate historical replay for the score model on that season. We then trained the selected methods again using eligible games across all three seasons for the live site.</p>

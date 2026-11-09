@@ -73,7 +73,7 @@ test('winner results score both sides, preserve even picks and show home outcome
   assert.equal(pickResult(undefined,homeWin),'Unavailable');
   const html=archiveTableRows({final:homeWin,win:{probability:.6},darko:{win:{probability:.4}}});
   const winRow=html.split('</tr>')[0];
-  assert.match(winRow,/<td>60.0%<\/td><td>40.0%<\/td><td>Win<\/td>/);
+  assert.match(winRow,/<td>40.0%<\/td><td>60.0%<\/td><td>Win<\/td>/);
   assert.match(winRow,/✓ Correct/);
   assert.match(winRow,/✗ Incorrect/);
   assert.doesNotMatch(winRow,/100.0%|percentage points/);

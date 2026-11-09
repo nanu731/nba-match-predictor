@@ -45,6 +45,9 @@ try {
     return page;
   }
   const page=await openArchive();
+  assert.match(await page.locator("#archive-charts h3").first().innerText(),/^DARKO/);
+  await page.locator(".archive-game").first().locator("summary").click();
+  assert.equal(await page.locator(".archive-errors").first().locator("thead th").nth(1).innerText(),"DARKO estimate");
   assert.equal(await page.locator('#archive-team option').count(),31,'all metadata teams are available, including teams absent from this month');
   await page.locator('#archive-next').click();
   assert.equal(await page.locator('#archive-page-count').innerText(),'31–38 of 38');
