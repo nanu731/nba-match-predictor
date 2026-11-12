@@ -100,9 +100,8 @@ prepare_darko_slate <- function(path, source_info = NULL,
           paste(out_names[is.na(keys) | !keys %in% roster$player_key], collapse = ", "), ")")
       team <- team[!team$player_key %in% keys, ]
     }
-    if (anyNA(team$mpg)) stop("Missing DARKO projected minutes for ", team_name, " (",
-      paste(team$name[is.na(team$mpg)], collapse = ", "), ")")
-    team <- team[team$mpg > 0, ]
+    # Owner-approved assumption: unprojected workloads receive zero rotation minutes.
+    team <- team[!is.na(team$mpg) & team$mpg > 0, ]
     team <- head(team[order(-team$mpg, team$player_id), ], 10)
     if (nrow(team) < 8L) stop("Fewer than eight rated available players for ", team_name)
     # The highest projected workloads lead the rotation, including reserve call-ups.
@@ -163,7 +162,7 @@ prepare_darko_slate <- function(path, source_info = NULL,
   finished <- clock()
   message(length(ready), " of ", length(games), " pregame matchups prepared")
   if (length(games) && !length(ready) && !length(missing_minutes)) stop("No matchup had verified inputs")
-  list(source = "DARKO", date = as.character(today),
+  list(source = "DARKO", minute_policy = "dash-zero-v1", date = as.character(today),
     ratings_through = as.character(through), ratings_as_of = paste0(through, "T00:00:00Z"),
     acquired_at = metadata$acquired_at, sha256 = tolower(metadata$sha256),
     rotation_as_of = format(finished, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), games = ready,

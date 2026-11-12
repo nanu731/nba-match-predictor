@@ -9,6 +9,7 @@ import {initialState} from '../src/model.mjs';
 import {archiveMonth,readArchive,saveOutsideModelFinals} from '../src/archive.mjs';
 import {nyDate, parseSchedule} from '../src/feeds.mjs';
 import {addDays, seasonFor, rebuildStates, refreshJob, saveScheduledPredictions} from '../src/service.mjs';
+import {darkoPrediction} from '../src/lineup.mjs';
 import {publishDarkoRefresh} from '../src/darko-refresh.mjs';
 
 const schema = readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8');
@@ -379,12 +380,24 @@ test('automated DARKO publication validates source, preserves partial games and 
   await writeCache(db,`schedule:${date}`,scheduled,stamp);
   const players=Array.from({length:300},(_,i)=>({player_id:String(i+1),name:`Fixture ${i}`,team:'Fixture team',
     offense:0,defense:0,mpg:24,pace:100}));
+  scheduled.forEach(row=>{row.home_team='Home fixture';row.away_team='Away fixture';});
+  await writeCache(db,`schedule:${date}`,scheduled,stamp);
+  players[299]={...players[299],team:'Home fixture',mpg:null};
+  players[298]={...players[298],team:'Home fixture',mpg:0};
   const rotation=start=>players.slice(start,start+6).map(player=>({player_id:player.player_id,minutes:40,offense:0,defense:0}));
-  const input={source:'DARKO',date,ratings_through:date,ratings_as_of:`${date}T00:00:00Z`,rotation_as_of:stamp,
+  const input={source:'DARKO',minute_policy:'dash-zero-v1',date,ratings_through:date,ratings_as_of:`${date}T00:00:00Z`,rotation_as_of:stamp,
     rating_snapshot:{source:'DARKO',ratings_through:date,acquired_at:stamp,sha256:'a'.repeat(64),players},
     games:scheduled.map(row=>({game_id:row.game_id,home_id:row.home_id,away_id:row.away_id,possessions:100,home:rotation(0),away:rotation(6)}))};
   assert.equal((await publishDarkoRefresh(db,input,now)).prepared,2);
   const initial=await readCache(db,`darko:${date}`);
+  const assumptions=[{player_id:'300',name:'Fixture 299',team:'Home fixture',assumed_minutes:0}];
+  assert.deepEqual(initial.data.games[0].source.minute_assumptions,assumptions);
+  const model={...bundle,score:{...bundle.score,margin_coefficients:[3],difference_scale:[1]}};
+  const infer=row=>darkoPrediction(model,row,initial,now);
+  assert.deepEqual(infer(scheduled[0]).minute_assumptions,assumptions);
+  await recordForecasts(db,model,scheduled,infer,{...source,forecast_family:'darko'},now);
+  const archived=await readArchive(db,date.slice(0,7),date);
+  assert.deepEqual(archived.games[0].darko.minute_assumptions,assumptions);
   const partial={...input,rotation_as_of:new Date(now+1000).toISOString(),games:input.games.slice(0,1)};
   const result=await publishDarkoRefresh(db,partial,now+1000);
   assert.equal(result.retained,1);

@@ -355,11 +355,13 @@ only the final active selection is graded. No outcome is used to choose a revisi
 
 The official CSV can show an em dash for an unprojected MPG value. The importer
 preserves that value as JSON null, keeps the player's identity, and checks ESPN
-Out listings before preparing the rotation. An available player with missing MPG
-withholds that matchup; complete teams continue. Other malformed numeric values
-still fail validation. Known missing-workload games are removed from current
-serving without deleting archived forecasts, and older refreshes cannot invalidate
-newer rotations. A rejected fresh download/preparation can retry an eligible cached
+Out listings before preparing the rotation. Under the owner-approved `dash-zero-v1`
+policy (November 12, 2026), that exact dash means an assumed zero rotation minutes.
+Live prediction details and saved Archive details name the affected players; the
+raw snapshot still records missing MPG rather than a reported numeric zero.
+At least eight available players with positive projected minutes are still required.
+Other malformed numeric values still fail validation. Older refreshes cannot
+replace newer rotations, and existing archived forecasts are never rewritten. A rejected fresh download/preparation can retry an eligible cached
 rating snapshot with current injuries and its original source timestamps. Valid
 partial slates take priority over cache fallback. Degraded fallback still reports
 a failed refresh so persistent source failures remain visible.
@@ -373,7 +375,8 @@ investigating notifications. No paid scheduling or additional dependencies are u
 | Failure | Automatic response | Recovery / stop condition |
 | --- | --- | --- |
 | DARKO download or preparation fails | Retry eligible validated ratings with original dates and current injury reports | Next scheduled or manual refresh; expired ratings remain unavailable |
-| Missing player minutes or uncertain identity | Withhold affected DARKO matchup; Today displays an explicitly labelled, eligible Team backup | Fresh complete player data; never impute zero minutes |
+| Exact dash for player minutes | Assume zero rotation minutes and name the player in prediction details | Preserve raw missingness and the policy with saved predictions |
+| Malformed minutes, uncertain identity or too few rated players | Withhold affected DARKO matchup; Today displays an explicitly labelled, eligible Team backup | Fresh valid player data; do not guess identities |
 | ESPN/Sleeper transient network or 502/503/504 error | One retry within the original request deadline; retain last good cache on failure | Existing cron retries; no retries for authorization or malformed data |
 | Shared schedule/results unavailable | Suppress forecasts whose required inputs fail freshness checks | Successful scheduled refresh; Team is not a substitute for a missing shared schedule |
 | Injury reports unavailable | Eligible unadjusted Team baseline; DARKO requires its own validated rotation | Restore reports; absent reports do not mean healthy players |

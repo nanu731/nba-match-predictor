@@ -243,6 +243,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       </dl><div class="table-scroll" tabindex="0" role="region" aria-label="Forecast comparisons for ${escape(game.label)}"><table class="table archive-errors"><caption>Win and loss refer to the home team. Score error is the actual margin or total minus the forecast.</caption><thead><tr><th scope="col">Measure</th><th scope="col">DARKO estimate</th><th scope="col">Team estimate</th><th scope="col">Actual</th><th scope="col">DARKO result / error</th><th scope="col">Team result / error</th></tr></thead><tbody>${archiveTableRows(game)}</tbody></table></div>
       ${game.team_recovered?'<p class="feed-status">Saved Team estimates come from their original pregame records.</p>':''}
       ${game.win?.kind==='replay'||game.score?.kind==='replay'?'<p class="feed-status">An estimate labeled Historical replay was calculated after the game using earlier game dates. Only that estimate is excluded from saved-pick accuracy.</p>':''}
+      ${game.darko?.minute_assumptions?.length?`<p class="feed-status">DARKO assumed 0 minutes for ${game.darko.minute_assumptions.map(player=>escape(player.name)).join(', ')} because their projected minutes were missing.</p>`:''}
       ${game.darko?.reconstructed?'<p class="feed-status">DARKO estimate recalculated using inputs saved before tipoff.</p>':''}${source}</div>
     </details>`;
   }

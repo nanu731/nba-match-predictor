@@ -81,7 +81,7 @@ bad <- players; bad$ODPM[1] <- Inf; write.csv(bad,bad_csv,row.names=FALSE)
 stopifnot(inherits(try(prepare_darko_slate(bad_csv,"2026-11-06",empty_feed,function() now),silent=TRUE),"try-error"))
 cat("PASS: nonfinite/out-of-range ratings and invalid player/roster identities fail before preparation\n")
 
-# An explicit unprojected workload stays missing, never becomes zero.
+# Preserve source missingness while assuming zero minutes in the rotation.
 unprojected <- players[1, ]; unprojected$Player <- "Unprojected Player"
 unprojected$`NBA ID` <- "99"; unprojected$MPG <- "—"
 with_missing <- rbind(players, unprojected)
@@ -92,7 +92,7 @@ jsonlite::write_json(missing$rating_snapshot, snapshot_path, auto_unbox=TRUE, na
 roundtrip <- prepare_darko_slate(snapshot_path, read_feed=empty_feed, clock=function() now)
 stopifnot(is.na(roundtrip$rating_snapshot$players$mpg[17]))
 withheld <- suppressMessages(prepare_darko_slate(bad_csv,"2026-11-06",partial_feed,function() now))
-stopifnot(length(withheld$games)==0L, identical(withheld$missing_minutes_game_ids,list("101")))
+stopifnot(identical(withheld$games,partial$games), withheld$minute_policy=="dash-zero-v1", !"99" %in% withheld$games[[1]]$home$player_id)
 out_feed <- function(url) {
   x <- partial_feed(url)
   if (!grepl("/api/today$",url)) x$injuries <- list(list(team=list(id="2"),
@@ -110,4 +110,4 @@ for (value in c("garbage", "", "Inf", "49", "-1")) {
   write.csv(with_missing,bad_csv,row.names=FALSE)
   stopifnot(inherits(try(prepare_darko_slate(bad_csv,"2026-11-06",empty_feed,function() now),silent=TRUE),"try-error"))
 }
-cat("PASS: missing MPG survives cache roundtrip, withholds affected available teams, allows verified Out/unaffected teams, rejects malformed workloads\n")
+cat("PASS: missing MPG survives cache roundtrip, assumes zero for unprojected players, allows verified Out/unaffected teams, rejects malformed workloads\n")

@@ -123,7 +123,7 @@ export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START
     .sort((a,b) => a.tipoff.localeCompare(b.tipoff) || a.game_id.localeCompare(b.game_id));
   if (!output.games.length) return output;
 
-  const {results:forecasts} = await db.prepare(`SELECT model_id,game_id,home_id,away_id,issued_at,tipoff_utc,target,forecast
+  const {results:forecasts} = await db.prepare(`SELECT model_id,game_id,home_id,away_id,issued_at,tipoff_utc,target,forecast,source
     FROM forecasts WHERE game_id IN (SELECT value FROM json_each(?))
     AND json_extract(source,'$.coverage_verified') = 1
     ORDER BY issued_at DESC, horizon DESC, model_id DESC
@@ -135,6 +135,7 @@ export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START
     if (target[saved.target] || saved.home_id !== game.home_id || saved.away_id !== game.away_id ||
       !(issued < Date.parse(game.tipoff) && issued < Date.parse(saved.tipoff_utc))) continue;
     const value = JSON.parse(saved.forecast);
+    if(target===game.darko) target.minute_assumptions??=JSON.parse(saved.source).minute_assumptions??[];
     if (saved.target === 'win' && Number.isFinite(value.probability) && value.probability >= 0 && value.probability <= 1) {
       target.win = {probability:value.probability, issued:saved.issued_at};
     }
@@ -178,7 +179,7 @@ export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START
       // Earlier preview releases kept inputs only. Rebuild those with an explicit label.
       const result=darkoPrediction(bundle,{...game,game_date:game.date},snapshot,stamp);
       if(!result.available) continue;
-      game.darko={reconstructed:true,inputs_saved:snapshot.retrieved_at,
+      game.darko={reconstructed:true,inputs_saved:snapshot.retrieved_at,minute_assumptions:result.minute_assumptions,
         win:{probability:result.probability},
         score:{home:result.score.home_points,away:result.score.away_points,total:result.score.total,margin:result.score.margin}};
     }
