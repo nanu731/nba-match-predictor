@@ -82,6 +82,8 @@ export async function publishDarkoRefresh(db,input,now=Date.now()) {
     throw new Error('Invalid or expired DARKO refresh.');
   const [schedule,previous,previousRatings]=await Promise.all([
     readCache(db,`schedule:${today}`),readCache(db,`darko:${today}`),readCache(db,'darko-ratings')]);
+  if(previous?.data?.rotation_as_of&&Date.parse(input.rotation_as_of)<Date.parse(previous.data.rotation_as_of))
+    throw new Error('Older rotations cannot replace the current slate.');
   if(!isFresh(schedule,1200,now)||!Array.isArray(schedule.data)) throw new Error('A fresh schedule is required.');
   if(previousRatings?.data&&(ratings.ratings_through<previousRatings.data.ratings_through||
     Date.parse(ratings.acquired_at)<Date.parse(previousRatings.data.acquired_at))) throw new Error('Older ratings cannot replace the saved snapshot.');

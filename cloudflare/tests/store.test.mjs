@@ -401,9 +401,8 @@ test('automated DARKO publication validates source, preserves partial games and 
   assert.equal((await readCache(db,`darko:${date}`)).payload,saved.payload);
   assert.equal((await readCache(db,'darko-ratings')).retrieved_at,'concurrent');
   assert.ok(before.length>=initial.data.games.length);
-  const preserved=await publishDarkoRefresh(db,{...partial,games:[],missing_minutes_game_ids:['123'],
-    rotation_as_of:new Date(now-1000).toISOString()},now+3500);
-  assert.equal(preserved.retained,2);
+  await assert.rejects(publishDarkoRefresh(db,{...partial,games:[],missing_minutes_game_ids:['123'],
+    rotation_as_of:new Date(now-1000).toISOString()},now+3500),/Older rotations/);
   const archiveBefore=rows(raw,'forecasts');
   const withheld=await publishDarkoRefresh(db,{...partial,rotation_as_of:new Date(now+4000).toISOString(),
     missing_minutes_game_ids:['124']},now+4000);
@@ -413,4 +412,5 @@ test('automated DARKO publication validates source, preserves partial games and 
   const zero=await publishDarkoRefresh(db,{...partial,games:[],missing_minutes_game_ids:['123','124'],rotation_as_of:new Date(now+5000).toISOString()},now+5000);
   assert.equal(zero.prepared,0);
   assert.equal((await readCache(db,`darko:${date}`)).data.games.length,0);
+  await assert.rejects(publishDarkoRefresh(db,partial,now+6000),/Older rotations/);
 });
