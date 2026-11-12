@@ -407,3 +407,23 @@ recurring backup. A production restore has not been rehearsed because it overwri
 See [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
 and [D1 import/export](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
 No new providers, dependencies, paid services, or permanent credentials are added.
+
+### Approved secondary final-score source: Sleeper
+
+The owner approved Sleeper final NBA results on November 12, 2026 as an accepted
+backup when ESPN has not supplied a final. This is source policy, not an active
+integration: no usable real-game score endpoint has yet been verified. Sleeper's
+[documented league matchups](https://docs.sleeper.com/#getting-matchups-in-a-league)
+contain fantasy points, not NBA team scores. The checked public routes
+`https://api.sleeper.com/schedule/nba/regular/2026` and
+`https://api.sleeper.app/v1/schedule/nba/regular/2026` returned 403 and 404 respectively.
+Do not treat those routes as implemented or attempt to bypass access controls.
+
+Before enabling this backup, verify a permitted feed with explicit final status,
+actual home/away team scores, game date and team identities. Match it uniquely to
+an existing game, retain Sleeper provenance and retrieval time, and accept only
+completed non-tied basketball scores. Use ESPN first; use Sleeper when its verified
+final fills a missing ESPN final. A later ESPN correction should retain provenance
+rather than conceal a conflict. Final results grade the original pregame forecast
+and feed subsequent game features; they must never rewrite that forecast or fill
+in a prediction that was never saved. Coverage completeness checks still apply.
