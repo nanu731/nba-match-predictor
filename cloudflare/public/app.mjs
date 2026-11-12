@@ -1,3 +1,4 @@
+import {selectForecast} from './forecast.mjs';
 import {setupArchive,loadArchiveSeason,archiveAccuracy,roundedScore} from './archive.mjs';
 import {setupVegas} from './vegas.mjs';
 import {setupUpsets} from './upset.mjs';
@@ -147,8 +148,8 @@ function renderToday() {
   const darkoMissing=darko&&slateRows.some(pregameRow)&&!slateRows.some(row=>
     pregameRow(row)&&row.darko_prediction?.available&&row.darko_prediction.valid_until>now());
   $('forecast-model-note').textContent=darkoMissing?
-    'DARKO forecasts are unavailable for today’s games. You can switch to the Team model, which uses the latest available injury reports.':
-    darko?'Experimental forecast using player ratings, expected lineups and playing time.':
+    'DARKO is unavailable. Eligible games show a clearly labelled Team model backup.':
+    darko?'DARKO uses player ratings and expected minutes. If unavailable, a labelled Team model backup appears when its inputs are current.':
     'Forecasts use team strength, recent results, rest and available injury reports.';
   $('use-team-forecast').hidden=!darkoMissing;
   if(!slate) {$('schedule').innerHTML=empty('Games unavailable','Select Refresh to try again.');return;}
@@ -162,17 +163,18 @@ function renderToday() {
   rows=[...rows].sort((a,b)=>a.tipoff_utc.localeCompare(b.tipoff_utc));
   const available=[],other=[];
   for(const row of rows) {
+    const choice=selectForecast(row,slate,forecastModel,now());
     const injury=row.injury_prediction;
-    const result=forecastModel==='darko'?row.darko_prediction:
-      injury?.injuries?.valid_until>now()?injury:row.prediction;
+    const result=choice?.result??(forecastModel==='darko'?row.darko_prediction:
+      injury?.injuries?.valid_until>now()?injury:row.prediction);
     const pregame=pregameRow(row)&&!stale;
-    const validUntil=forecastModel==='darko'?result?.valid_until:slate.team_valid_until;
+    const validUntil=choice?.model==='team'?slate.team_valid_until:result?.valid_until;
     const fresh=validUntil==null||now()<validUntil;
-    const playable=pregame&&fresh&&(result?.available||result?.score?.available);
+    const playable=!!choice;
     const reports=`<button type="button" class="game-context-button" data-game="${escape(row.game_id)}" aria-label="Player reports for ${escape(row.away_team)} and ${escape(row.home_team)}">Player reports</button>`;
     const label=`${row.away_team} at ${row.home_team}`;
     const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase()))}</span></div>`;
-    if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
+    if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" data-expires="${Math.min(Date.parse(row.tipoff_utc),Date.parse(slate.schedule.retrieved_at)+1200000,validUntil??Infinity,result?.injuries?.valid_until??Infinity)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${choice.fallback?'<p class="withheld-note"><strong>Team model backup</strong> · DARKO inputs are unavailable for this game.</p>':''}${estimate(result,row)}${reports}</article>`);
     else {
       const reason=darkoMissing&&pregame?'':stale||!fresh?'Updated pregame forecasts unavailable.':
         !pregame?'Pregame forecasts are available until tipoff.':result?.reason??'Forecast unavailable.';
@@ -310,20 +312,16 @@ async function load({full=false}={}) {
 $('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();});
 document.addEventListener('load',event=>{if(event.target.matches?.('.team-logo img')) event.target.parentElement.classList.remove('is-loading');},true);
 document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo img')) {event.target.hidden=true;event.target.parentElement.classList.remove('is-loading');}},true);
-setInterval(()=>{
-  if(document.hidden||!slate) return;
-  const visible=new Set([...$('schedule').querySelectorAll('[data-game-card]')].map(row=>row.dataset.gameCard));
-  if(slate.schedule.data.some(row=>visible.has(row.game_id)&&Math.min(
-    Date.parse(row.tipoff_utc), Date.parse(slate.schedule.retrieved_at)+1200000,
-    (forecastModel==='darko'?row.darko_prediction?.valid_until:slate.team_valid_until)??Infinity)<=now())) renderToday();
-},60000);
+setInterval(()=>{if(!document.hidden&&slate&&[...$('schedule').querySelectorAll('[data-expires]')].some(card=>Number(card.dataset.expires)<=now())) renderToday();},60000);
 setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();}},300000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden) load();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) {if(slate) renderToday();load();}});
 if(['archive','upsets','picks'].includes(location.hash.slice(1))) activate(location.hash.slice(1));
 try {
   const cached=JSON.parse(sessionStorage.getItem(slateCacheKey));
   const age=Date.now()-cached?.saved;
-  if(age>=0&&age<300000&&Array.isArray(cached.slate?.schedule?.data)) {
+  if(age>=0&&age<300000&&Number.isFinite(cached.clockSkew)&&
+    cached.slate?.date===new Date(Date.now()+cached.clockSkew).toLocaleDateString('en-CA',{timeZone:'America/New_York'})&&
+    Array.isArray(cached.slate?.schedule?.data)) {
     slate=cached.slate;clockSkew=cached.clockSkew;setupTeams();renderToday();$('schedule').removeAttribute('aria-busy');
   }
 } catch {}

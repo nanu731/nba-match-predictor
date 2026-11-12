@@ -113,6 +113,7 @@ try {
 } catch(error) {log(`::warning::FanDuel comparison not refreshed: ${error.message}`);}
 const result=await automation('POST',snapshot);
 log(JSON.stringify(result));
+for(const item of result.warnings??[]) log(`::warning::DARKO published, but ${item} recovery is pending.`);
 if(process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY,
   `DARKO source through ${result.ratings_through}. Prepared ${result.prepared}/${result.scheduled} pregame matchups, retained ${result.retained}.\n`);
 if(result.prepared<result.scheduled) log('::warning::Some matchups are unavailable. Known missing workloads were withheld; other earlier forecasts retain their original expiry.');

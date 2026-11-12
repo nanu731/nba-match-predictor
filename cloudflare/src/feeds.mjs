@@ -213,9 +213,19 @@ export function parseAvailability(payload) {
 }
 
 async function requestJson(url, fetcher, timeoutMs = 15000) {
-  const response = await fetcher(url, {signal:AbortSignal.timeout(timeoutMs), headers:{Accept:'application/json'}});
-  if (!response.ok) throw new Error(`Source request failed (${response.status})`);
-  return response.json();
+  const signal=AbortSignal.timeout(timeoutMs);
+  for(let attempt=0;attempt<2;attempt++) {
+    let response;
+    try {response=await fetcher(url,{signal,headers:{Accept:'application/json'}});}
+    catch(error) {
+      if(attempt||signal.aborted||!(error instanceof TypeError)) throw error;
+    }
+    if(response?.ok) return response.json();
+    if(response&&(attempt||![502,503,504].includes(response.status)))
+      throw new Error(`Source request failed (${response.status})`);
+    if(response?.body) await response.body.cancel();
+    if(!attempt) await new Promise(resolve=>setTimeout(resolve,250));
+  }
 }
 export async function fetchSchedule(date, {fetcher = fetch} = {}) {
   if (!validDate(date)) throw new Error('Supply one valid schedule date');

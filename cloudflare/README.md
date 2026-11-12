@@ -367,3 +367,43 @@ a failed refresh so persistent source failures remain visible.
 GitHub's hourly schedule is best-effort; skipped no-game runs do not prove forecast
 publication. Verify the publication step and prepared/scheduled coverage when
 investigating notifications. No paid scheduling or additional dependencies are used.
+
+### Contingency and recovery plan
+
+| Failure | Automatic response | Recovery / stop condition |
+| --- | --- | --- |
+| DARKO download or preparation fails | Retry eligible validated ratings with original dates and current injury reports | Next scheduled or manual refresh; expired ratings remain unavailable |
+| Missing player minutes or uncertain identity | Withhold affected DARKO matchup; Today displays an explicitly labelled, eligible Team backup | Fresh complete player data; never impute zero minutes |
+| ESPN/Sleeper transient network or 502/503/504 error | One retry within the original request deadline; retain last good cache on failure | Existing cron retries; no retries for authorization or malformed data |
+| Shared schedule/results unavailable | Suppress forecasts whose required inputs fail freshness checks | Successful scheduled refresh; Team is not a substitute for a missing shared schedule |
+| Injury reports unavailable | Eligible unadjusted Team baseline; DARKO requires its own validated rotation | Restore reports; absent reports do not mean healthy players |
+| FanDuel unavailable | Existing named DraftKings/ESPN prices where available; otherwise no market comparison | Never synthesize a line or silently replace a frozen pick |
+| Optional work fails after DARKO publication | Preserve published forecasts, report which follow-up failed | Schedule job retries archive/market capture; forecasts missed before tipoff stay missing |
+| GitHub schedule delayed/disabled | Eligible existing DARKO remains; then labelled Team backup; then no forecast | Check latest publication step, workflow enabled/default branch, free quota; dispatch existing workflow after fixing cause |
+| OIDC/authentication rejected | Protected writes stop; current eligible artifacts remain | Repair repository/ref/workflow permissions; never weaken identity checks or retry authorization failures indefinitely |
+| Database outage or exhausted quota | API returns sanitized 503; loaded browser data ages out under original deadlines | Inspect D1/account limits and service status; no automatic paid upgrade |
+| Browser storage/network failure | Storage is optional; retain last loaded dated slate, enforce expiry on wake and each minute | Refresh/reconnect; no current forecast from expired schedule |
+| Bad deployment / platform outage | Static files may remain available while API is down; no claim of cross-provider failover | Redeploy last verified Git commit after inspecting compatibility; platform outage needs provider recovery |
+| Accidental database modification | Cloudflare D1 Time Travel is always on, seven-day history on Free | Stop writers, identify pre-incident timestamp, inspect/export current state if authorized, obtain approval before destructive restore, verify archives then restart writers |
+
+`/api/health` reports schedule freshness, Team readiness, eligible/available DARKO
+coverage and cache attempt/success timestamps. `idle` means a fresh schedule has no
+eligible games, not a successful model refresh. `degraded` requires inspecting
+coverage and source ages; a 200 response alone is not a health verdict. This is a
+read-only diagnostic endpoint, not an independently scheduled alert service.
+GitHub failure notifications and sanitized Worker logs remain the alert channels.
+
+Recovery acceptance: verify the refresh publication step, then `/api/health` and
+`/api/today`; confirm model identity, source date, game coverage, and expiry. Never
+backfill missed pregame forecasts with postgame information. Preserve fixed Picks
+and Archive attribution. UI Team backups affect Today presentation only.
+
+D1 recovery is provider-managed, not a cross-provider backup. A separate full local
+SQL export requires explicit approval and must stay outside Git. On November 12,
+2026, the approved `.wrangler/recovery-2026-11-12.sql` copy was exported, restricted
+to owner access, and restored into an isolated in-memory SQLite database: integrity
+check passed and nine tables were restored. It is a one-time local copy, not a
+recurring backup. A production restore has not been rehearsed because it overwrites live data.
+See [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
+and [D1 import/export](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
+No new providers, dependencies, paid services, or permanent credentials are added.

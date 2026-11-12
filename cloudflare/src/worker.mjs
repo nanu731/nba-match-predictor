@@ -28,11 +28,16 @@ export default {
         if(!await consumeRefreshToken(env.DB,request,observed))
           return response({error:'Refresh authorization expired or was already used. Request a new workflow token.'},409);
         const result=await publishDarkoRefresh(env.DB,input,observed);
-        const vegas=input.fanduel_article?await refreshVegas(env.DB,bundle,today,
-          {article:input.fanduel_article,retrievedAt:input.fanduel_retrieved_at}):null;
-        await saveScheduledPredictions(env.DB,bundle,today,Date.now());
-        await captureMarket(env.DB,bundle,today);
-        return response({...result,vegas:vegas?{status:vegas.error?'unavailable':'updated',games:vegas.data?.games?.length??0}:null});
+        const warnings=[];
+        let vegas=null;
+        for(const [name,task] of [
+          ['sportsbook',async()=>{if(input.fanduel_article) vegas=await refreshVegas(env.DB,bundle,today,
+            {article:input.fanduel_article,retrievedAt:input.fanduel_retrieved_at});}],
+          ['archive',()=>saveScheduledPredictions(env.DB,bundle,today,Date.now())],
+          ['market',()=>captureMarket(env.DB,bundle,today)]]) {
+          try {await task();} catch(error) {warnings.push(name);console.error(`${name} after DARKO publication failed:`,error.message);}
+        }
+        return response({...result,warnings,vegas:vegas?{status:vegas.error?'unavailable':'updated',games:vegas.data?.games?.length??0}:null});
       } catch(error) {
         if(error instanceof RefreshBodyError) return response({error:error.message},error.status);
         console.error('DARKO refresh failed:',error.message);
@@ -51,8 +56,15 @@ export default {
         });
       }
       if(url.pathname==='/api/health') {
-        const state=await readState(env.DB,bundle,today,now);
-        return response({status:state.ready?'ready':'waiting-for-data',date:today});
+        const [state,schedule,darko]=await Promise.all([readState(env.DB,bundle,today,now),
+          readCache(env.DB,`schedule:${today}`),readCache(env.DB,`darko:${today}`)]);
+        const fresh=isFresh(schedule,1200,now);
+        const games=fresh?(schedule.data??[]).filter(game=>!blockReason(game,now)):[];
+        const available=games.filter(game=>darkoPrediction(bundle,game,darko,now).available).length;
+        const feed=row=>({last_success:row?.retrieved_at??null,last_attempt:row?.attempted_at??null,failed:!!row?.error});
+        return response({status:!fresh?'unavailable':!games.length?'idle':available===games.length&&state.ready?'ready':'degraded',
+          date:today,schedule:{...feed(schedule),fresh},team:{...feed(state.cached),ready:fresh&&state.ready},
+          darko:{...feed(darko),eligible_games:games.length,available_games:available}});
       }
       if(url.pathname==='/api/today') {
         const [schedule,state,availability,darko]=await Promise.all([readCache(env.DB,`schedule:${today}`),readState(env.DB,bundle,today,now),readCache(env.DB,'availability'),readCache(env.DB,`darko:${today}`)]);

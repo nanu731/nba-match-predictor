@@ -125,3 +125,25 @@ test('rating cache preserves explicit unprojected MPG without accepting malforme
     snapshot.players[0].mpg=mpg;assert.equal(validRatingSnapshot(snapshot,now),false);
   }
 });
+
+test('optional failures after publication return warnings without undoing DARKO',async t=>{
+  const db=memory(t),stamp=new Date().toISOString();
+  const date=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  const scheduled={game_id:'123',home_id:'1',away_id:'2',game_date:date,status:'STATUS_SCHEDULED',completed:false,
+    season_type:2,cup_final:false,neutral_site:false,tipoff_utc:new Date(Date.now()+3600000).toISOString()};
+  db.raw.prepare('INSERT INTO cache(key,payload,retrieved_at) VALUES(?,?,?)').run(`schedule:${date}`,JSON.stringify([scheduled]),stamp);
+  const players=Array.from({length:300},(_,i)=>({player_id:String(i+1),name:`Fixture ${i}`,team:'Fixture',offense:0,defense:0,mpg:24,pace:100}));
+  const rotation=start=>players.slice(start,start+6).map(p=>({...p,minutes:40}));
+  const input={source:'DARKO',date,ratings_through:date,ratings_as_of:`${date}T00:00:00Z`,rotation_as_of:stamp,
+    rating_snapshot:{source:'DARKO',ratings_through:date,acquired_at:stamp,sha256:'a'.repeat(64),players},
+    games:[{game_id:'123',home_id:'1',away_id:'2',possessions:100,home:rotation(0),away:rotation(6)}]};
+  const faulty={prepare(sql){const statement=db.prepare(sql);return {...statement,bind(...args){
+    if(args.includes('states')) throw new Error('Optional state read failed');
+    return statement.bind(...args);
+  }};}};
+  const signed=await request({...claims,jti:'publication-warning-fixture'});
+  const result=await worker.fetch(new Request(signed.url,{method:'POST',headers:{Authorization:signed.headers.get('Authorization'),'Content-Type':'application/json'},body:JSON.stringify(input)}),{DB:faulty});
+  assert.equal(result.status,200);
+  const body=await result.json();assert.equal(body.prepared,1);assert.ok(body.warnings.includes('archive'));
+  assert.equal(JSON.parse(db.raw.prepare('SELECT payload FROM cache WHERE key=?').get(`darko:${date}`).payload).games.length,1);
+});

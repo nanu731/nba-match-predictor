@@ -414,3 +414,16 @@ test('automated DARKO publication validates source, preserves partial games and 
   assert.equal((await readCache(db,`darko:${date}`)).data.games.length,0);
   await assert.rejects(publishDarkoRefresh(db,partial,now+6000),/Older rotations/);
 });
+
+test('health distinguishes missing schedule, idle slate and database outage without leaking internals',async t=>{
+  const {default:worker}=await import('../src/worker.mjs');
+  const {db}=memory(t),date=nyDate(new Date().toISOString());
+  const request=()=>new Request('https://predictor.test/api/health');
+  let result=await (await worker.fetch(request(),{DB:db})).json();
+  assert.equal(result.status,'unavailable');assert.equal(result.schedule.fresh,false);
+  await writeCache(db,`schedule:${date}`,[]);
+  result=await (await worker.fetch(request(),{DB:db})).json();
+  assert.equal(result.status,'idle');assert.equal(result.darko.available_games,0);
+  const failed=await worker.fetch(request(),{DB:{prepare(){throw new Error('private database detail');}}});
+  assert.equal(failed.status,503);assert.doesNotMatch(await failed.text(),/private database detail/);
+});
