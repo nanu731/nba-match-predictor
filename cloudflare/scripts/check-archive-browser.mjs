@@ -67,7 +67,7 @@ try {
   assert.equal(await page.locator('#archive-team').inputValue(),'1');
   assert.match(await page.locator('.archive-game').innerText(),/2026-10-20/);
   assert.match((await page.locator('figure.archive-figure h3').allTextContents()).join(' '),/Team model · Historical replay/);
-  assert.match(await page.locator('#archive-charts').innerText(),/No completed games in this view have a saved pregame forecast/);
+  assert.match(await page.locator('#archive-charts').innerText(),/No games in this view have a saved pregame forecast/);
   await page.locator('.archive-game > summary').click();
   assert.match(await page.locator('.archive-game').innerText(),/Historical replay was calculated after the game/);
   await page.locator('#archive-range').selectOption('season');
