@@ -90,3 +90,16 @@ test('calendar weekdays, leap days and archive boundaries stay aligned',()=>{
   assert.equal(november.find(day=>day?.date==='2026-11-08').disabled,true);
   assert.equal(archiveCalendarDays('2028-02','2028-02-01','2028-03-01').filter(Boolean).length,29);
 });
+
+test('chart coverage distinguishes latest finals, missing model records and pending predictions',async()=>{
+  const {archiveCoverage}=await import('../public/archive.mjs');
+  const games=[
+    {date:'2026-11-10',final:{home:100,away:90},darko:{win:{probability:.6}}},
+    {date:'2026-11-11',final:{home:100,away:90},win:{probability:.7},darko:{}},
+    {date:'2026-11-12',final:null,status:'STATUS_SCHEDULED',darko:{win:{probability:.8}}}
+  ];
+  assert.deepEqual(archiveCoverage(games,'darko'),{latestResult:'2026-11-11',latestGraded:'2026-11-10',missingLatest:1,pending:1});
+  assert.equal(archiveCoverage(games,'team').latestGraded,'2026-11-11');
+  games[2].final={home:100,away:90};
+  assert.deepEqual(archiveCoverage(games,'darko'),{latestResult:'2026-11-12',latestGraded:'2026-11-12',missingLatest:0,pending:0});
+});

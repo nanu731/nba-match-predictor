@@ -40,6 +40,18 @@ export function archiveAccuracy(games,model='team',kind='saved') {
   return {correct,total};
 }
 
+export function archiveCoverage(games,model,key='win') {
+  const hasSaved=game=>{
+    const value=(model==='darko'?game.darko:game)?.[key==='win'?'win':'score'];
+    return value?.kind!=='replay'&&Number.isFinite(key==='win'?value?.probability:value?.[key]);
+  };
+  const completed=games.filter(game=>game.final);
+  const latestResult=completed.map(game=>game.date).sort().at(-1)??null;
+  return {latestResult,latestGraded:completed.filter(hasSaved).map(game=>game.date).sort().at(-1)??null,
+    missingLatest:completed.filter(game=>game.date===latestResult&&!hasSaved(game)).length,
+    pending:games.filter(game=>!game.final&&hasSaved(game)&&!['STATUS_CANCELED','STATUS_POSTPONED'].includes(game.status)).length};
+}
+
 export function archiveTableRows(game) {
   const team=comparisons(game),darko=comparisons(game,'darko');
   return Object.keys(metrics).map(key=>{
@@ -272,6 +284,13 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       `${coverage}${games.length} ${games.length === 1 ? 'game' : 'games'} · ${games.filter(game=>game.final).length} final${games.filter(game=>game.final).length===1?'':'s'}`;
     charts.innerHTML=['darko','team'].map(model=>{
       const modelName=model==='darko'?'DARKO':'Team model';
+      const coverage=archiveCoverage(games,model,key);
+      const updates=[coverage.latestResult?`Results through ${dateLabel(coverage.latestResult)}.`:'No final scores in this view yet.',
+        coverage.latestGraded?`Latest graded ${modelName} game: ${dateLabel(coverage.latestGraded)}.`:'',
+        coverage.missingLatest?`${dateLabel(coverage.latestResult)}: ${coverage.missingLatest} completed game${coverage.missingLatest===1?' has':'s have'} no saved ${modelName} prediction for this chart.`:'',
+        coverage.pending?`${coverage.pending} saved prediction${coverage.pending===1?' is':'s are'} awaiting final scores.`:'',
+        'Results are checked every 15 minutes; this page refreshes every 5 minutes while open.'].filter(Boolean).join(' ');
+      const updateNote=`<p class="feed-status archive-coverage" role="status">${escape(updates)}</p>`;
       const allPoints=games.flatMap((game,index)=>{
         const [estimate,actual]=comparisons(game,model)[key];
         const forecast=(model==='darko'?game.darko:game)?.[key==='win'?'win':'score'];
@@ -280,13 +299,13 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       return ['saved','replay'].map(kind=>{
       const points=allPoints.filter(point=>point.kind===kind);
       const heading=`${modelName}${kind==='replay'?' · Historical replay':''} · ${key==='win'?'Home win chances and results':selected.title+' vs. actual'}`;
-      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3><p class="archive-chart-empty">No completed games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
+      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3>${updateNote}<p class="archive-chart-empty">No completed games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
       const availableWidth=Math.max(220,renderedWidth-40);
       const width=Math.max(availableWidth,68+points.length*(season?8:15));
       const meanError=points.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/points.length;
       const {correct,total}=archiveAccuracy(games,model,kind);
       const accuracy=total?`${correct} of ${total} picks correct · ${number(100*correct/total)}%`:'50–50 picks only';
-      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3><p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong> (average miss)`}</p>${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
+      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3>${kind==='saved'?updateNote:''}<p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong> (average miss)`}</p>${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
         ${key==='win'?'<p>Each game shows the predicted home win chance and whether home won.</p>':key==='margin'?'<p>Home points minus away points. Positive means home is ahead.</p>':'<p>Combined points add both teams’ scores.</p>'}<div class="archive-legend"><span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
         <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="${modelName} charts in game order. See game details for individual values.">
           ${drawChart(points,key,false,width,escape,season)}
