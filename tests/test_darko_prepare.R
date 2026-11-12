@@ -80,3 +80,34 @@ for (field in c("ODPM", "DDPM", "Player", "NBA ID", "Team")) {
 bad <- players; bad$ODPM[1] <- Inf; write.csv(bad,bad_csv,row.names=FALSE)
 stopifnot(inherits(try(prepare_darko_slate(bad_csv,"2026-11-06",empty_feed,function() now),silent=TRUE),"try-error"))
 cat("PASS: nonfinite/out-of-range ratings and invalid player/roster identities fail before preparation\n")
+
+# An explicit unprojected workload stays missing, never becomes zero.
+unprojected <- players[1, ]; unprojected$Player <- "Unprojected Player"
+unprojected$`NBA ID` <- "99"; unprojected$MPG <- "—"
+with_missing <- rbind(players, unprojected)
+write.csv(with_missing, bad_csv, row.names = FALSE)
+missing <- prepare_darko_slate(bad_csv, "2026-11-06", empty_feed, function() now)
+stopifnot(is.na(missing$rating_snapshot$players$mpg[17]))
+jsonlite::write_json(missing$rating_snapshot, snapshot_path, auto_unbox=TRUE, na="null")
+roundtrip <- prepare_darko_slate(snapshot_path, read_feed=empty_feed, clock=function() now)
+stopifnot(is.na(roundtrip$rating_snapshot$players$mpg[17]))
+withheld <- suppressMessages(prepare_darko_slate(bad_csv,"2026-11-06",partial_feed,function() now))
+stopifnot(length(withheld$games)==0L, identical(withheld$missing_minutes_game_ids,list("101")))
+out_feed <- function(url) {
+  x <- partial_feed(url)
+  if (!grepl("/api/today$",url)) x$injuries <- list(list(team=list(id="2"),
+    injuries=list(list(status="Out",athlete=list(displayName="Unprojected Player")))))
+  x
+}
+with_out <- suppressMessages(prepare_darko_slate(bad_csv,"2026-11-06",out_feed,function() now))
+stopifnot(identical(with_out$games,partial$games))
+with_missing$Team[17] <- "Detroit Pistons"
+write.csv(with_missing,bad_csv,row.names=FALSE)
+unaffected <- suppressMessages(prepare_darko_slate(bad_csv,"2026-11-06",partial_feed,function() now))
+stopifnot(identical(unaffected$games,partial$games))
+for (value in c("garbage", "", "Inf", "49", "-1")) {
+  with_missing$MPG[17] <- value
+  write.csv(with_missing,bad_csv,row.names=FALSE)
+  stopifnot(inherits(try(prepare_darko_slate(bad_csv,"2026-11-06",empty_feed,function() now),silent=TRUE),"try-error"))
+}
+cat("PASS: missing MPG survives cache roundtrip, withholds affected available teams, allows verified Out/unaffected teams, rejects malformed workloads\n")

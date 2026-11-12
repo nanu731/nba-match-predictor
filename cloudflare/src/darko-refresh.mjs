@@ -65,7 +65,8 @@ export function validRatingSnapshot(snapshot,now=Date.now()) {
   return snapshot.players.every(player=>{
     if(typeof player.player_id!=='string'||!/^\d+$/.test(player.player_id)||ids.has(player.player_id)||
       !['name','team'].every(field=>typeof player[field]==='string'&&player[field].trim().length>0&&player[field].length<=100)||
-      ![player.offense,player.defense,player.mpg,player.pace].every(Number.isFinite)||
+      ![player.offense,player.defense,player.pace].every(Number.isFinite)||
+      (player.mpg!==null&&!Number.isFinite(player.mpg))||
       Math.abs(player.offense)>30||Math.abs(player.defense)>30||player.mpg<0||player.mpg>48||player.pace<70||player.pace>135) return false;
     ids.add(player.player_id);return true;
   });
@@ -73,6 +74,9 @@ export function validRatingSnapshot(snapshot,now=Date.now()) {
 
 export async function publishDarkoRefresh(db,input,now=Date.now()) {
   const today=nyDate(new Date(now).toISOString()),ratings=input?.rating_snapshot;
+  if(input?.missing_minutes_game_ids!==undefined&&(!Array.isArray(input.missing_minutes_game_ids)||
+    input.missing_minutes_game_ids.some(id=>typeof id!=='string'||!/^\d+$/.test(id))))
+    throw new Error('Invalid missing-minute game identities.');
   if(input?.date!==today||!validDarkoSnapshot(input,now)||!validRatingSnapshot(ratings,now)||
     input.ratings_as_of!==`${ratings.ratings_through}T00:00:00Z`||input.ratings_through!==ratings.ratings_through)
     throw new Error('Invalid or expired DARKO refresh.');
@@ -91,13 +95,21 @@ export async function publishDarkoRefresh(db,input,now=Date.now()) {
   }).map(row=>[row.game_id,{...row,source:row.source??{
     ratings_as_of:previous.data.ratings_as_of,rotation_as_of:previous.data.rotation_as_of,
     ratings_through:previous.data.ratings_through,observed_at:previous.retrieved_at}}]));
+  // Known missing workloads invalidate current service, never historical archives.
+  const missingIds=input.missing_minutes_game_ids??[];
+  if(new Set(missingIds).size!==missingIds.length||missingIds.some(id=>input.games.some(row=>row.game_id===id)))
+    throw new Error('Conflicting missing-minute game identities.');
+  for(const id of missingIds) {
+    const prior=rows.get(id);
+    if(prior&&Date.parse(prior.source.rotation_as_of)<=Date.parse(input.rotation_as_of)) rows.delete(id);
+  }
   let prepared=0;
   for(const row of input.games) {
     const game=lookup.get(row.game_id);
     if(!game) continue;
     if(game.home_id!==row.home_id||game.away_id!==row.away_id||
       !row.home.concat(row.away).every(player=>player.minutes===0||
-        (players.has(player.player_id)&&player.offense===players.get(player.player_id).offense&&player.defense===players.get(player.player_id).defense)))
+        (players.has(player.player_id)&&players.get(player.player_id).mpg!==null&&player.offense===players.get(player.player_id).offense&&player.defense===players.get(player.player_id).defense)))
       throw new Error('A game or player rating identity does not match.');
     const prior=rows.get(row.game_id);
     if(prior&&Date.parse(prior.source.rotation_as_of)>Date.parse(input.rotation_as_of)) continue;
@@ -107,7 +119,7 @@ export async function publishDarkoRefresh(db,input,now=Date.now()) {
         source_sha256:ratings.sha256,observed_at:new Date(now).toISOString()}});
     prepared++;
   }
-  if(eligible.length&&!prepared) throw new Error('No scheduled matchup was prepared; saved forecasts retained.');
+  if(eligible.length&&!prepared&&!(input.missing_minutes_game_ids??[]).some(id=>lookup.has(id))) throw new Error('No scheduled matchup was prepared; saved forecasts retained.');
   const stamp=new Date(now).toISOString();
   const snapshot={source:'DARKO',date:today,ratings_as_of:input.ratings_as_of,rotation_as_of:input.rotation_as_of,
     ratings_through:input.ratings_through,model_id:'darko_rotation_preview_v1',games:[...rows.values()]};

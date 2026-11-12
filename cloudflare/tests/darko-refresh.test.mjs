@@ -113,3 +113,15 @@ test('internal errors cannot impersonate safe upload errors to expose database d
   const result=await worker.fetch(post,{DB:{prepare(){throw Object.assign(new Error('synthetic-private-database-detail'),{status:400});}}});
   assert.equal(result.status,409);assert.ok(!(await result.text()).includes('synthetic-private-database-detail'));
 });
+
+
+test('rating cache preserves explicit unprojected MPG without accepting malformed workloads',()=>{
+  const snapshot={source:'DARKO',ratings_through:new Date(now-86400000).toISOString().slice(0,10),
+    acquired_at:new Date(now-1000).toISOString(),sha256:'a'.repeat(64),players:Array.from({length:300},(_,i)=>({
+      player_id:String(i+1),name:'Player '+i,team:'Boston Celtics',offense:1,defense:0,mpg:30,pace:100}))};
+  snapshot.players[0].mpg=null;
+  assert.equal(validRatingSnapshot(JSON.parse(JSON.stringify(snapshot)),now),true);
+  for(const mpg of [undefined,'—','',NaN,Infinity,-1,49]) {
+    snapshot.players[0].mpg=mpg;assert.equal(validRatingSnapshot(snapshot,now),false);
+  }
+});

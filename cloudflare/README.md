@@ -350,3 +350,20 @@ blocks changes. At the cutoff the winner freezes, even if its own game starts la
 Totals and spread keep their first-valid, fixed selection. Each winner replacement
 atomically preserves its previous snapshot under a daily-pick-revision cache key;
 only the final active selection is graded. No outcome is used to choose a revision.
+
+### Missing DARKO workloads
+
+The official CSV can show an em dash for an unprojected MPG value. The importer
+preserves that value as JSON null, keeps the player's identity, and checks ESPN
+Out listings before preparing the rotation. An available player with missing MPG
+withholds that matchup; complete teams continue. Other malformed numeric values
+still fail validation. Known missing-workload games are removed from current
+serving without deleting archived forecasts, and older refreshes cannot invalidate
+newer rotations. A rejected fresh download/preparation can retry an eligible cached
+rating snapshot with current injuries and its original source timestamps. Valid
+partial slates take priority over cache fallback. Degraded fallback still reports
+a failed refresh so persistent source failures remain visible.
+
+GitHub's hourly schedule is best-effort; skipped no-game runs do not prove forecast
+publication. Verify the publication step and prepared/scheduled coverage when
+investigating notifications. No paid scheduling or additional dependencies are used.

@@ -79,14 +79,27 @@ if(!input) {
   await writeFile(file,JSON.stringify(cached));
   input={file:fileURLToPath(file)};
 }
-const args=['scripts/prepare_darko_slate.R',input.file];
-if(input.metadata) args.push(input.metadata);
-const prepared=spawnSync('Rscript',args,{cwd:root,encoding:'utf8',timeout:150000,maxBuffer:4*1024*1024});
-if(prepared.stderr) process.stderr.write(prepared.stderr);
-if(prepared.status!==0) throw new Error('DARKO slate validation failed. The published snapshot was retained.');
-const snapshot=JSON.parse(prepared.stdout);
-if(!validRatingSnapshot(snapshot.rating_snapshot)) throw new Error('Prepared ratings did not pass publication validation.');
-if(validCached&&snapshot.rating_snapshot.ratings_through<cached.ratings_through) throw new Error('DARKO source date regressed.');
+function prepare(input) {
+  const args=['scripts/prepare_darko_slate.R',input.file];
+  if(input.metadata) args.push(input.metadata);
+  const result=spawnSync('Rscript',args,{cwd:root,encoding:'utf8',timeout:150000,maxBuffer:4*1024*1024});
+  if(result.stderr) process.stderr.write(result.stderr);
+  if(result.status!==0) throw new Error('DARKO slate validation failed. The published snapshot was retained.');
+  const snapshot=JSON.parse(result.stdout);
+  if(!validRatingSnapshot(snapshot.rating_snapshot)) throw new Error('Prepared ratings did not pass publication validation.');
+  if(validCached&&snapshot.rating_snapshot.ratings_through<cached.ratings_through) throw new Error('DARKO source date regressed.');
+  return snapshot;
+}
+let snapshot;
+try {snapshot=prepare(input);}
+catch(error) {
+  if(!input.metadata||!validRatingSnapshot(cached)) throw error;
+  log('::warning::Fresh DARKO preparation failed. Retrying the previous validated ratings with current injury reports.');
+  acquisitionFailed=true;
+  const file=new URL('ratings.json',work);
+  await writeFile(file,JSON.stringify(cached));
+  snapshot=prepare({file:fileURLToPath(file)});
+}
 try {
   const response=await fetch(fanduelArticle(snapshot.date),{signal:AbortSignal.timeout(15000)});
   if(!response.ok) throw new Error(`Article returned ${response.status}.`);
@@ -102,6 +115,6 @@ const result=await automation('POST',snapshot);
 log(JSON.stringify(result));
 if(process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY,
   `DARKO source through ${result.ratings_through}. Prepared ${result.prepared}/${result.scheduled} pregame matchups, retained ${result.retained}.\n`);
-if(result.prepared<result.scheduled) log('::warning::Some matchups failed validation. Their earlier valid forecasts were retained.');
+if(result.prepared<result.scheduled) log('::warning::Some matchups are unavailable. Known missing workloads were withheld; other earlier forecasts retain their original expiry.');
 if(result.vegas?.status==='unavailable') log('::warning::FanDuel comparison validation failed. Earlier valid comparisons were retained.');
 if(acquisitionFailed) process.exitCode=1;

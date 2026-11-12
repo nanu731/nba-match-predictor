@@ -52,18 +52,22 @@ prepare_darko_slate <- function(path, source_info = NULL,
     stop("Invalid snapshot acquisition time, source date, or SHA-256 metadata")
   fields <- c("name", "player_id", "team", "offense", "defense", "mpg", "pace")
   if (!is.data.frame(ratings) || !nrow(ratings) || !all(fields %in% names(ratings)) ||
-      anyNA(ratings[fields]) || anyDuplicated(ratings$player_id) ||
+      anyNA(ratings[setdiff(fields, "mpg")]) || anyDuplicated(ratings$player_id) ||
       !is.character(ratings$name) || !is.character(ratings$team) ||
       !all(grepl("^[1-9][0-9]*$", as.character(ratings$player_id))))
     stop("The leaderboard is missing required columns or unique NBA IDs")
   ratings <- ratings[fields]
   ratings$player_id <- as.character(ratings$player_id)
+  missing_mpg <- if (normalized) is.na(ratings$mpg) else ratings$mpg == "—"
   numbers <- c("offense", "defense", "mpg", "pace")
   ratings[numbers] <- lapply(ratings[numbers], function(x) suppressWarnings(as.numeric(as.character(x))))
-  if (!all(vapply(ratings[numbers], function(x) all(is.finite(x)), logical(1))) ||
+  if (!all(vapply(ratings[setdiff(numbers, "mpg")], function(x) all(is.finite(x)), logical(1))) ||
       any(abs(ratings$offense) > 30 | abs(ratings$defense) > 30) ||
-      any(ratings$mpg < 0 | ratings$mpg > 48 | ratings$pace < 70 | ratings$pace > 135))
+      any(!missing_mpg & !is.finite(ratings$mpg)) ||
+      any(ratings$mpg < 0 | ratings$mpg > 48, na.rm = TRUE) ||
+      any(ratings$pace < 70 | ratings$pace > 135))
     stop("The leaderboard has invalid player ratings, minutes, or pace")
+  ratings$mpg[missing_mpg] <- NA_real_
   ratings$team_key <- rotation_name(sub("^LA Clippers$", "Los Angeles Clippers", ratings$team))
   ratings$player_key <- rotation_name(ratings$name)
   if (anyNA(ratings[c("team_key", "player_key")]) || any(!nzchar(ratings$team_key)) ||
@@ -83,7 +87,7 @@ prepare_darko_slate <- function(path, source_info = NULL,
   team_rotation <- function(team_name, team_id, summary) {
     key <- rotation_name(sub("^LA Clippers$", "Los Angeles Clippers", team_name))
     roster <- ratings[ratings$team_key == key, ]
-    team <- roster[roster$mpg > 0, ]
+    team <- roster
     if (nrow(team) < 8L || anyDuplicated(team$player_key)) stop("Incomplete or ambiguous DARKO roster for ", team_name)
     groups <- Filter(function(group) identical(as.character(group$team$id), team_id), summary$injuries)
     if (length(groups) > 1L) stop("Duplicate ESPN injury groups for ", team_name)
@@ -96,6 +100,9 @@ prepare_darko_slate <- function(path, source_info = NULL,
           paste(out_names[is.na(keys) | !keys %in% roster$player_key], collapse = ", "), ")")
       team <- team[!team$player_key %in% keys, ]
     }
+    if (anyNA(team$mpg)) stop("Missing DARKO projected minutes for ", team_name, " (",
+      paste(team$name[is.na(team$mpg)], collapse = ", "), ")")
+    team <- team[team$mpg > 0, ]
     team <- head(team[order(-team$mpg, team$player_id), ], 10)
     if (nrow(team) < 8L) stop("Fewer than eight rated available players for ", team_name)
     # The highest projected workloads lead the rotation, including reserve call-ups.
@@ -144,7 +151,10 @@ prepare_darko_slate <- function(path, source_info = NULL,
   games <- Filter(function(game) identical(game$status, "STATUS_SCHEDULED") &&
     isFALSE(game$completed) && isTRUE(game$season_type == 2) && isFALSE(game$cup_final) &&
     !is.na(timestamp(game$tipoff_utc)) && timestamp(game$tipoff_utc) > now, slate$schedule$data)
+  missing_minutes <- character()
   eligible <- lapply(games, function(game) tryCatch(prepare_game(game), error = function(error) {
+    if (startsWith(conditionMessage(error), "Missing DARKO projected minutes"))
+      missing_minutes <<- c(missing_minutes, game$game_id)
     message(game$away_team, " at ", game$home_team, ": ", conditionMessage(error))
     NULL
   }))
@@ -152,11 +162,12 @@ prepare_darko_slate <- function(path, source_info = NULL,
   failed <- games[vapply(eligible, is.null, logical(1))]
   finished <- clock()
   message(length(ready), " of ", length(games), " pregame matchups prepared")
-  if (length(games) && !length(ready)) stop("No matchup had verified inputs")
+  if (length(games) && !length(ready) && !length(missing_minutes)) stop("No matchup had verified inputs")
   list(source = "DARKO", date = as.character(today),
     ratings_through = as.character(through), ratings_as_of = paste0(through, "T00:00:00Z"),
     acquired_at = metadata$acquired_at, sha256 = tolower(metadata$sha256),
     rotation_as_of = format(finished, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"), games = ready,
+    missing_minutes_game_ids = unname(as.list(missing_minutes)),
     coverage = list(scheduled = length(games), prepared = length(ready),
       failed_game_ids = unname(lapply(failed, function(game) as.character(game$game_id)))),
     rating_snapshot = list(source = "DARKO", ratings_through = as.character(through),
@@ -167,5 +178,5 @@ if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
   if (!length(args) %in% 1:2) stop("Expected a normalized JSON snapshot, or leaderboard CSV plus date/metadata JSON")
   result <- prepare_darko_slate(args[1], if (length(args) == 2L) args[2] else NULL)
-  cat(jsonlite::toJSON(result, auto_unbox = TRUE, digits = 12), "\n")
+  cat(jsonlite::toJSON(result, auto_unbox = TRUE, digits = 12, na = "null"), "\n")
 }
