@@ -103,3 +103,19 @@ test('chart coverage distinguishes latest finals, missing model records and pend
   games[2].final={home:100,away:90};
   assert.deepEqual(archiveCoverage(games,'darko'),{latestResult:'2026-11-12',latestGraded:'2026-11-12',missingLatest:0,pending:0});
 });
+
+test('pending saved predictions plot estimates without invented outcomes or errors',async()=>{
+  const {drawChart}=await import('../public/archive.mjs');
+  const points=[{index:0,label:'Finished',date:'2026-11-10',estimate:60,actual:100},
+    {index:1,label:'Pending',date:'2026-11-12',estimate:70,actual:null}];
+  const html=drawChart(points,'win',false,600,value=>value,false);
+  assert.equal((html.match(/class="archive-dot archive-estimate/g)||[]).length,2);
+  assert.equal((html.match(/class="archive-dot archive-actual/g)||[]).length,1);
+  assert.match(html,/11-12/);assert.match(html,/Awaiting final score/);
+  const errors=drawChart(points,'win',true,600,value=>value,false);
+  assert.equal((errors.match(/class="archive-dot archive-error/g)||[]).length,1);
+  for(const metric of ['win','margin','total']) {
+    const pending=drawChart(points.slice(1),metric,true,600,value=>value,false);
+    assert.doesNotMatch(pending,/NaN|Infinity|class="archive-dot/);
+  }
+});

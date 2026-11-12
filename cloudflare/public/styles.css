@@ -511,3 +511,5 @@ body { font-variant-numeric: tabular-nums; }
 .calendar-toggle span { font-size: var(--type-meta); }
 
 .pick-winner > p { grid-column: 1 / -1; }
+
+.archive-dot.is-pending { stroke-dasharray: 2 2; stroke-width: 2.5; }

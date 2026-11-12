@@ -96,12 +96,13 @@ function comparisons(game,model='team') {
   };
 }
 
-function drawChart(points, metric, error, width, escape, season) {
+export function drawChart(points, metric, error, width, escape, season) {
   const pickChart=metric==='win'&&error;
   const pick=point=>point.estimate===50?0:(point.estimate>50)===(point.actual===100)?1:-1;
   const height = error ? 155 : 208;
   const left = pickChart?80:48, right = width-22, top = 15, bottom = height-30;
-  const values = points.flatMap(point => error ? [point.actual-point.estimate] : [point.estimate,point.actual]);
+  const values = points.flatMap(point => error ? (point.actual==null?[]:[point.actual-point.estimate]) : [point.estimate,point.actual]).filter(Number.isFinite);
+  if(!values.length) values.push(0);
   const step = metric === 'win' ? 25 : 10;
   const low = Math.floor(Math.min(...values)/step)*step;
   const high = Math.ceil(Math.max(...values)/step)*step;
@@ -121,13 +122,17 @@ function drawChart(points, metric, error, width, escape, season) {
     `<text x="${x(i)}" y="${height-8}" text-anchor="middle">${escape(points[i].date.slice(5))}</text>`).join('');
   const hitWidth = points.length === 1 ? 8 : Math.min(8,(right-left)/(2*(points.length-1)));
   const series = (key, getValue) => {
-    const coords = points.map((point,i) => [x(i),y(getValue(point))]);
-    const line = `<polyline class="archive-${key}" points="${coords.map(pair=>pair.join(',')).join(' ')}"/>`;
-    const dots = coords.map(([cx,cy],i) => {
+    const coords = points.map((point,i) => point.actual==null&&key!=='estimate'?null:[x(i),y(getValue(point))]);
+    const segments=[[]];
+    for(const pair of coords) {if(pair) segments.at(-1).push(pair.join(','));else segments.push([]);}
+    const line = segments.filter(part=>part.length).map(part=>`<polyline class="archive-${key}" points="${part.join(' ')}"/>`).join('');
+    const dots = coords.map((pair,i) => {
+      if(!pair) return '';
+      const [cx,cy]=pair;
       const point = points[i];
       const label = pickChart?tickLabel(getValue(point)):metric==='win'&&key==='actual'?(getValue(point)===100?'Win':'Loss'):
         error ? `${signed(getValue(point))} ${metrics[metric].errorUnit}` : number(getValue(point))+metrics[metric].unit;
-      return `<circle class="archive-dot archive-${key}" cx="${cx}" cy="${cy}" r="${Math.min(3.5,hitWidth)}"/><ellipse class="archive-hit" cx="${cx}" cy="${cy}" rx="${hitWidth}" ry="8" data-game="${point.index}"><title>${escape(point.label)} · ${label}</title></ellipse>`;
+      return `<circle class="archive-dot archive-${key}${point.actual==null?' is-pending':''}" cx="${cx}" cy="${cy}" r="${Math.min(3.5,hitWidth)}"/><ellipse class="archive-hit" cx="${cx}" cy="${cy}" rx="${hitWidth}" ry="8" data-game="${point.index}"><title>${escape(point.label)} · ${label}${point.actual==null?' · Awaiting final score':''}</title></ellipse>`;
     }).join('');
     return line+dots;
   };
@@ -294,19 +299,20 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       const allPoints=games.flatMap((game,index)=>{
         const [estimate,actual]=comparisons(game,model)[key];
         const forecast=(model==='darko'?game.darko:game)?.[key==='win'?'win':'score'];
-        return estimate==null||actual==null?[]:[{index,label:game.label,date:game.date,estimate,actual,kind:forecast?.kind==='replay'?'replay':'saved'}];
+        return estimate==null?[]:[{index,label:game.label,date:game.date,estimate,actual,kind:forecast?.kind==='replay'?'replay':'saved'}];
       });
       return ['saved','replay'].map(kind=>{
       const points=allPoints.filter(point=>point.kind===kind);
       const heading=`${modelName}${kind==='replay'?' · Historical replay':''} · ${key==='win'?'Home win chances and results':selected.title+' vs. actual'}`;
-      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3>${updateNote}<p class="archive-chart-empty">No completed games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
+      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3>${updateNote}<p class="archive-chart-empty">No games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
       const availableWidth=Math.max(220,renderedWidth-40);
       const width=Math.max(availableWidth,68+points.length*(season?8:15));
-      const meanError=points.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/points.length;
+      const completed=points.filter(point=>point.actual!=null);
+      const meanError=completed.length?completed.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/completed.length:null;
       const {correct,total}=archiveAccuracy(games,model,kind);
-      const accuracy=total?`${correct} of ${total} picks correct · ${number(100*correct/total)}%`:'50–50 picks only';
-      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3>${kind==='saved'?updateNote:''}<p>${key==='win'?accuracy:`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong> (average miss)`}</p>${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
-        ${key==='win'?'<p>Each game shows the predicted home win chance and whether home won.</p>':key==='margin'?'<p>Home points minus away points. Positive means home is ahead.</p>':'<p>Combined points add both teams’ scores.</p>'}<div class="archive-legend"><span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
+      const accuracy=total?`${correct} of ${total} picks correct · ${number(100*correct/total)}%`:completed.length?'50–50 picks only':'Awaiting final scores';
+      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3>${kind==='saved'?updateNote:''}<p>${key==='win'?accuracy:meanError==null?'Awaiting final scores':`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong> (average miss)`}</p>${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
+        ${key==='win'?'<p>Each game shows the predicted home win chance and whether home won.</p>':key==='margin'?'<p>Home points minus away points. Positive means home is ahead.</p>':'<p>Combined points add both teams’ scores.</p>'}<div class="archive-legend">${points.some(point=>point.actual==null)?'<span>Dashed dots: awaiting final score (not graded)</span>':''}<span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
         <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="${modelName} charts in game order. See game details for individual values.">
           ${drawChart(points,key,false,width,escape,season)}
           <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is correct, incorrect or 50–50.':key==='margin'?'Actual home margin minus projected home margin. +3 means home’s margin was 3 points higher than projected; zero is an exact match.':'Actual combined points minus projected combined points. +3 means the teams scored 3 more points than projected; zero is an exact match.'}</p></div>
