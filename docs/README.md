@@ -24,6 +24,7 @@ the [latest results](experiments/BASKETBALL_V2_RESULTS.md) for the fixed compari
 | [Availability audit](research/BASKETBALL_V2_AVAILABILITY.md) | Report timing, identity, source reconciliation, and conditional proxies |
 | [Underdog research](research/UNDERDOG_RESEARCH.md) | Upset mechanisms, candidate signals, and a separate evaluation roadmap |
 | [Bet-selection research](research/BET_SELECTION_RESEARCH.md) | Moneyline, spread and total value; calibration, uncertainty and prospective evaluation |
+| [Sharp-bettor practices](research/SHARP_BETTING_RESEARCH.md) | Practitioner evidence on price targets, execution, exposure and uncertainty-aware selection |
 
 ## Experiments
 
