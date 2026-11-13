@@ -20,6 +20,9 @@ try {
   });
   await page.goto((process.env.PREVIEW_URL??'http://127.0.0.1:3851/')+'#picks',{waitUntil:'networkidle'});
   await page.locator('.moneyline-game').waitFor();
+  const cardTops=await page.locator('.daily-pick').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().y));
+  assert.ok(cardTops.every(y=>y===cardTops[0]),'empty picks also occupy one compact row');
+  assert.ok(await page.locator('#moneyline-heading').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight),'empty picks reveal the moneyline heading immediately');
   assert.match(await page.locator('#moneyline-games').innerText(),/\+\$20.00/);
   assert.match(await page.locator('#moneyline-games').innerText(),/50.0% to break even/);
   assert.match(await page.locator('#moneyline-games').innerText(),/Negative model value/);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try {
-  const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[];
+  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   let fail=false,today='2026-11-09';
   const base={home:'Atlanta Hawks',away:'Boston Celtics',home_id:'1',away_id:'2',home_logo:'https://a.espncdn.com/i/teamlogos/nba/500/atl.png',
@@ -22,6 +22,13 @@ try {
   });
   await page.goto('http://127.0.0.1:3851/#picks');
   await page.locator('.pick-winner').waitFor();
+  const cards=await page.locator('.daily-pick').evaluateAll(nodes=>nodes.map(node=>({y:node.getBoundingClientRect().y,x:node.getBoundingClientRect().x})));
+  assert.ok(cards.every(card=>Math.abs(card.y-cards[0].y)<1),'all three populated picks share one row');
+  assert.ok(cards[0].x<cards[1].x&&cards[1].x<cards[2].x);
+  await page.waitForFunction(()=>!document.getElementById('moneyline-value').hidden);
+  await page.screenshot({path:'/tmp/nba-picks-compact-layout.png',fullPage:true});
+  assert.ok(await page.locator('#moneyline-heading').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight),'moneyline heading is visible on the opening desktop screen');
+  for(const summary of await page.locator('.pick-details > summary').all()) await summary.click();
   assert.deepEqual(await page.locator('[role="tab"]').allTextContents(),['Today','Picks of the Day','Players','Compare','Archive','Vegas','Upset Watch','Guide']);
   assert.equal(await page.locator('#forecast-model').innerText().then(text=>text.includes('Preview')),false);
   assert.match(await page.locator('#daily-picks').innerText(),/82.0%/,'saved picks remain displayed after their source-expiry time');
@@ -33,6 +40,7 @@ try {
   assert.match(await page.locator('#daily-picks').innerText(),/✗ Incorrect/);
   await page.locator('.pick-source > summary').first().click();
   assert.match(await page.locator('.pick-source').first().innerText(),/DraftKings/);
+  for(const summary of await page.locator('.pick-details > summary').all()) await summary.click();
   await page.screenshot({path:'/tmp/nba-picks-desktop.png',fullPage:true});
   await page.locator('#picks-date').fill('2026-11-08');await page.locator('#picks-date').dispatchEvent('change');
   await page.waitForFunction(()=>document.getElementById('picks-status').textContent.includes('Nov 08'));
@@ -48,6 +56,7 @@ try {
   assert.match(await page.locator('#daily-picks').innerText(),/82.0%/);
   await page.setViewportSize({width:375,height:900});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.ok(await page.locator('#daily-picks').evaluate(el=>el.scrollWidth>el.clientWidth),'mobile keeps readable cards in a swipeable row');
   await page.screenshot({path:'/tmp/nba-picks-mobile.png',fullPage:true});
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('#tab-picks').focus();await page.keyboard.press('ArrowRight');

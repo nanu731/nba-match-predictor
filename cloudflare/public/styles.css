@@ -449,20 +449,18 @@ body { font-variant-numeric: tabular-nums; }
 
 /* Daily picks extend the existing sports-page typography and paper palette. */
 .picks-intro { max-width: 65ch; }
-.daily-picks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 2.5rem; margin: 1.5rem 0 2rem; }
-.daily-pick { min-width: 0; padding: 1.4rem 0; border-top: 1px solid var(--line); }
-.daily-pick h3 { margin: 0 0 1rem; font-size: var(--type-detail); color: var(--muted); }
-.daily-pick h4 { margin: 0; font-size: clamp(1.5rem,3vw,2rem); line-height: 1.15; text-wrap: balance; }
-.pick-winner { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .5rem 2rem; border-top: 3px solid var(--ink); }
-.pick-winner h4 { font-size: clamp(1.8rem,4vw,2.8rem); }
+.daily-picks { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.5rem; margin: .75rem 0 .5rem; align-items: start; }
+.daily-pick { min-width: 0; padding: .8rem 0; border-top: 1px solid var(--line); }
+.daily-pick h3 { margin: 0 0 .65rem; font-size: var(--type-detail); color: var(--muted); }
+.daily-pick h4 { margin: 0; font-size: clamp(1.15rem,2vw,1.45rem); line-height: 1.15; text-wrap: balance; }
+.pick-winner { border-top: 3px solid var(--ink); }
 .pick-team { display: flex; align-items: center; gap: .8rem; }
 .pick-team .team-logo { flex: 0 0 40px; }
 .pick-matchup { margin: .8rem 0; color: var(--muted); font-size: var(--type-meta); }
-.pick-winner-chance { align-self: center; text-align: right; }
-.pick-winner-chance strong { font-size: clamp(2.4rem,6vw,4rem); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
-.pick-winner-chance p { margin: .5rem 0 0; color: var(--muted); }
+.pick-winner-chance { display: flex; align-items: baseline; gap: .5rem; margin: .5rem 0; }
+.pick-winner-chance strong { font-size: 1.8rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.pick-winner-chance p { margin: 0; font-size: var(--type-meta); color: var(--muted); }
 .pick-explanation { max-width: 65ch; margin: 1rem 0 .5rem; font-size: var(--type-detail); }
-.pick-winner .pick-explanation { grid-column: 1 / -1; }
 .pick-numbers { margin: 1rem 0; }
 .pick-numbers > div { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
 .pick-numbers dt { color: var(--muted); }
@@ -470,16 +468,19 @@ body { font-variant-numeric: tabular-nums; }
 .pick-source { margin-top: 1rem; font-size: var(--type-meta); }
 .pick-source summary { min-height: 44px; display: list-item; padding: .5rem 0; }
 .daily-pick.is-empty p { max-width: 48ch; color: var(--muted); }
-@media(max-width:600px) {
-  .daily-picks { grid-template-columns: minmax(0,1fr); }
-  .pick-winner { grid-template-columns: minmax(0,1fr); }
-  .pick-winner-chance { text-align: left; padding: .5rem 0; }
+.pick-compact { font-size: var(--type-meta); margin: .5rem 0; color: var(--muted); }
+.pick-details { font-size: var(--type-detail); }
+.pick-details > summary { min-height: 44px; padding: .65rem 0; }
+.picks-scroll-hint { display: none; }
+@media(max-width:700px) {
+  .daily-picks { grid-template-columns: repeat(3,minmax(260px,82%)); overflow-x: auto; scroll-snap-type: x proximity; }
+  .daily-pick { scroll-snap-align: start; }
+  .picks-scroll-hint { display: block; margin-bottom: .25rem; }
 }
 
 .picks-date-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 1rem 0; }
 .picks-date-controls input { width: auto; min-height: 44px; }
-.daily-pick-result { font-weight: 700; padding-top: .75rem; border-top: 1px solid var(--line); }
-.pick-winner .daily-pick-result { grid-column: 1 / -1; }
+.daily-pick-result { margin: .5rem 0 0; font-size: var(--type-meta); font-weight: 700; padding-top: .5rem; border-top: 1px solid var(--line); }
 .daily-pick-result.is-correct { color: #216247; }
 .daily-pick-result.is-incorrect { color: #a13432; }
 
@@ -510,11 +511,10 @@ body { font-variant-numeric: tabular-nums; }
 .calendar-toggle { flex-basis: auto; gap: .35rem; }
 .calendar-toggle span { font-size: var(--type-meta); }
 
-.pick-winner > p { grid-column: 1 / -1; }
-
 .archive-dot.is-pending { stroke-dasharray: 2 2; stroke-width: 2.5; }
 
-.moneyline-value { margin-top: 2rem; padding-top: 1.5rem; border-top: 2px solid var(--ink); }
+.moneyline-value { margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--ink); }
+.moneyline-value > h3 { margin: 0 0 .75rem; }
 .moneyline-value > p { max-width: 78ch; }
 .moneyline-best { padding: 1rem; border-left: 3px solid var(--ink); background: var(--paper); font-weight: 700; }
 .moneyline-game { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
