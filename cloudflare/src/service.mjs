@@ -5,6 +5,7 @@ import {saveOutsideModelFinals,refreshArchiveReplays} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
 import {captureMarket,refreshClosingMarkets,refreshVegas} from './vegas.mjs';
 import {refreshMoneylineFeed} from './moneyline-feed.mjs';
+import {refreshBetting} from './betting.mjs';
 import {recordUpsets} from './upset.mjs';
 import {dailyPicks,recordDailyPicks} from './picks.mjs';
 
@@ -144,6 +145,8 @@ export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={
       const moneylines=await refreshMoneylineFeed(db,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
       if(moneylines?.error) console.warn('Moneyline prices could not refresh; earlier timestamps retained.');
     } catch {console.warn('Moneyline refresh unavailable; forecast updates were preserved.');}
+    try {await refreshBetting(db,bundle,today,now+Math.max(0,Date.now()-started));}
+    catch(error) {console.error('Betting paper policy refresh failed; saved decisions retained:',error.message);}
     // Revisit one older unresolved slate per job; finals and cancellations may arrive after midnight.
     const older=await db.prepare("SELECT tipoff_utc FROM observed_games WHERE status NOT IN ('STATUS_FINAL','STATUS_CANCELED') ORDER BY last_seen_at LIMIT 30").all();
     const oldDate=older.results.map(row=>nyDate(row.tipoff_utc)).find(date=>date<today);
@@ -158,6 +161,8 @@ export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={
     await rebuildStates(db,bundle,today,fetcher,now);
     await saveScheduledPredictions(db,bundle,today,now);
     await refreshClosingMarkets(db,bundle,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
+    try {await refreshBetting(db,bundle,today,now+Math.max(0,Date.now()-started));}
+    catch(error) {console.error('Betting paper results refresh failed; saved decisions retained:',error.message);}
   } else if (kind==='news') await refreshCache(db,'news',840,()=>fetchNews({fetcher}),{now});
   else if (kind==='teams') await refreshCache(db,'teams',82800,()=>fetchTeams({fetcher}),{now});
   else if (kind==='availability') await refreshCache(db,'availability',86400,()=>fetchAvailability({fetcher}),{now});

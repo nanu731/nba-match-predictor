@@ -556,3 +556,18 @@ body { font-variant-numeric: tabular-nums; }
   .moneyline-scroll-hint { display: block; }
   .moneyline-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 }
+
+.betting-learning { padding: .75rem 1rem; border-left: 3px solid var(--ink); background: var(--paper); }
+.betting-learning h4 { margin: 0; }
+.betting-learning p { margin: .3rem 0 0; }
+.betting-record-heading { margin: 1rem 0 .5rem; }
+.betting-summary { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: .75rem; margin: .75rem 0; font-variant-numeric: tabular-nums; }
+.betting-summary dt { color: var(--muted); font-size: var(--type-meta); }
+.betting-summary dd { margin: .3rem 0 0; font-weight: 700; }
+.betting-game { padding: 1rem 0; border-top: 1px solid var(--line); }
+.betting-game h4 { margin: 0; }
+.betting-game p { max-width: 78ch; }
+.betting-game .pick-numbers { max-width: 38rem; }
+.betting-passes > summary { min-height: 44px; padding: .65rem 0; }
+@media(min-width:601px) and (max-width:900px) { .betting-summary { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) { .betting-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } }

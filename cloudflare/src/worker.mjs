@@ -5,6 +5,7 @@ import {verifyRefreshIdentity,publishDarkoRefresh,consumeRefreshToken} from './d
 import {ARCHIVE_START,SAVED_FORECAST_START,REGULAR_SEASON_END,archiveMonth,readArchive} from './archive.mjs';
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
 import {readMoneylines} from './moneyline.mjs';
+import {readBetting} from './betting.mjs';
 import {readUpsets} from './upset.mjs';
 import {readDailyPicks,PICKS_START} from './picks.mjs';
 import {SECURITY_HEADERS,API_CSP,requestGuard,readRefreshBody,RefreshBodyError} from './security.mjs';
@@ -79,6 +80,11 @@ export default {
         return response({date:today,inputs_updated_at:state.cached?.retrieved_at??null,team_valid_until:validUntil,server_time:new Date(now).toISOString(),schedule:{...publicFeed(schedule,1200,now),data:games},predictions_ready:ready});
       }
       if(url.pathname==='/api/moneylines') return response(await readMoneylines(env.DB,bundle,today,now));
+      if(url.pathname==='/api/betting') {
+        const date=url.searchParams.get('date')??today;
+        if(!validDate(date)||date<PICKS_START||date>today) return response({error:'Choose a valid past date or today.'},400);
+        return response(await readBetting(env.DB,date,today,now));
+      }
       if(url.pathname==='/api/picks') {
         const date=url.searchParams.get('date')??today;
         if(!validDate(date)||date<PICKS_START||date>today) return response({error:`Choose a date from ${PICKS_START} through today.`},400);

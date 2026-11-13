@@ -49,27 +49,28 @@
     </section>
     <section id="picks" class="tab-pane" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <h2>Picks of the Day</h2>
-      <p class="picks-intro">DARKO for winners and spreads. Team model for total points.</p>
       <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
-      <p id="picks-status" class="feed-status" role="status">Loading today’s picks…</p>
-      <p class="picks-scroll-hint feed-status">Swipe to see all three picks.</p>
-      <div id="daily-picks" class="daily-picks" role="region" aria-label="Daily picks" tabindex="0" aria-live="polite"><div class="forecast-skeleton" aria-hidden="true"></div></div>
-      <details class="comparison-assumptions"><summary>How the picks are chosen</summary>
-        <p>Top win chance uses the highest available DARKO probability. Total-points pick uses the largest gap between the Team model’s combined-points projection and the sportsbook line, whether above or below it. Spread Spotlight uses the largest projected cushion against the spread. We rank the points gap. This does not estimate how likely the spread pick is to be correct.</p>
-        <h3>When picks are saved</h3>
-        <p id="picks-save-note" class="feed-status">Saving starts at noon New York time. The winner can update before the day’s first scheduled tipoff.</p>
-        <p>Picks begin saving on the first successful update at or after noon New York time. Launch day starts on its first successful update. Only regular-season games that have not started qualify. The winner follows the highest available DARKO win chance until the earliest scheduled tipoff that day, then stays fixed. Totals and spread wait for their first valid estimate and stay fixed once saved. Earlier winner selections are preserved in the update history.</p>
-        <p>The same game can appear more than once. Use the date picker to revisit saved picks from November 8, 2026 onward.</p>
-        <h3>Where lines come from</h3>
-        <p>We prefer a FanDuel article line collected and updated within 70 minutes. Otherwise, we use DraftKings through ESPN from a schedule collected within ten minutes. Each pick names its source.</p>
-        <p>Article prices can lag the sportsbook; the exact quote time is unknown. Missing or expired estimates cannot be saved as new picks.</p>
-        <h3>How results are graded</h3>
-        <p>Final scores include overtime. A pick is correct when the final score meets its winner, Over/Under or spread condition. A push means the final total or adjusted margin exactly matched the line; it is neither correct nor incorrect. Canceled, postponed or rescheduled games are not graded.</p>
-      </details>
+      <p id="picks-status" class="visually-hidden" role="status">Loading today’s picks…</p>
+      <section id="profit-picks" class="moneyline-value" aria-labelledby="betting-heading">
+        <h3 id="betting-heading">Profit picks <span class="feed-status">· Paper policy</span></h3>
+        <p>One-unit paper selections at observed prices, not actual fills.</p>
+        <p id="betting-status" class="feed-status" role="status">Loading paper policy…</p>
+        <div id="betting-learning" class="betting-learning"></div>
+        <h4 class="betting-record-heading">Paper record · all dates</h4>
+        <dl id="betting-summary" class="betting-summary" aria-label="All-time paper policy results"></dl>
+        <div id="betting-games" aria-busy="true"></div>
+        <details class="comparison-assumptions"><summary>How this policy learns</summary>
+          <div id="betting-policy-details"></div>
+          <p>Training uses eligible settled games with saved pregame forecasts and observed prices, including games the policy passed. Initial training requires 200 games; that is an operating threshold, not statistical proof.</p>
+          <p>Training is reviewed weekly. New candidates face locked 28-day paper tests using later games before they can replace the active policy. Saved decisions and prices stay fixed; new learning does not rewrite earlier picks.</p>
+          <p>The paper record covers all dates; the date picker changes the saved decisions. Yield is net paper profit divided by settled stakes, excluding pending selections. Paper results are not evidence of future profit.</p>
+          <p>Missing data or a price below the policy’s required payout means a pass. A positive model estimate can still lose. One unit is a fixed accounting amount, not a suggested cash stake; observed prices are not verified fills.</p>
+        </details>
+      </section>
       <section id="moneyline-value" class="moneyline-value" aria-labelledby="moneyline-heading" hidden>
         <h3 id="moneyline-heading">Moneyline value</h3>
         <p>Compare DARKO’s win chances with FanDuel, DraftKings and Caesars prices. Positive model value means the offered payout is favorable <em>if DARKO’s probability is accurate</em>; it is not a guarantee of profit.</p>
-        <p class="feed-status">Today’s unstarted games only. This comparison updates as prices arrive; it does not change the saved daily picks above.</p>
+        <p class="feed-status">Raw model comparison, not a policy recommendation. Today’s unstarted games only. This comparison updates as prices arrive; it does not change the saved daily picks above.</p>
         <p id="moneyline-status" class="feed-status" role="status">Loading moneylines…</p>
         <p id="moneyline-best" class="moneyline-best"></p>
         <p class="moneyline-scroll-hint feed-status">Swipe each table sideways to compare all three sportsbooks.</p>
@@ -176,6 +177,7 @@
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
       <h3>Win chance</h3><p id="guide-win-chance">Win chance estimates how likely a team is to win before tipoff. A reliable 60% estimate would mean about 60 wins in 100 comparable games. The two teams’ chances add up to 100%. Even a strong favorite can lose.</p>
+      <h3>How Profit picks learns</h3><p>Profit picks is a separate paper moneyline policy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p>
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
       <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p>
       <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>

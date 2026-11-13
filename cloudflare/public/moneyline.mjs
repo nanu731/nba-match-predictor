@@ -21,8 +21,7 @@ export function setupMoneylines({json,escape,safeSource}) {
     status.textContent=failed?'Could not refresh prices. Unexpired snapshots remain below.':
       !data.schedule_fresh?'Waiting for an updated schedule.':`${view.games.length} upcoming game${view.games.length===1?'':'s'} · ${view.count} model-to-price comparisons. Prices are snapshots, not a live sportsbook feed.`;
     const best=document.getElementById('moneyline-best');
-    best.textContent=view.best?`Highest estimated return: ${view.best.game[view.best.side]} at ${view.best.quote.bookmaker} (${odds(view.best.value.odds)}) · ${signed(view.best.value.expected_return*100)} per $100.`:
-      view.count?'No positive model value at the available prices.':'No valid model-and-price pairs to compare yet.';
+    best.textContent=view.count?'Raw DARKO comparisons only. The betting policy above decides which paper picks qualify.':'No valid model-and-price pairs to compare yet.';
     root.innerHTML=view.games.map(game=>{
       const price=(side,book)=>{
         const quote=game.quotes[book],value=quote?.[side];

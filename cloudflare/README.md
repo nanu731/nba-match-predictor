@@ -288,6 +288,21 @@ No close-loss probability or new fitted model is introduced.
 
 ### Picks of the Day
 
+Since November 13, 2026, the tab displays a separate moneyline paper policy through
+`GET /api/betting?date=YYYY-MM-DD`. It collects immutable pregame decisions, trains
+a small market/DARKO calibration weekly and requires a fixed prospective trial
+before promotion. It can show no selections while collecting evidence. See the
+[implemented protocol](../docs/experiments/BETTING_POLICY.md) for exact cutoffs,
+selection rules, profit accounting, limitations and recovery.
+
+`src/betting-model.mjs` owns the pure policy; `src/betting.mjs` owns persistence and
+settlement. `public/betting.mjs` renders the policy through `public/picks.mjs`'s
+date controls. `scripts/check-betting-browser.mjs` tests synthetic display states.
+The previous forecast-pick API and records below remain available for compatibility;
+the three original cards are no longer displayed in the tab.
+
+#### Earlier forecast-pick protocol
+
 `GET /api/picks?date=YYYY-MM-DD` reads permanent daily selections from November 8,
 2026 onward. The default is the current New York date. Earlier, invalid and future
 dates are rejected. The tab follows Today across midnight unless the reader chooses
@@ -435,8 +450,8 @@ in a prediction that was never saved. Coverage completeness checks still apply.
 ### Moneyline value
 
 Picks of the Day includes a separate, current-day moneyline comparison for both
-teams at FanDuel, DraftKings and Caesars. It uses DARKO only, keeps the three saved
-daily-pick rules unchanged, and does not place wagers or recommend stake sizes.
+teams at FanDuel, DraftKings and Caesars. This raw comparison uses DARKO only,
+separately from the calibrated paper policy above, and does not place wagers.
 `/api/moneylines` is read-only and returns no private rating snapshots.
 
 For American odds, break-even probability is `100 / (odds + 100)` for positive
@@ -460,7 +475,7 @@ Scoredy and ESPN snapshots expire after ten minutes; FanDuel articles require
 both collection and article update within seventy minutes. Schedule freshness,
 confirmed venue, DARKO validity and pregame status are independently required.
 The browser removes expired comparisons and refreshes when returning from sleep;
-old daily picks remain visible under their existing historical rules. Public
+saved paper picks remain visible with their original observed prices. Public
 source failures retain successful cache payloads with their original timestamps.
 
 ### Appearance
