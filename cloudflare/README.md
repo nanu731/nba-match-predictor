@@ -462,3 +462,12 @@ confirmed venue, DARKO validity and pregame status are independently required.
 The browser removes expired comparisons and refreshes when returning from sleep;
 old daily picks remain visible under their existing historical rules. Public
 source failures retain successful cache payloads with their original timestamps.
+
+### Appearance
+
+The header offers Light, Dark and System. System is the default and follows the
+operating system's color scheme, including changes while the page is open. An
+explicit choice is saved in browser local storage and shared across same-site
+tabs. If storage is blocked, switching still works for the current page. The
+small external theme script runs before the stylesheet to avoid a wrong-theme
+flash; no inline script or new CSP permission is required.

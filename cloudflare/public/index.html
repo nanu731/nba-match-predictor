@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#15283f">
   <title>NBA Match Predictor</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="modulepreload" href="/archive.mjs">
   <script type="module" src="/app.mjs"></script>
@@ -15,7 +16,12 @@
 <div class="container-fluid">
   <header class="app-header">
     <div class="masthead-wordmark"><span class="brand-mark" aria-hidden="true"><img src="/mark.svg" alt="" width="43" height="43"></span><h1>NBA Match Predictor</h1></div>
-    <button id="refresh" class="btn refresh-button" type="button">Refresh</button>
+    <div class="header-actions">
+      <label class="appearance-control" for="appearance">Appearance
+        <select id="appearance"><option value="light">Light</option><option value="dark">Dark</option><option value="system" selected>System</option></select>
+      </label>
+      <button id="refresh" class="btn refresh-button" type="button">Refresh</button>
+    </div>
   </header>
   <main id="main-content">
     <nav aria-label="Predictor sections"><ul class="nav-tabs" role="tablist">
