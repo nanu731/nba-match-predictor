@@ -430,3 +430,35 @@ final fills a missing ESPN final. A later ESPN correction should retain provenan
 rather than conceal a conflict. Final results grade the original pregame forecast
 and feed subsequent game features; they must never rewrite that forecast or fill
 in a prediction that was never saved. Coverage completeness checks still apply.
+
+
+### Moneyline value
+
+Picks of the Day includes a separate, current-day moneyline comparison for both
+teams at FanDuel, DraftKings and Caesars. It uses DARKO only, keeps the three saved
+daily-pick rules unchanged, and does not place wagers or recommend stake sizes.
+`/api/moneylines` is read-only and returns no private rating snapshots.
+
+For American odds, break-even probability is `100 / (odds + 100)` for positive
+prices and `abs(odds) / (abs(odds) + 100)` for negative prices. Expected net return
+per dollar is `DARKO probability / break-even probability - 1`. Thus 60% at +100
+means +$20 expected net profit per $100, while 60% at -150 is break-even. The
+calculation uses the offered payout with vig, never a de-vigged price; a model
+advantage over a fair market probability alone does not establish positive EV.
+Calculations use unrounded probabilities. This is a model estimate, not evidence
+that DARKO betting is profitable.
+
+The existing schedule job collects publicly displayed Scoredy moneyline tables
+for the three named books. ESPN DraftKings and FanDuel Research remain fallback
+sources. Event identities, home/away sides, full-game market and price format
+must match before comparison. Snapshot collection times are displayed; they are
+not claims that a price is executable or unchanged at the sportsbook. Missing
+books remain unavailable instead of borrowing another book's line. Promotions,
+taxes, personal limits and bet settlement exceptions are not modeled.
+
+Scoredy and ESPN snapshots expire after ten minutes; FanDuel articles require
+both collection and article update within seventy minutes. Schedule freshness,
+confirmed venue, DARKO validity and pregame status are independently required.
+The browser removes expired comparisons and refreshes when returning from sleep;
+old daily picks remain visible under their existing historical rules. Public
+source failures retain successful cache payloads with their original timestamps.

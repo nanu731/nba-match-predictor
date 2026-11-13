@@ -1,4 +1,5 @@
-export const safePickSource=value=>typeof value==='string'&&/^https:\/\/(www\.fanduel\.com\/research\/nba-predictions-odds-\d+-\d+-\d{4}|www\.espn\.com\/nba\/game\/_\/gameId\/\d+)$/.test(value);
+import {setupMoneylines} from './moneyline.mjs';
+export const safePickSource=value=>typeof value==='string'&&/^https:\/\/(www\.fanduel\.com\/research\/nba-predictions-odds-\d+-\d+-\d{4}|www\.espn\.com\/nba\/game\/_\/gameId\/\d+|www\.scoredy\.com\/game\/nba-[a-z0-9-]+)$/.test(value);
 
 export function pickCondition(pick) {
   const points=value=>String(Number(Math.abs(value).toFixed(1)));
@@ -33,6 +34,7 @@ function renderPicks(data,{escape,logo,dateLabel}) {
 
 export function setupPicks({json,escape,logo,dateLabel}) {
   const date=document.getElementById('picks-date'),status=document.getElementById('picks-status'),root=document.getElementById('daily-picks');
+  const moneylines=setupMoneylines({json,escape,safeSource:safePickSource});
   let loading=false,data,followingToday=true;
   async function refresh() {
     if(loading) return;
@@ -41,7 +43,9 @@ export function setupPicks({json,escape,logo,dateLabel}) {
       const next=await json(`/api/picks${!followingToday&&date.value?`?date=${encodeURIComponent(date.value)}`:''}`);
       data=next;date.min=next.start;date.max=next.today;date.value=next.date;
       renderPicks(next,{escape,logo,dateLabel});
+      void moneylines.refresh(next.date===next.today);
     } catch {
+      void moneylines.refresh(followingToday||data?.date===data?.today);
       if(data) {date.value=data.date;status.textContent='Could not refresh results. Showing the last loaded picks.';}
       else status.textContent='Picks are unavailable. Select Refresh to try again.';
     } finally {loading=false;date.disabled=false;root.removeAttribute('aria-busy');}

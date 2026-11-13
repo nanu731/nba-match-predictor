@@ -513,3 +513,24 @@ body { font-variant-numeric: tabular-nums; }
 .pick-winner > p { grid-column: 1 / -1; }
 
 .archive-dot.is-pending { stroke-dasharray: 2 2; stroke-width: 2.5; }
+
+.moneyline-value { margin-top: 2rem; padding-top: 1.5rem; border-top: 2px solid var(--ink); }
+.moneyline-value > p { max-width: 78ch; }
+.moneyline-best { padding: 1rem; border-left: 3px solid var(--ink); background: var(--paper); font-weight: 700; }
+.moneyline-game { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.moneyline-game h4 { margin: 0; font-size: 1.2rem; text-wrap: balance; }
+.moneyline-table { overflow-x: auto; }
+.moneyline-table table { width: 100%; min-width: 660px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.moneyline-table caption { text-align: left; padding: .6rem 0; color: var(--muted); }
+.moneyline-table th, .moneyline-table td { padding: .75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.moneyline-table td span { display: block; margin-top: .25rem; font-size: var(--type-meta); }
+.moneyline-table td b { display: block; margin-top: .5rem; }
+.moneyline-positive { background: #eff6f1; color: #216247; }
+.moneyline-negative { color: #8c3430; }
+.moneyline-missing { color: var(--muted); }
+
+.moneyline-scroll-hint { display: none; }
+@media(max-width:600px) {
+  .moneyline-scroll-hint { display: block; }
+  .moneyline-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+}

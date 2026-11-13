@@ -4,6 +4,7 @@ import {readCache,writeCache,failCache,refreshCache,isFresh,saveResults,allResul
 import {saveOutsideModelFinals,refreshArchiveReplays} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
 import {captureMarket,refreshClosingMarkets,refreshVegas} from './vegas.mjs';
+import {refreshMoneylineFeed} from './moneyline-feed.mjs';
 import {recordUpsets} from './upset.mjs';
 import {dailyPicks,recordDailyPicks} from './picks.mjs';
 
@@ -139,6 +140,10 @@ export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={
     await refreshVegas(db,bundle,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
     await saveScheduledPredictions(db,bundle,today,now);
     await captureMarket(db,bundle,today,now+Math.max(0,Date.now()-started));
+    try {
+      const moneylines=await refreshMoneylineFeed(db,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
+      if(moneylines?.error) console.warn('Moneyline prices could not refresh; earlier timestamps retained.');
+    } catch {console.warn('Moneyline refresh unavailable; forecast updates were preserved.');}
     // Revisit one older unresolved slate per job; finals and cancellations may arrive after midnight.
     const older=await db.prepare("SELECT tipoff_utc FROM observed_games WHERE status NOT IN ('STATUS_FINAL','STATUS_CANCELED') ORDER BY last_seen_at LIMIT 30").all();
     const oldDate=older.results.map(row=>nyDate(row.tipoff_utc)).find(date=>date<today);

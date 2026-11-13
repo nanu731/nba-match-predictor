@@ -9,7 +9,7 @@ const noDatabase={DB:new Proxy({},{get(){throw new Error('Rejected requests must
 const request=(path,options={})=>new Request(`https://predictor.test${path}`,options);
 
 test('public routes reject visitor writes before any database access',async()=>{
-  for(const path of ['/api/today','/api/context','/api/archive','/api/vegas','/api/upsets','/api/picks','/api/model','/api/health','/api/compare'])
+  for(const path of ['/api/moneylines','/api/today','/api/context','/api/archive','/api/vegas','/api/upsets','/api/picks','/api/model','/api/health','/api/compare'])
     for(const method of ['POST','PUT','PATCH','DELETE']) {
       const response=await worker.fetch(request(path,{method}),noDatabase);
       assert.equal(response.status,405);assert.equal(response.headers.get('Allow'),'GET');

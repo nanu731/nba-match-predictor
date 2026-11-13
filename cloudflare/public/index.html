@@ -59,6 +59,21 @@
         <h3>How results are graded</h3>
         <p>Final scores include overtime. A pick is correct when the final score meets its winner, Over/Under or spread condition. A push means the final total or adjusted margin exactly matched the line; it is neither correct nor incorrect. Canceled, postponed or rescheduled games are not graded.</p>
       </details>
+      <section id="moneyline-value" class="moneyline-value" aria-labelledby="moneyline-heading" hidden>
+        <h3 id="moneyline-heading">Moneyline value</h3>
+        <p>Compare DARKO’s win chances with FanDuel, DraftKings and Caesars prices. Positive model value means the offered payout is favorable <em>if DARKO’s probability is accurate</em>; it is not a guarantee of profit.</p>
+        <p class="feed-status">Today’s unstarted games only. This comparison updates as prices arrive; it does not change the saved daily picks above.</p>
+        <p id="moneyline-status" class="feed-status" role="status">Loading moneylines…</p>
+        <p id="moneyline-best" class="moneyline-best"></p>
+        <p class="moneyline-scroll-hint feed-status">Swipe each table sideways to compare all three sportsbooks.</p>
+        <div id="moneyline-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
+        <details class="comparison-assumptions"><summary>How we calculate value</summary>
+          <p>The break-even percentage is the win rate needed to cover losses at that price. We compare it with DARKO’s chance for the same team, then calculate the average net profit or loss per $100 wagered.</p>
+          <p>Expected profit = win chance × profit if the bet wins − loss chance × $100. For example, a 60% chance at +100 gives 0.60 × $100 − 0.40 × $100 = +$20 per $100. A single $100 bet can still lose the full $100.</p>
+          <p>We use the actual offered payout, including the sportsbook’s margin. Removing that margin would make the profitability comparison too generous. Calculations use unrounded probabilities; displayed percentages are rounded.</p>
+          <p>DARKO’s moneyline profitability has not been established. Prices can move, and a small error in win probability can erase the estimated value. The $100 figure is a comparison unit, not a suggested stake. Promotions, taxes and personal betting limits are excluded.</p>
+        </details>
+      </section>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
       <div class="players-toolbar"><h2>Player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
