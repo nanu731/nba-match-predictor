@@ -25,10 +25,10 @@ try {
   for(const mode of ['light','dark']) {
     await page.locator('#appearance').selectOption(mode);
     const colors=await page.evaluate(()=>{const style=getComputedStyle(document.documentElement);return Object.fromEntries([
-      'ink','muted','paper','surface','accent','accent-ink','positive','positive-bg','negative','chart-actual','chart-error','focus'
+      'ink','muted','paper','surface','accent','accent-ink','positive','positive-bg','negative','chart-actual','chart-error','focus','control-line','hover'
     ].map(key=>[key,style.getPropertyValue('--'+key)]));});
     for(const [foreground,background,min] of [['ink','paper',4.5],['muted','surface',4.5],['accent-ink','accent',4.5],
-      ['positive','positive-bg',4.5],['negative','surface',4.5],['chart-actual','surface',3],['chart-error','surface',3],['focus','paper',3]]) {
+      ['positive','positive-bg',4.5],['negative','surface',4.5],['chart-actual','surface',3],['chart-error','surface',3],['focus','paper',3],['control-line','surface',3],['muted','hover',4.5]]) {
       const a=luminance(colors[foreground]),b=luminance(colors[background]);
       assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=min,`${mode}: ${foreground} on ${background} contrast`);
     }
@@ -37,7 +37,7 @@ try {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     await page.locator('#tab-picks').click();
-    await page.screenshot({path:`/tmp/nba-theme-${mode}.png`});
+    await page.screenshot({path:`/tmp/nba-theme-${mode}.png`,animations:'disabled'});
   }
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.locator('#appearance').isVisible());

@@ -15,6 +15,14 @@ animation libraries are introduced.
 
 ## Colors
 
+The hosted dark theme uses a neutral near-black canvas (#101113), charcoal panels
+(#191b1f), soft off-white text (#e8e9ec), and muted gray metadata (#a6a9b0).
+Subtle #34373e rules separate content; stronger #727781 borders identify controls.
+Warm amber (#efa36b) marks selection, primary actions and keyboard focus. Dark mode
+keeps the editorial typography but avoids white panel outlines and large inverted
+controls. Positive/negative labels retain both text and green/red color. Light
+mode keeps the original palette below; System follows the operating system.
+
 - **Navy ink** (#15283f) carries primary text, masthead rules, active navigation and
   the favored team's probability segment.
 - **Rust** (#bd530e) marks the Compare action, active tab underline, caret and

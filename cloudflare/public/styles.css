@@ -11,17 +11,17 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #e8edf3; --muted: #a9b8c8; --paper: #111b26;
-  --surface: #192635; --line: #46576a; --control-line: #8193a7;
-  --accent: #f2aa72; --accent-hover: #fac08e; --accent-ink: #15283f; --focus: #f2aa72;
-  --hover: #2a3a4d; --probability-other: #63778d; --status-bg: #2a3a4d; --warning: #f2b78d;
-  --chart-actual: #f0ae82; --chart-error: #98b5d6; --chart-hover: #f0ae8233; --chart-active: #f0ae8266;
-  --positive: #9bdcb4; --negative: #ffb4a5; --positive-bg: #19382c; --skeleton: #34465a;
+  --ink: #e8e9ec; --muted: #a6a9b0; --paper: #101113;
+  --surface: #191b1f; --line: #34373e; --control-line: #727781;
+  --accent: #efa36b; --accent-hover: #f5bc92; --accent-ink: #18191b; --focus: #efa36b;
+  --hover: #272a30; --probability-other: #747984; --status-bg: #272a30; --warning: #eab58c;
+  --chart-actual: #efa36b; --chart-error: #a0b6d5; --chart-hover: #efa36b33; --chart-active: #efa36b66;
+  --positive: #8cd4a9; --negative: #f49b97; --positive-bg: #192b23; --skeleton: #30343b;
 }
 .header-actions { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
 .appearance-control { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--muted); }
 .appearance-control select { width: auto; }
-:root[data-theme="dark"] :is(.brand-mark, .team-logo) { background: #f7f5f0; border-radius: 4px; }
+:root[data-theme="dark"] :is(.brand-mark, .team-logo) { background: #e8e9ec; border-radius: 6px; padding: 2px; }
 @media(max-width:700px) {
   .app-header { flex-wrap: wrap; }
   .header-actions { width: 100%; justify-content: space-between; }
@@ -571,3 +571,23 @@ body { font-variant-numeric: tabular-nums; }
 .betting-passes > summary { min-height: 44px; padding: .65rem 0; }
 @media(min-width:601px) and (max-width:900px) { .betting-summary { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media(max-width:600px) { .betting-summary { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* Dark surfaces use elevation and restrained rules rather than white outlines. */
+:root[data-theme="dark"] :is(.app-header, .nav-tabs, .game-row, .comparison-scorecard, .archive-figure, .moneyline-value, .vegas-summary > section, footer) { border-color: var(--line); }
+:root[data-theme="dark"] .nav-tabs .nav-link.active { background: var(--surface); }
+:root[data-theme="dark"] :is(button, select, input[type="date"], #archive-search, #vegas-search, #upset-search) { border-radius: 6px; }
+:root[data-theme="dark"] .refresh-button { border-color: var(--control-line); }
+:root[data-theme="dark"] .model-options { background: var(--surface); }
+:root[data-theme="dark"] .model-options input:checked + span { color: var(--accent-ink); background: var(--accent); }
+:root[data-theme="dark"] :is(.calendar-toggle.has-date, .calendar-days button[aria-pressed="true"]) { color: var(--accent-ink); background: var(--accent); }
+:root[data-theme="dark"] :is(.betting-learning, .moneyline-best) { background: var(--surface); border-left: 0; border-radius: 6px; }
+:root[data-theme="dark"] :is(.betting-learning, .moneyline-best):empty { display: none; }
+:root[data-theme="dark"] .betting-summary dd { color: var(--ink); }
+:root[data-theme="dark"] .archive-calendar { box-shadow: 0 16px 40px rgb(0 0 0 / .45); }
+:root[data-theme="dark"] input::placeholder { color: var(--muted); opacity: 1; }
+:root[data-theme="dark"] * { scrollbar-color: var(--control-line) var(--paper); }
+:root[data-theme="dark"] :where(button:enabled, a[href], summary, select:enabled, input:enabled, label:has(input:enabled)):is(:hover, :active) { filter: none; }
+@media (hover: hover) {
+  :root[data-theme="dark"] :is(button:enabled:not(.compare-button), summary):hover { background-color: var(--hover); }
+  :root[data-theme="dark"] .calendar-days button[aria-pressed="true"]:hover { background: var(--accent-hover); }
+}
