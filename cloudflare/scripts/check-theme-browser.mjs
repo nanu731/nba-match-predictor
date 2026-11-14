@@ -24,6 +24,7 @@ try {
   await other.close();
   for(const mode of ['light','dark']) {
     await page.locator('#appearance').selectOption(mode);
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),mode==='dark'?'#101113':'#f7f5f0');
     const colors=await page.evaluate(()=>{const style=getComputedStyle(document.documentElement);return Object.fromEntries([
       'ink','muted','paper','surface','accent','accent-ink','positive','positive-bg','negative','chart-actual','chart-error','focus','control-line','hover'
     ].map(key=>[key,style.getPropertyValue('--'+key)]));});

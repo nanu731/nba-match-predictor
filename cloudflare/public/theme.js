@@ -7,7 +7,7 @@
   function apply() {
     const dark=choice==='dark'||(choice==='system'&&system.matches);
     document.documentElement.dataset.theme=dark?'dark':'light';
-    document.querySelector('meta[name="theme-color"]').content=dark?'#111b26':'#f7f5f0';
+    document.querySelector('meta[name="theme-color"]').content=dark?'#101113':'#f7f5f0';
     const control=document.getElementById('appearance');
     if(control) control.value=choice;
   }
