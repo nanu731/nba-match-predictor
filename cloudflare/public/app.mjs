@@ -85,13 +85,13 @@ $('model-guide').addEventListener('toggle',async()=>{
   } finally {guideLoading=false;}
 });
 
-let activePanel='today';
+let activePanel='today',routed=null;
 const panelScroll=new Map();
 function activate(panel,focus=false,record=true) {
   if(!PANELS.includes(panel)) return;
   panelScroll.set(activePanel,scrollY);
   const changed=activePanel!==panel;activePanel=panel;
-  if(record&&readRoute(location.hash).panel!==panel) history.pushState(null,'','#'+panel);
+  if(record&&readRoute(location.hash).panel!==panel) {history.pushState(null,'','#'+panel);routed=location.hash;}
   for(const button of document.querySelectorAll('[role="tab"]')) {
     const selected=button.dataset.panel===panel;
     button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;button.classList.toggle('active',selected);
@@ -328,9 +328,14 @@ document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo 
 setInterval(()=>{if(!document.hidden&&slate&&[...$('schedule').querySelectorAll('[data-expires]')].some(card=>Number(card.dataset.expires)<=now())) renderToday();},60000);
 setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) {if(slate) renderToday();load();}});
-let routed='';
 async function followRoute() {
   if(routed===location.hash) return;routed=location.hash;
+  const anchor=document.getElementById(location.hash.slice(1));
+  if(anchor&&!PANELS.includes(anchor.id)) {
+    const section=anchor.closest('[role=tabpanel]');
+    if(section) activate(section.id,false,false);
+    anchor.scrollIntoView();return;
+  }
   const route=readRoute(location.hash);activate(route.panel,false,false);
   if(route.panel==='archive'&&(route.date||route.team||route.game)) await archive.openView(route);
 }
