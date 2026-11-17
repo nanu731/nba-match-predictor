@@ -2,7 +2,7 @@
 (() => {
   const key='nba-appearance',choices=['light','dark','system'];
   const system=matchMedia('(prefers-color-scheme: dark)');
-  let choice='system';
+  let choice='light';
   try {const saved=localStorage.getItem(key);if(choices.includes(saved)) choice=saved;} catch {}
   function apply() {
     const dark=choice==='dark'||(choice==='system'&&system.matches);
@@ -17,11 +17,11 @@
     const control=document.getElementById('appearance');
     control.value=choice;
     control.addEventListener('change',()=>{
-      choice=choices.includes(control.value)?control.value:'system';apply();
+      choice=choices.includes(control.value)?control.value:'light';apply();
       try {localStorage.setItem(key,choice);} catch {}
     });
   });
   addEventListener('storage',event=>{
-    if(event.key===key||event.key===null) {choice=choices.includes(event.newValue)?event.newValue:'system';apply();}
+    if(event.key===key||event.key===null) {choice=choices.includes(event.newValue)?event.newValue:'light';apply();}
   });
 })();

@@ -11,7 +11,7 @@ try {
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url,{waitUntil:'networkidle'});
   const theme=()=>page.locator('html').getAttribute('data-theme');
-  assert.equal(await theme(),'dark');assert.equal(await page.locator('#appearance').inputValue(),'system');
+  assert.equal(await theme(),'light');assert.equal(await page.locator('#appearance').inputValue(),'light');
   await page.locator('#appearance').selectOption('light');await page.reload({waitUntil:'networkidle'});
   assert.equal(await theme(),'light');assert.equal(await page.locator('#appearance').inputValue(),'light');
   await page.emulateMedia({colorScheme:'light'});await page.emulateMedia({colorScheme:'dark'});assert.equal(await theme(),'light');
@@ -21,6 +21,8 @@ try {
   await page.emulateMedia({colorScheme:'dark'});await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   const other=await context.newPage();await other.goto(url,{waitUntil:'networkidle'});
   await other.locator('#appearance').selectOption('light');await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  await other.evaluate(()=>localStorage.removeItem('nba-appearance'));
+  await page.waitForFunction(()=>document.getElementById('appearance').value==='light');
   await other.close();
   for(const mode of ['light','dark']) {
     await page.locator('#appearance').selectOption(mode);
@@ -46,14 +48,14 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'/tmp/nba-theme-mobile.png'});
   await page.evaluate(()=>localStorage.setItem('nba-appearance','invalid'));
-  await page.reload({waitUntil:'networkidle'});assert.equal(await page.locator('#appearance').inputValue(),'system');
-  assert.equal(await theme(),'dark');
+  await page.reload({waitUntil:'networkidle'});assert.equal(await page.locator('#appearance').inputValue(),'light');
+  assert.equal(await theme(),'light');
   const blocked=await browser.newContext({colorScheme:'dark'});
   await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Blocked','SecurityError');}}));
   const restricted=await blocked.newPage();restricted.on('pageerror',error=>errors.push(error.message));
   await restricted.goto(url,{waitUntil:'networkidle'});
-  assert.equal(await restricted.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await restricted.locator('html').getAttribute('data-theme'),'light');
   await restricted.locator('#appearance').selectOption('light');assert.equal(await restricted.locator('html').getAttribute('data-theme'),'light');
   assert.deepEqual(errors,[]);
-  console.log('PASS: system default/live changes, saved overrides/reload, cross-tab sync, invalid/blocked storage, all menus, contrast and mobile controls.');
+  console.log('PASS: light default, system live changes, saved overrides/reload, cross-tab sync, invalid/blocked storage, all menus, contrast and mobile controls.');
 } finally {await browser.close();}
