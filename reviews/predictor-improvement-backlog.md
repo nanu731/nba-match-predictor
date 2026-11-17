@@ -1,7 +1,7 @@
 # Ordered predictor improvement backlog
 
 Prepared November 16, 2026 from [all six independent reviews](predictor-six-agent-review-2026-11-16.md).
-This is a proposed execution plan, not an implementation or a promise of improved accuracy.
+Tasks 1–12 were implemented in order in the November 16–17 session. See the [implementation and six independent reviews](predictor-post-implementation-six-reviews-2026-11-16.md). Tasks 13–14 remain deferred. The plan and review grades are not promises of improved forecast accuracy.
 Duplicate findings are merged. Order favors factual correctness, daily usability,
 then interpretable evidence, then optional analyses requiring additional data.
 

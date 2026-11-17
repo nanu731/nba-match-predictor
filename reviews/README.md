@@ -25,3 +25,6 @@ prose is preserved; navigable Markdown links point to current locations. Use the
 [documentation index](../docs/README.md) and [module map](../R/README.md) to find
 subjects in this checkout. Not all local screenshots under ignored `artifacts/`
 are distributed; a representative capture appears in the root [README](../README.md).
+
+- [Twelve-task implementation: six independent UX and feature reviews](predictor-post-implementation-six-reviews-2026-11-16.md)
+- [Evidence implementation council and retention audit](backlog-implementation-council.md)

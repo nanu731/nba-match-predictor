@@ -23,6 +23,7 @@ See [launch verification and limits](docs/guides/LAUNCH.md).
 | See the latest comparison | [Basketball V2 results](docs/experiments/BASKETBALL_V2_RESULTS.md) |
 | Find a source file or script | [Repository map](#repository-map) |
 | Explore research and earlier experiments | [Documentation index](docs/README.md) |
+| Inspect live evaluation definitions | [Saved-forecast evaluation](docs/product/EVALUATION.md) |
 | Inspect independent AI feedback | [Review index](reviews/README.md) |
 | Read the complete implementation history | [Detailed project history](docs/guides/PROJECT_HISTORY.md) |
 
