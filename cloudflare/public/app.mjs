@@ -1,3 +1,4 @@
+import {PANELS,readRoute,gameLink} from './navigation.mjs';
 import {selectForecast} from './forecast.mjs';
 import {setupArchive,loadArchiveSeason,archiveAccuracy,roundedScore} from './archive.mjs';
 import {setupVegas} from './vegas.mjs';
@@ -84,14 +85,22 @@ $('model-guide').addEventListener('toggle',async()=>{
   } finally {guideLoading=false;}
 });
 
-function activate(panel,focus=false) {
+let activePanel='today';
+const panelScroll=new Map();
+function activate(panel,focus=false,record=true) {
+  if(!PANELS.includes(panel)) return;
+  panelScroll.set(activePanel,scrollY);
+  const changed=activePanel!==panel;activePanel=panel;
+  if(record&&readRoute(location.hash).panel!==panel) history.pushState(null,'','#'+panel);
   for(const button of document.querySelectorAll('[role="tab"]')) {
     const selected=button.dataset.panel===panel;
     button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;button.classList.toggle('active',selected);
     $(button.dataset.panel).hidden=!selected;
     if(selected&&focus) button.focus();
   }
-  window.scrollTo({top:0,behavior:'instant'});
+  if(changed) window.scrollTo({top:panelScroll.get(panel)??0,behavior:'instant'});
+  $('tab-'+panel).scrollIntoView({block:'nearest',inline:'nearest'});
+  $('mobile-sections').value=panel;
   glide($(panel));
   if(panel==='picks') picks.refresh();
   if(panel==='archive') archive.refresh();
@@ -317,7 +326,19 @@ document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo 
 setInterval(()=>{if(!document.hidden&&slate&&[...$('schedule').querySelectorAll('[data-expires]')].some(card=>Number(card.dataset.expires)<=now())) renderToday();},60000);
 setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) {if(slate) renderToday();load();}});
-if(['archive','upsets','picks'].includes(location.hash.slice(1))) activate(location.hash.slice(1));
+let routed='';
+async function followRoute() {
+  if(routed===location.hash) return;routed=location.hash;
+  const route=readRoute(location.hash);activate(route.panel,false,false);
+  if(route.panel==='archive'&&(route.date||route.team||route.game)) await archive.openView(route);
+}
+addEventListener('popstate',followRoute);addEventListener('hashchange',followRoute);
+followRoute();
+$('copy-view-link').addEventListener('click',async()=>{
+  try {await navigator.clipboard.writeText(location.href);$('link-status').textContent='Link copied.';}
+  catch {$('link-status').textContent='Copy the address from your browser to share this view.';}
+});
+$('mobile-sections').addEventListener('change',event=>activate(event.target.value));
 try {
   const cached=JSON.parse(sessionStorage.getItem(slateCacheKey));
   const age=Date.now()-cached?.saved;

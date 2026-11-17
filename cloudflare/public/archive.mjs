@@ -415,5 +415,14 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     detail.querySelector('summary').focus({preventScroll:true});
     detail.scrollIntoView({block:'start'});
   });
-  return {refresh,updateTeams};
+  async function openView(route) {
+    if(route.date) {range.innerHTML+=`<option value="${route.date.slice(0,7)}">Requested month</option>`;range.value=route.date.slice(0,7);selectedDate=route.date;}
+    if(!await refresh()) return;
+    if(route.team&&[...teamFilter.options].some(option=>option.value===route.team)) teamFilter.value=route.team;
+    if(route.game) {search.value=route.game;selectedDate='';}
+    page=0;render();
+    const detail=route.game?[...list.querySelectorAll('details[data-id]')].find(item=>item.dataset.id===route.game):null;
+    if(detail) {detail.open=true;detail.querySelector('summary').focus({preventScroll:true});detail.scrollIntoView({block:'start'});}
+  }
+  return {refresh,updateTeams,openView};
 }
