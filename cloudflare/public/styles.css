@@ -183,7 +183,7 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .tab-pane[data-value="method"] > details { border-top: 1px solid var(--line); padding: .5rem 0; }
 .table-scroll { overflow-x: auto; }
 .table { --bs-table-bg: transparent; --bs-table-color: var(--ink); --bs-table-border-color: var(--line); font-size: var(--type-detail); font-variant-numeric: tabular-nums; }
-.table td, .table th { padding: .7rem; overflow-wrap: anywhere; }
+.table td, .table th { padding: .7rem; overflow-wrap: anywhere; text-align: left; }
 .table th { font-weight: 700; }
 caption { caption-side: top; color: var(--muted); font-size: var(--type-meta); }
 button, input:not([type="checkbox"]):not([type="radio"]), select, .form-control, .form-select, .btn { min-height: 44px; }
@@ -317,7 +317,7 @@ h2 { font-weight: 500; }
 .vegas-comparison, .vegas-tag { display: block; margin-top: .4rem; font-size: var(--type-detail); font-variant-numeric: tabular-nums; }
 .vegas-tag { color: var(--accent); }
 @media (max-width:700px) { .nav-tabs { overflow-x: auto; } }
-.model-weight-table td, .model-weight-table thead th:last-child { text-align: right; white-space: nowrap; }
+.model-weight-table td, .model-weight-table thead th:not(:first-child) { text-align: right; white-space: nowrap; }
 .model-weight-table td, .model-weight-table th { border-bottom: 1px solid var(--line); }
 .model-guide .weight-effect { display: block; font-weight: 650; }
 .model-weight-table .weight-detail { display: block; margin-top: .3rem; font-size: var(--type-meta); font-weight: 400; color: var(--muted); }

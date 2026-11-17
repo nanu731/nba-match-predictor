@@ -38,13 +38,12 @@ try {
   });
   await page.locator('#tab-archive').click();
   await page.locator('#archive-game-list details').first().waitFor();
-  await check('Archive charts are collapsed initially',async()=>assert.equal(await page.locator('#archive-chart-details').getAttribute('open'),null));
+  await check('Archive charts are visible beneath the recap',async()=>assert.equal(await page.locator('#archive-recap + #archive-charts').isVisible(),true));
   await check('Archive local game-details anchor preserves section',async()=>{
     await page.locator('#archive-jump').click();await page.waitForTimeout(200);await panel('archive');
   });
   await page.locator('#tab-archive').click();
   await check('Chronological chart dot still selects its newest-first game details',async()=>{
-    await page.locator('#archive-chart-details > summary').click();
     const dot=page.locator('#archive-charts [data-game]').first();await dot.waitFor();
     const index=await dot.getAttribute('data-game'),label=(await dot.locator('title').textContent()).split(' · ')[0];
     await dot.click({force:true});

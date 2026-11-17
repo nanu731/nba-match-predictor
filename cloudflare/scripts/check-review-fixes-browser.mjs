@@ -34,8 +34,8 @@ try {
  await page.goto(preview+'#archive',{waitUntil:'networkidle'});await page.locator('#archive-next').click();
  assert.ok(await page.locator('#archive-game-list summary').first().evaluate(el=>Math.abs(el.getBoundingClientRect().top)<200));
  assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY');
- await page.locator('#archive-metric').selectOption('margin');assert.equal(await page.locator('#archive-chart-details').getAttribute('open'),'');
+ await page.locator('#archive-metric').selectOption('margin');assert.equal(await page.locator('#archive-charts').isVisible(),true);
  await page.setViewportSize({width:320,height:800});await page.locator('#copy-view-link').click();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'copy feedback must fit320px');
- assert.deepEqual(errors,[]);console.log('PASS: full shared filter state, report toggle focus, archive pagination, chart opening and320px copy feedback.');
+ assert.deepEqual(errors,[]);console.log('PASS: full shared filter state, report toggle focus, archive pagination, visible charts and320px copy feedback.');
  await Promise.allSettled(requests.values());
 } finally {await browser.close();}

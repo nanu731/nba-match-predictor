@@ -10,7 +10,6 @@ export function readRoute(hash) {
   if(params.get('q')&&params.get('q').length<=100&&!/[\r\n]/.test(params.get('q'))) state.q=params.get('q');
   for(const key of ['home_rest','away_rest']) if(/^[1-7]$/.test(params.get(key)??'')) state[key]=params.get(key);
   if(['win','margin','total'].includes(params.get('metric'))) state.metric=params.get('metric');
-  if(params.get('charts')==='1') state.charts='1';
   if(/^[0-9,]{1,119}$/.test(params.get('teams')??'')) state.teams=params.get('teams').split(',').filter(id=>/^\d{1,3}$/.test(id)).slice(0,30);
   return state;
 }

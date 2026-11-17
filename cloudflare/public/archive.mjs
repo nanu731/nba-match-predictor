@@ -170,7 +170,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   selectedDate=initial.date??'';search.value=initial.q??'';
   let preferredTeam=initial.team??'all';
   function rememberView() {
-    const values={month:range.value,date:selectedDate,team:teamFilter.value,q:search.value,metric:metric.value,charts:$('archive-chart-details').open?'1':''};
+    const values={month:range.value,date:selectedDate,team:teamFilter.value,q:search.value,metric:metric.value};
     const linked=readRoute(location.hash).game;if(linked&&search.value===linked) values.game=linked;
     const hash='#archive?'+new URLSearchParams(values);
     try {localStorage.setItem('nba-archive-view',hash);} catch {}
@@ -426,8 +426,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   function showPage(change) {page+=change;renderGamePage();list.querySelector('summary')?.focus({preventScroll:true});gameSection.scrollIntoView({block:'start'});}
   previous.addEventListener('click',()=>showPage(-1));
   nextPage.addEventListener('click',()=>showPage(1));
-  metric.addEventListener('change',()=>{$('archive-chart-details').open=true;render();});
-  $('archive-chart-details').addEventListener('toggle',()=>{if($('archive-chart-details').open) render();});
+  metric.addEventListener('change',render);
   window.addEventListener('resize',()=>{
     if(calendar.matches(':popover-open')) positionCalendar();
     if (charts.clientWidth && charts.clientWidth !== renderedWidth) render();
@@ -448,7 +447,6 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   });
   async function openView(route) {
     if(route.metric) metric.value=route.metric;
-    $('archive-chart-details').open=route.charts==='1';
     search.value=route.q??'';selectedDate=route.date??'';preferredTeam=route.team??'all';
     if(route.month) {range.innerHTML+=`<option value="${escape(route.month)}">Requested range</option>`;range.value=route.month;}
     if(route.date&&route.month!==SEASON) {range.innerHTML+=`<option value="${route.date.slice(0,7)}">Requested month</option>`;range.value=route.date.slice(0,7);selectedDate=route.date;}

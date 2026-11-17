@@ -48,6 +48,28 @@ try {
   assert.match(await page.locator("#archive-charts h3").first().innerText(),/^DARKO/);
   await page.locator(".archive-game").first().locator("summary").click();
   assert.equal(await page.locator(".archive-errors").first().locator("thead th").nth(1).innerText(),"DARKO estimate");
+  assert.equal(await page.locator('#archive-recap + #archive-charts').isVisible(),true,'charts stay open directly below the recap');
+  for(const width of [1280,375]) for(const theme of ['light','dark']) {
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    const mismatches=await page.evaluate(()=>[...document.querySelectorAll('table')].flatMap(table=>{
+      const headings=[...table.querySelectorAll('thead tr:first-child > th')];
+      return [...table.querySelectorAll('tbody tr')].flatMap(row=>[...row.children].flatMap((cell,index)=>{
+        const heading=headings[index];if(!heading||cell.colSpan>1)return [];
+        const a=getComputedStyle(heading),b=getComputedStyle(cell);
+        const aligned=a.textAlign===b.textAlign&&a.paddingLeft===b.paddingLeft&&a.paddingRight===b.paddingRight;
+        return aligned?[]:[heading.textContent+' / '+cell.textContent];
+      }));
+    }));
+    assert.deepEqual(mismatches,[],`table headings align with values at ${width}px in ${theme} mode`);
+    assert.equal(await page.locator('#archive-charts').isVisible(),true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  await page.setViewportSize({width:1280,height:900});
+  await page.locator('#archive-metric').selectOption('margin');
+  assert.match(await page.locator('#archive-charts h3').first().innerText(),/margin/i);
+  await page.locator('#archive-metric').selectOption('win');
+
   assert.equal(await page.locator('#archive-team option').count(),31,'all metadata teams are available, including teams absent from this month');
   await page.locator('#archive-next').click();
   assert.equal(await page.locator('#archive-page-count').innerText(),'31–38 of 38');
