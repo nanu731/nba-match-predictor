@@ -43,9 +43,9 @@ try {
   await page.goto((process.env.PREVIEW_URL??'http://127.0.0.1:3852/')+'#picks');
   await page.waitForFunction(()=>document.getElementById('betting-learning').textContent.includes('17 / 200'));
   assert.equal(await page.locator('.daily-pick').count(),0,'old forecast cards are replaced');
-  assert.match(await page.locator('#betting-status').innerText(),/No eligible paper picks/);
-  assert.match(await page.locator('#profit-picks').innerText(),/not actual fills|not actual sportsbook fills/);
-  assert.match(await page.locator('#betting-learning').innerText(),/not proof of profitability/);
+  assert.match(await page.locator('#betting-status').innerText(),/No simulated bets/);
+  assert.match(await page.locator('#profit-picks').innerText(),/No real bets are placed/);
+  assert.match(await page.locator('#betting-learning').innerText(),/does not prove profitability/);
   assert.match(await page.locator('#betting-summary').innerText(),/Not available yet/);
   for(const width of [1280,375]) for(const theme of ['light','dark']) {
     await page.setViewportSize({width,height:width===1280?800:900});await page.locator('#appearance').selectOption(theme);await settledAppearance();
@@ -56,7 +56,7 @@ try {
   }
   phase='evaluating';await page.locator('#picks-today').click();
   await page.waitForFunction(()=>document.querySelectorAll('#betting-games > .betting-game').length===2);
-  assert.match(await page.locator('#betting-learning').innerText(),/Locked paper test/);
+  assert.match(await page.locator('#betting-learning').innerText(),/Testing a candidate/);
   assert.match(await page.locator('#betting-games').innerText(),/Won · \+1.20 units/);
   assert.match(await page.locator('#betting-games').innerText(),/Lost · -1.00 units/);
   assert.match(await page.locator('#betting-summary').innerText(),/\+0.40 units/);

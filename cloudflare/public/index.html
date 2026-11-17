@@ -52,12 +52,12 @@
       <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
       <p id="picks-status" class="visually-hidden" role="status">Loading today’s picks…</p>
       <section id="profit-picks" class="moneyline-value" aria-labelledby="betting-heading">
-        <h3 id="betting-heading">Profit picks <span class="feed-status">· Paper policy</span></h3>
-        <p>One-unit paper selections at observed prices, not actual fills.</p>
+        <h3 id="betting-heading">Betting picks <span class="feed-status">· Simulated</span></h3>
+        <p>Each simulated bet uses one fixed unit at the saved price. No real bets are placed.</p>
         <p id="betting-status" class="feed-status" role="status">Loading paper policy…</p>
         <div id="betting-learning" class="betting-learning"></div>
-        <h4 class="betting-record-heading">Paper record · all dates</h4>
-        <dl id="betting-summary" class="betting-summary" aria-label="All-time paper policy results"></dl>
+        <details id="betting-record"><summary>Simulated results · all dates</summary>
+        <dl id="betting-summary" class="betting-summary" aria-label="All-time simulated results"></dl></details>
         <div id="betting-games" aria-busy="true"></div>
         <details class="comparison-assumptions"><summary>How this policy learns</summary>
           <div id="betting-policy-details"></div>
@@ -84,7 +84,7 @@
       </section>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
-      <div class="players-toolbar"><h2>Player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
+      <div class="players-toolbar"><h2>Sleeper player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
       <p class="players-intro">Check reported injuries by team. A missing report does not confirm that a player is available. DTD means day-to-day; IR is Sleeper’s injured-reserve label.</p>
       <div class="context-layout"><section class="availability-section" aria-label="Reported injuries"><label for="availability-team">Team</label><select id="availability-team"><option value="today">Playing today</option><option value="all">All teams</option></select><p id="availability-status" class="feed-status"></p><div id="availability"></div></section>
       <section id="league-news"><h3>Around the league</h3><p class="news-intro">Read the full stories on ESPN.</p><p id="news-status" class="feed-status"></p><div id="news"></div></section></div>
@@ -177,11 +177,12 @@
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
       <h3>Win chance</h3><p id="guide-win-chance">Win chance estimates how likely a team is to win before tipoff. A reliable 60% estimate would mean about 60 wins in 100 comparable games. The two teams’ chances add up to 100%. Even a strong favorite can lose.</p>
-      <h3>How Profit picks learns</h3><p>Profit picks is a separate paper moneyline policy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p>
+
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
       <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p>
       <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>
-      <p><strong>Which model am I seeing?</strong> Today lets you choose DARKO or Team. Picks of the Day uses DARKO for winners and spreads, and Team for totals. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
+      <p><strong>Which model am I seeing?</strong> Today lets you choose DARKO or Team. Betting picks tests a separate moneyline model combining sportsbook consensus with DARKO. Its raw price comparison uses DARKO directly. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
+      <h3>How betting picks learns</h3><p>Betting picks is a separate simulated moneyline strategy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p>
       <section aria-labelledby="historical-accuracy-title">
         <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
         <p>The share of games where each model picked the winning team.</p>

@@ -8,14 +8,15 @@ export function setupBetting({json,escape}) {
   let request=0,data=null;
   function render(next) {
     const phase=next.learning,stats=next.summary;
-    const labels={collecting:'Collecting evidence',evaluating:'Locked paper test',active:'Active paper policy'};
-    learning.innerHTML=`<h4>${labels[phase.phase]}</h4><p>${phase.phase==='collecting'?`${number(phase.training_games)} / ${number(phase.minimum_training_games)} eligible settled games for initial training.`:
+    const labels={collecting:'Collecting evidence',evaluating:'Testing a candidate',active:'Active simulated picks'};
+    learning.innerHTML=`<h4>${labels[phase.phase]}</h4><p>${phase.phase==='collecting'?`${number(phase.training_games)} / ${number(phase.minimum_training_games)} completed games with usable data collected. Next: a fixed 28-day test before any candidate can become active.`:
       `${number(phase.training_games)} training games · ${phase.phase==='evaluating'?'Candidate fixed for a 28-day test.':'Active policy fixed while new candidates are tested.'}`}</p>
-      ${phase.phase==='collecting'?`<p class="feed-status">The ${number(phase.minimum_training_games)}-game minimum is a policy threshold, not proof of profitability.</p>`:''}`;
+      ${phase.phase==='collecting'?`<p class="feed-status">Enough data to train does not prove profitability.</p>`:''}`;
     details.innerHTML=`<p>Updated ${escape(timestamp(next.server_time))}.${phase.model_version?` Policy ${escape(phase.model_version)}${phase.trained_at?` · trained ${escape(timestamp(phase.trained_at))}`:''}.`:''}${phase.trial_ends_at?` Current test ends ${escape(timestamp(phase.trial_ends_at))}.`:''}</p>${phase.reason?`<p>${escape(phase.reason)}</p>`:''}${phase.last_review?.reason?`<p>Last review: ${escape(phase.last_review.reason)}</p>`:''}`;
     summary.innerHTML=[['Net paper profit',units(stats.profit_units)],['Settled / selected',`${number(stats.settled)} / ${number(stats.selections)}`],['Wins / losses / voids',`${number(stats.wins)} / ${number(stats.losses)} / ${number(stats.voids)}`],['Settled stakes',`${number(stats.staked_units,1)} units`],['Yield',Number.isFinite(stats.yield)?`${(stats.yield*100).toFixed(1)}%`:'Not available yet'],['Pending',number(stats.pending)]].map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    document.getElementById('betting-record').open=stats.selections>0;
     const candidates=next.games.filter(game=>game.decision?.action==='paper_candidate');
-    status.textContent=`${next.date} · ${next.date<next.start_date?`Paper tracking starts ${next.start_date}.`:candidates.length?`${candidates.length} saved paper selection${candidates.length===1?'':'s'}.`:'No eligible paper picks saved for this date.'}`;
+    status.textContent=`${next.date} · ${next.date<next.start_date?`Paper tracking starts ${next.start_date}.`:candidates.length?`${candidates.length} saved paper selection${candidates.length===1?'':'s'}.`:'No simulated bets selected for this date.'}`;
     const card=game=>{
       const decision=game.decision,picked=decision.action==='paper_candidate',settlement=game.settlement??{};
       const result={won:'Won',lost:'Lost',void:'Void',pending:'Pending result'}[settlement.status]??'Pending result';
@@ -23,12 +24,12 @@ export function setupBetting({json,escape}) {
       const price=Number.isFinite(decision.odds)?`${decision.odds>0?'+':''}${decision.odds}`:'Unavailable';
       return `<article class="betting-game"><h4>${escape(game.away)} at ${escape(game.home)}</h4><p class="feed-status">Scheduled ${escape(timestamp(game.tipoff))}</p><p><strong>${picked?`${escape(team)} · saved ${price} at ${escape(decision.bookmaker)}`:'Pass'}</strong></p>
         ${picked?`<p class="pick-compact">1-unit paper stake · ${result}${Number.isFinite(settlement.profit_units)?` · ${units(settlement.profit_units)}`:''}</p>`:''}
-        <p>${escape(decision.reason??'No decision details available.')}</p>
+        <p>${escape(decision.reason?.startsWith('Warmup or market baseline')?'Not evaluated for a bet yet — the model is still collecting or testing its initial evidence.':decision.reason??'No decision details available.')}</p>
         <details class="pick-details"><summary>Saved decision details</summary><p>Captured ${escape(timestamp(game.captured_at))}${game.model_version?` · policy ${escape(game.model_version)}`:''}. This is a saved observation; the price may no longer be available.</p>
         <dl class="pick-numbers"><div><dt>Estimated win chance</dt><dd>${Number.isFinite(decision.probability)?`${(decision.probability*100).toFixed(1)}%`:'Unavailable'}</dd></div><div><dt>Expected net return per unit</dt><dd>${units(decision.expected_return)}</dd></div><div><dt>Minimum decimal price required</dt><dd>${number(decision.required_decimal_odds,2)}</dd></div></dl></details></article>`;
     };
     const passes=next.games.filter(game=>game.decision?.action==='pass');
-    root.innerHTML=candidates.map(card).join('')+(passes.length?`<details class="betting-passes"><summary>Passed games (${passes.length})</summary>${passes.map(card).join('')}</details>`:'');
+    root.innerHTML=candidates.map(card).join('')+(passes.length?`<details class="betting-passes"><summary>Games without a selection (${passes.length})</summary>${passes.map(card).join('')}</details>`:'');
   }
   async function refresh(date) {
     const id=++request;

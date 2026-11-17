@@ -157,7 +157,7 @@ function renderToday() {
   let rows=slateRows;
   $('date-label').textContent=`${dateLabel(slate.date)} · ${rows.length} games`;
   const stale=slate.schedule.stale||now()-Date.parse(slate.schedule.retrieved_at)>1200000;
-  $('today-freshness').textContent=[stale?'Showing saved games. Updates unavailable':slate.refreshFailed?'Showing the last loaded games. Updates unavailable':null,formatTime(slate.schedule.retrieved_at)?`Updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
+  $('today-freshness').textContent=[stale?'Showing saved games. Updates unavailable':slate.refreshFailed?'Showing the last loaded games. Updates unavailable':null,formatTime(slate.schedule.retrieved_at)?`Schedule updated ${formatTime(slate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
   const filter=$('schedule-team').value;
   if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
   if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'The schedule has no games for today.':'Choose All teams or another team.');return;}
@@ -267,11 +267,12 @@ $('compare-form').addEventListener('submit',async event=>{
   event.preventDefault();const version=++comparisonVersion,home=$('home').value,away=$('away').value,date=$('matchup-date').value;
   compareRequest?.abort();compareRequest=new AbortController();
   const target=$('custom-result');
+  if(home===away) {target.innerHTML=empty('Choose two different teams','Change either team, then compare again.');$('away').focus();return;}
   const params=new URLSearchParams({home,away,date});
   for(const side of ['home','away']) if($(`${side}-rest`).value) params.set(`${side}_rest`,$(`${side}-rest`).value);
   const key=params.toString(),cached=comparisonCache.get(key);
   const row={home_id:home,away_id:away,home_team:team(home)?.team??'Home team',away_team:team(away)?.team??'Away team'};
-  const card=result=>`<section class="comparison-scorecard" aria-label="Hypothetical matchup forecast"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
+  const card=result=>`<section class="comparison-scorecard" aria-label="Hypothetical matchup forecast"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Team model · Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
   target.setAttribute('aria-busy','true');
   target.innerHTML=`<p class="loading-status" role="status">${cached?'Checking for an updated comparison…':'Calculating forecast…'}</p>${cached?card(cached):skeleton}`;
   try {
