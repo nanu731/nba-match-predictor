@@ -6,6 +6,7 @@ future predictive accuracy. Original scores and subsequent corrections remain.
 
 | Collection | Start here | Contents |
 | --- | --- | --- |
+| Whole predictor, November 16 | [Six-agent critique](predictor-six-agent-review-2026-11-16.md) | Three UX audits (70/100 average), three feature reviews, evidence and prioritized recommendations |
 | Basketball/ML | [V2 summary](basketball-v2/basketball-v2-review-summary.md) | Five expert rubrics, original feedback, corrections, re-reviews, and browser evidence |
 | Methodology | [Source audit](methodology/independent-source-audit.md), [reliability follow-up](methodology/reliability-follow-up.md) | Original expert rounds and limitations |
 | Usability | [Final recorded round](usability/usability-round-4.json), [fan copy review 1](usability/fan-copy-review-1.md), [fan copy review 2](usability/fan-copy-review-2.md) | Four usability rounds and two fan copy reviews |
