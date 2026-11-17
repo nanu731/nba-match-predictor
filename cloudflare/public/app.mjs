@@ -171,7 +171,7 @@ function renderToday() {
   if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
   if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'The schedule has no games for today.':'Choose All teams or another team.');return;}
   rows=[...rows].sort((a,b)=>a.tipoff_utc.localeCompare(b.tipoff_utc));
-  const available=[],other=[];
+  const available=[],other=[],started=[];
   for(const row of rows) {
     const choice=selectForecast(row,slate,forecastModel,now());
     const injury=row.injury_prediction;
@@ -186,13 +186,15 @@ function renderToday() {
     const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase()))}</span></div>`;
     if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" data-expires="${Math.min(Date.parse(row.tipoff_utc),Date.parse(slate.schedule.retrieved_at)+1200000,validUntil??Infinity,result?.injuries?.valid_until??Infinity)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${choice.fallback?'<p class="withheld-note"><strong>Team model backup</strong> · DARKO inputs are unavailable for this game.</p>':''}${estimate(result,row)}${reports}</article>`);
     else {
-      const reason=darkoMissing&&pregame?'':stale||!fresh?'Updated pregame forecasts unavailable.':
-        !pregame?'Pregame forecasts are available until tipoff.':result?.reason??'Forecast unavailable.';
-      other.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${heading}${reason?`<p class="withheld-note">${escape(reason)}</p>`:''}${reports}</article>`);
+      const hasStarted=row.completed||['STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD','STATUS_FINAL'].includes(row.status)||Date.parse(row.tipoff_utc)<=now();
+      const reason=darkoMissing&&pregame?'':stale||!fresh?'Updated pregame forecasts unavailable.':result?.reason??'Forecast unavailable.';
+      const actual=Number.isFinite(row.home_score)&&Number.isFinite(row.away_score)?`${escape(row.away_team)} <strong>${row.away_score}</strong> · ${escape(row.home_team)} <strong>${row.home_score}</strong>`:'Score not available yet';
+      const resultHeading=hasStarted?`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${row.completed?'Final':row.status==='STATUS_POSTPONED'?'Postponed':row.status==='STATUS_CANCELED'?'Canceled':'In progress'}</span></div>`:heading;
+      (hasStarted?started:other).push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${resultHeading}${hasStarted?`<p>${actual}</p><p><a href="${gameLink(row)}">Saved prediction &amp; result</a></p>`:reason?`<p class="withheld-note">${escape(reason)}</p>`:''}${reports}</article>`);
     }
   }
   const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
-  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming games</h3><div class="game-list">${available.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Games without a pregame forecast</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
+  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming games</h3><div class="game-list">${available.join('')}</div></section>`:''}${started.length?`<section class="slate-section secondary-slate"><h3>Started and completed games</h3><div class="game-list game-list-secondary">${started.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Forecasts not available</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
   for(const [id,className] of opened) {if(id) $('schedule').querySelector(`[data-game-card="${CSS.escape(id)}"] details.${className}`)?.setAttribute('open','');}
   for(const button of $('schedule').querySelectorAll('[data-game]')) button.addEventListener('click',()=>{
     selectedMatchup=slate.schedule.data.find(row=>row.game_id===button.dataset.game);setupTeams();$('availability-team').value='matchup';renderPlayers();activate('players');
