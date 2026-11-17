@@ -27,6 +27,18 @@ Session: November 16, 2026; completed November 17 UTC. Three fresh UX reviewers 
 
 The accessibility reviewer independently rechecked all three reported P2 issues and all eight sections at 320px in both themes. Root browser checks cover full shared filter round trips, focus, pagination, chart opening, copy feedback, original navigation, and betting/moneyline fixture states. Full source reports below retain their original observations and limits; a finding can be fixed after its initial score.
 
+## Release verification
+
+- Full Node suite: **224 passed, 0 failed**.
+- Worker build and Wrangler dry-run: passed.
+- Fourteen navigation/preferences/browser regressions: passed.
+- Betting and moneyline browser fixtures: passed, including failure retention, expiry, date isolation, desktop/mobile and light/dark.
+- Shared-view, focus, pagination, chart-open and 320px copy-feedback checks: passed locally and on the deployed website.
+- Published source commit: `4655b5f`; Cloudflare version `e36876a9-06d8-477a-bbf1-56aba293dbbf`.
+- Live public health, Today, Archive, Betting and saved-game APIs returned successfully. New coverage, evidence and checkpoint fields were present; inspected saved-game output contained no raw source payloads.
+- No dependency, migration, paid service, frozen model artifact or historical forecast mutation was added by this release. Newly retained score explanations apply prospectively.
+- Some displayed accuracy denominators can change because rebuilt DARKO estimates are now reported separately from original saved forecasts. Underlying predictions and finals are unchanged.
+
 ## Remaining suggestions, ordered by value
 
 1. Version/horizon-specific weekly evaluation and source-age/capture-lead-time summaries. Keep these descriptive, and show counts before interpreting differences.
