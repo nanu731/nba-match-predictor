@@ -1,4 +1,4 @@
-import {recapHTML} from './evaluation.mjs';
+import {recapHTML,comparisonHTML} from './evaluation.mjs';
 import {loadGameEvidence} from './game-evidence.mjs';
 const metrics = {
   win: {title:'Home win chance', unit:'%', errorUnit:'percentage points', actualLabel:'Home win or loss'},
@@ -288,6 +288,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     shownGames = games;
     const recapDate=selectedDate||games.filter(game=>game.final).map(game=>game.date).sort().at(-1)||data.today;
     $('archive-recap').innerHTML=recapHTML(games.filter(game=>game.date===recapDate),escape,recapDate);
+    $('archive-evaluation').innerHTML=comparisonHTML(games,escape);
     const key = metric.value;
     const selected = metrics[key];
     const season = data.month === SEASON;

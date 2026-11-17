@@ -77,3 +77,85 @@ export function recapHTML(games,escape,date='') {
     <p class="feed-status">Same-game comparison: ${matched.win_games} games with both win forecasts; DARKO ${result(matched.darko)}, Team ${result(matched.team)}. ${matched.score_games} games have both score forecasts: average margin miss DARKO ${display(matched.darko.score.margin_mae)} / Team ${display(matched.team.score.margin_mae)} points; total miss DARKO ${display(matched.darko.score.total_mae)} / Team ${display(matched.team.score.total_mae)} points. Forecasts may have been saved at different times.</p>
     <details><summary>Largest score misses</summary><p>Ranked by the larger of the margin or total miss, in points. A final score shows where a forecast missed; it does not explain why.</p>${summaries.map(summary=>`<h4>${summary.model==='darko'?'DARKO':'Team'}</h4>${summary.largest_misses.length?`<ul>${summary.largest_misses.map(row=>`<li><a href="${gameLink(row.game)}">${escape(row.game.away)} at ${escape(row.game.home)}</a> · margin off by ${display(Math.abs(row.margin_error))} pts · total off by ${display(Math.abs(row.total_error))} pts${row.game.overtime===true?' · includes overtime':''}</li>`).join('')}</ul>`:'<p>No eligible settled score forecasts.</p>'}`).join('')}</details>`;
 }
+
+// Fixed before viewing results; clipping only keeps endpoint log loss finite.
+export const LOG_LOSS_EPSILON=1e-6;
+export const PROBABILITY_BANDS=Object.freeze([0,.2,.4,.6,.8,1]);
+function probabilityMetrics(rows) {
+  const probabilities=rows.map(row=>row.probability),actuals=rows.map(row=>row.actual);
+  return {games:rows.length,expected_home_wins:probabilities.reduce((sum,p)=>sum+p,0),actual_home_wins:actuals.reduce((sum,y)=>sum+y,0),
+    brier:average(rows.map(({probability:p,actual:y})=>(p-y)**2)),
+    log_loss:average(rows.map(({probability:p,actual:y})=>{
+      const bounded=Math.min(1-LOG_LOSS_EPSILON,Math.max(LOG_LOSS_EPSILON,p));
+      return -(y*Math.log(bounded)+(1-y)*Math.log(1-bounded));
+    }))};
+}
+export function calibration(games,model='darko') {
+  const rows=summarize(games,model).win_rows.map(row=>({probability:row.forecast.probability,actual:row.actual}));
+  return {model,...probabilityMetrics(rows),bands:PROBABILITY_BANDS.slice(0,-1).map((lower,index)=>{
+    const upper=PROBABILITY_BANDS[index+1],values=rows.filter(row=>row.probability>=lower&&(index===4?row.probability<=upper:row.probability<upper));
+    return {lower,upper,includes_upper:index===4,games:values.length,
+      mean_probability:average(values.map(row=>row.probability)),home_win_rate:average(values.map(row=>row.actual)),
+      expected_home_wins:values.reduce((sum,row)=>sum+row.probability,0),actual_home_wins:values.reduce((sum,row)=>sum+row.actual,0)};
+  })};
+}
+function timing(games,target) {
+  const gaps=games.map(game=>Math.abs(time(game.darko[target].issued)-time(game[target].issued))/60000).sort((a,b)=>a-b);
+  const middle=Math.floor(gaps.length/2);
+  return {games:gaps.length,same_time:gaps.filter(value=>value===0).length,
+    median_gap_minutes:gaps.length?(gaps.length%2?gaps[middle]:(gaps[middle-1]+gaps[middle])/2):null,
+    max_gap_minutes:gaps.at(-1)??null};
+}
+export function matchedComparison(games) {
+  const rows=uniqueGames(games).filter(validFinal);
+  const win=rows.filter(game=>eligibleForecast(game,'darko','win')&&eligibleForecast(game,'team','win'));
+  const score=rows.filter(game=>eligibleForecast(game,'darko','score')&&eligibleForecast(game,'team','score'));
+  return {win_games:win.length,score_games:score.length,win_timing:timing(win,'win'),score_timing:timing(score,'score'),
+    darko:{win:calibration(win,'darko'),score:summarize(score,'darko').score},
+    team:{win:calibration(win,'team'),score:summarize(score,'team').score}};
+}
+
+function pairedQuote(game) {
+  const quote=game.market_pair;
+  if(!quote||quote.kind!=='pregame'||quote.closing===true||quote.comparison_scope!=='same_capture_darko_market'||
+    quote.game_id!==game.game_id||quote.home_id!==game.home_id||quote.away_id!==game.away_id||
+    !Number.isFinite(time(game.tipoff))||time(quote.tipoff)!==time(game.tipoff)||
+    !(time(quote.source_retrieved_at)<=time(quote.captured_at))||!(time(quote.captured_at)<time(game.tipoff))||
+    typeof quote.bookmaker!=='string'||!quote.bookmaker.trim()||!probability(quote.home_probability)||!probability(quote.darko_probability)) return null;
+  const odds=[quote.home_moneyline,quote.away_moneyline];
+  if(!odds.every(value=>Number.isInteger(value)&&Math.abs(value)>=100&&Math.abs(value)<=100000)) return null;
+  const [home,away]=odds.map(value=>value<0?-value/(-value+100):100/(value+100));
+  return Math.abs(home/(home+away)-quote.home_probability)<=1e-10?quote:null;
+}
+export function pairedMarketSummary(games) {
+  const rows=uniqueGames(games).filter(validFinal).flatMap(game=>{
+    const quote=pairedQuote(game);return quote?[{game,quote,actual:Number(game.final.home>game.final.away)}]:[];
+  });
+  return {games:rows.length,game_ids:rows.map(row=>row.game.game_id),
+    darko:probabilityMetrics(rows.map(row=>({probability:row.quote.darko_probability,actual:row.actual}))),
+    market:probabilityMetrics(rows.map(row=>({probability:row.quote.home_probability,actual:row.actual}))),
+    bookmakers:[...new Set(rows.map(row=>row.quote.bookmaker))].sort()};
+}
+function marketComparisonHTML(games,escape) {
+  const paired=pairedMarketSummary(games);
+  const explanation='<p class="feed-status">This uses the DARKO probability retained with each pregame quote, which can differ from its Archive forecast. Each game counts once using its latest retained valid capture; this is not a full price history. Team forecasts and source-reported closing prices are excluded. The capture did not retain a separate DARKO model-version field.</p>';
+  if(!paired.games) return '<h4>DARKO and sportsbook probabilities</h4><p>No eligible completed games with a matching saved pregame quote in this view.</p>'+explanation;
+  return `<h4>DARKO and sportsbook probabilities</h4><p>${paired.games} games · ${paired.bookmakers.map(escape).join(', ')}. Both probabilities came from the same capture.</p><div class="table-scroll" tabindex="0" role="region" aria-label="DARKO and paired sportsbook probabilities"><table class="table"><thead><tr><th scope="col">Probability source</th><th scope="col">Brier error ↓</th><th scope="col">Log loss ↓</th><th scope="col">Expected / actual home wins</th></tr></thead><tbody>${['darko','market'].map(key=>`<tr><th scope="row">${key==='darko'?'DARKO at quote capture':'Sportsbook, markup removed'}</th><td>${metric(paired[key].brier)}</td><td>${metric(paired[key].log_loss)}</td><td>${display(paired[key].expected_home_wins)} / ${paired[key].actual_home_wins}</td></tr>`).join('')}</tbody></table></div>${explanation}`;
+}
+
+const metric=value=>value==null?'Unavailable':value.toFixed(3);
+const percent=value=>value==null?'—':`${(100*value).toFixed(1)}%`;
+const signed=value=>value==null?'Unavailable':`${value>0?'+':''}${value.toFixed(1)}`;
+export function comparisonHTML(games,escape) {
+  const matched=matchedComparison(games),all=['darko','team'].map(model=>({model,summary:summarize(games,model),calibration:calibration(games,model)}));
+  return `<details class="comparison-assumptions"><summary>Model comparison and probability reliability</summary>
+    <p>These results use games matching your current filters. We compare original saved forecasts on the same completed games. Rebuilt forecasts and historical replays are excluded.</p>
+    <p>${all.map(row=>`${row.model==='darko'?'DARKO':'Team'} coverage: ${row.summary.win.graded} graded win forecasts and ${row.summary.score.graded} graded score forecasts`).join(' · ')}.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Models on common games"><table class="table"><caption>Same-game comparison · ${matched.win_games} games for win probabilities · ${matched.score_games} for scores</caption><thead><tr><th scope="col">Model</th><th scope="col">Brier error ↓</th><th scope="col">Log loss ↓</th><th scope="col">Expected / actual home wins</th><th scope="col">Margin miss / bias</th><th scope="col">Total miss / bias</th></tr></thead><tbody>${['darko','team'].map(model=>{const row=matched[model];return `<tr><th scope="row">${model==='darko'?'DARKO':'Team'}</th><td>${metric(row.win.brier)}</td><td>${metric(row.win.log_loss)}</td><td>${display(row.win.expected_home_wins)} / ${row.win.actual_home_wins}</td><td>${display(row.score.margin_mae)} / ${signed(row.score.margin_bias)} pts</td><td>${display(row.score.total_mae)} / ${signed(row.score.total_bias)} pts</td></tr>`;}).join('')}</tbody></table></div>
+    <p class="feed-status">Same games do not mean the same forecast time. Win forecasts: ${matched.win_timing.same_time} saved at the same time; typical gap ${display(matched.win_timing.median_gap_minutes)} minutes, largest ${display(matched.win_timing.max_gap_minutes)}. Score forecasts: ${matched.score_timing.same_time} at the same time; typical gap ${display(matched.score_timing.median_gap_minutes)} minutes, largest ${display(matched.score_timing.max_gap_minutes)}. “Typical” is the median absolute gap.</p>
+    <p>Lower Brier error and log loss mean better probability forecasts on these games. Log loss penalizes confident mistakes more heavily. Expected home wins add the forecast probabilities; actual home wins count the results. Score miss is the average absolute error; positive bias means the actual home margin or total was higher than projected.</p>
+    <h4>Do the percentages match the results?</h4><p>Each model uses all of its eligible completed games here, so its sample can differ from the same-game table. Bands are fixed in advance. Small counts can swing sharply; this is a description of past results, not proof that one model is better.</p>
+    ${all.map(({model,calibration:result})=>`<div class="table-scroll" tabindex="0" role="region" aria-label="${model==='darko'?'DARKO':'Team'} probability bands"><table class="table"><caption>${model==='darko'?'DARKO':'Team'} · home win chances</caption><thead><tr><th scope="col">Forecast band</th><th scope="col">Games</th><th scope="col">Average forecast</th><th scope="col">Actual home win rate</th><th scope="col">Expected / actual home wins</th></tr></thead><tbody>${result.bands.map(band=>`<tr><th scope="row">${Math.round(band.lower*100)}% to ${band.includes_upper?'':'under '}${Math.round(band.upper*100)}%</th><td>${band.games}</td><td>${percent(band.mean_probability)}</td><td>${percent(band.home_win_rate)}</td><td>${display(band.expected_home_wins)} / ${band.actual_home_wins}</td></tr>`).join('')}</tbody></table></div>`).join('')}
+    <p class="feed-status">For log loss only, probabilities are bounded to 0.000001–0.999999 so an endpoint prediction has a finite score. No error bars or statistical superiority claims are made.</p>
+    ${marketComparisonHTML(games,escape)}</details>`;
+}

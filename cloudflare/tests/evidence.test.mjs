@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {readArchive,publicForecast} from '../src/archive.mjs';
-import {readArchiveCoverage,readGameEvidence} from '../src/evidence.mjs';
+import {readArchiveCoverage,readGameEvidence,readArchiveMarketPairs} from '../src/evidence.mjs';
 import bundle from '../model.json' with {type:'json'};
 import {darkoPrediction} from '../src/lineup.mjs';
 import {writeCache} from '../src/store.mjs';
@@ -103,4 +103,28 @@ test('shared game route validates identity/date and rejects writes',async t=>{
   assert.equal((await request('https://example.test/api/game?date=2026-11-10&game=missing')).status,400);
   assert.equal((await request('https://example.test/api/game?date=not-a-date&game=1')).status,400);
   assert.equal((await worker.fetch(new Request('https://example.test/api/game?date=2026-11-10&game=1',{method:'POST'}),{DB:db})).status,405);
+});
+
+test('bulk market pairs keep same-capture forecasts, choose the latest valid entry once per game, and never borrow closing odds',async t=>{
+  const db=memory(t),game2={...game,game_id:'2'},game3={...game,game_id:'3'};
+  await writeCache(db,'schedule:2026-11-10',[game,game2,game3]);
+  const quote={game_id:'1',home_id:'1',away_id:'2',tipoff:game.tipoff_utc,kind:'pregame',bookmaker:'DraftKings',
+    captured_at:'2026-11-10T22:00:00Z',source_retrieved_at:'2026-11-10T21:59:00Z',home_moneyline:-150,away_moneyline:130,
+    home_probability:.999,darko_probability:.61,raw_csv:'PRIVATE'};
+  await writeCache(db,'vegas-market:2026-11-10',{games:[quote,{...quote,game_id:'2',home_id:'9'},
+    {...quote,game_id:'3',source_retrieved_at:'2026-11-10T22:01:00Z'}]});
+  await writeCache(db,'vegas:2026-11-10',{games:[{...quote,bookmaker:'FanDuel',captured_at:'2026-11-10T22:10:00Z',darko_probability:.63},
+    {...quote,bookmaker:'FanDuel',game_id:'2',captured_at:game.tipoff_utc},
+    {...quote,bookmaker:'FanDuel',game_id:'3',closing:true}]});
+  await writeCache(db,'market-close:2026-11-10:1',{...quote,closing:true,home_moneyline:-500});
+  const archive=await readArchive(db,'2026-11','2026-11-10');
+  const prepare=db.prepare;let queries=0;db.prepare=sql=>{queries++;return prepare(sql);};
+  const pairs=await readArchiveMarketPairs(db,archive);assert.equal(queries,1,'bulk reader does not query per game');
+  assert.deepEqual(Object.keys(pairs),['1']);assert.equal(pairs['1'].bookmaker,'FanDuel');assert.equal(pairs['1'].darko_probability,.63);
+  assert.equal(pairs['1'].home_moneyline,-150);assert.notEqual(pairs['1'].home_probability,.999);
+  assert.equal(pairs['1'].home_id,'1');assert.equal(pairs['1'].tipoff,game.tipoff_utc);assert.equal(pairs['1'].comparison_scope,'same_capture_darko_market');
+  assert.doesNotMatch(JSON.stringify(pairs),/PRIVATE|raw_csv/);
+  await writeCache(db,'vegas:2026-11-10',{games:[{...quote,bookmaker:'FanDuel'}]});
+  assert.equal((await readArchiveMarketPairs(db,archive))['1'].bookmaker,'FanDuel','equal-time tie has a stable preferred book');
+  assert.deepEqual(await readArchiveMarketPairs(db,{games:[]}),{});
 });

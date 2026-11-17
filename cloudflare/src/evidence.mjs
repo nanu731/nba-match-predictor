@@ -95,7 +95,7 @@ function publicMarket(row,game,{closing=false,bookmaker}={}) {
       source_retrieved_at:row.source_retrieved_at,kind:'source_reported_close'};
   }
   const captured=Date.parse(row.captured_at),source=Date.parse(row.source_retrieved_at);
-  if(row.kind!=='pregame'||!(captured<Date.parse(game.tipoff))||!(source<=captured)||
+  if(row.kind!=='pregame'||row.closing===true||!(captured<Date.parse(game.tipoff))||!(source<=captured)||
     (row.updated_at&&!(Date.parse(row.updated_at)<=captured))) return null;
   return {bookmaker:name,home_moneyline:row.home_moneyline,away_moneyline:row.away_moneyline,home_probability:probability,
     darko_probability:Number.isFinite(row.darko_probability)&&row.darko_probability>=0&&row.darko_probability<=1?row.darko_probability:null,
@@ -128,4 +128,32 @@ export async function readGameEvidence(db,archive,game_id,bundle=null) {
     markets:{pregame,closing:publicMarket(close?.data,game,{closing:true})},
     history:{scope:'retained_early_final120_checkpoints',complete:false},
     availability:{coverage:'unknown',reason:'Historical injury-report coverage was not retained with these forecasts.'}};
+}
+
+// Market pairs are read directly. Closing reports must never overwrite their entry prices.
+export async function readArchiveMarketPairs(db,archive) {
+  if(!archive.games?.length) return {};
+  const dates=archive.games.map(game=>game.date).sort(),from=dates[0],through=dates.at(-1);
+  const {results}=await db.prepare(`SELECT key,payload FROM cache WHERE payload IS NOT NULL AND
+    ((key BETWEEN ? AND ?) OR (key BETWEEN ? AND ?))`)
+    .bind(`vegas-market:${from}`,`vegas-market:${through}`,`vegas:${from}`,`vegas:${through}`).all();
+  const games=new Map(archive.games.map(game=>[game.game_id,game])),pairs={};
+  for(const record of results) {
+    let data;
+    try {data=JSON.parse(record.payload);} catch {continue;}
+    if(!Array.isArray(data?.games)) continue;
+    const date=record.key.slice(record.key.indexOf(':')+1);
+    for(const row of data.games) {
+      const game=games.get(row?.game_id);
+      if(!game||game.date!==date) continue;
+      const quote=publicMarket(row,game,{bookmaker:record.key.startsWith('vegas:')?'FanDuel':null});
+      if(!quote||quote.darko_probability===null) continue;
+      const previous=pairs[game.game_id];
+      const newer=!previous||Date.parse(quote.captured_at)>Date.parse(previous.captured_at);
+      const preferred=previous&&Date.parse(quote.captured_at)===Date.parse(previous.captured_at)&&quote.bookmaker==='FanDuel'&&previous.bookmaker!=='FanDuel';
+      if(newer||preferred) pairs[game.game_id]={game_id:game.game_id,home_id:game.home_id,away_id:game.away_id,tipoff:game.tipoff,
+        ...quote,comparison_scope:'same_capture_darko_market'};
+    }
+  }
+  return pairs;
 }
