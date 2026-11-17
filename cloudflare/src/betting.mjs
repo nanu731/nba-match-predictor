@@ -122,31 +122,57 @@ export async function advanceBetting(db,now=Date.now()) {
 }
 
 export async function captureBetting(db,bundle,date,state,now=Date.now()) {
+  const started=Date.now(),observed=()=>now+Math.max(0,Date.now()-started);
   const schedule=await readCache(db,'schedule:'+date);
-  if(!isFresh(schedule,600,now)) return;
+  if(!isFresh(schedule,600,observed())) return;
   const previous=await db.prepare('SELECT game_id FROM betting_decisions WHERE game_date=?').bind(date).all();
   const savedIds=new Set(previous.results.map(row=>row.game_id));
-  const due=(schedule.data??[]).filter(game=>!savedIds.has(game.game_id)&&Date.parse(game.tipoff_utc)-now<=3600000);
+  const readyAt=observed();
+  const due=(schedule.data??[]).filter(game=>!savedIds.has(game.game_id)&&Date.parse(game.tipoff_utc)-readyAt<=3600000);
   if(!due.length) return;
-  const comparisons=due.some(game=>Date.parse(game.tipoff_utc)-now>=3300000)?await readMoneylines(db,bundle,date,now):{games:[]};
+  const comparisons=due.some(game=>Date.parse(game.tipoff_utc)-readyAt>=3300000)?await readMoneylines(db,bundle,date,observed()):{games:[]};
   for(const game of due) {
     if(game.game_date!==date||date<BETTING_START||game.season_type!==2||game.cup_final!==false) continue;
-    const remaining=Date.parse(game.tipoff_utc)-now;
+    const captured=observed(),remaining=Date.parse(game.tipoff_utc)-captured;
     if(!Number.isFinite(remaining)||remaining>3600000) continue;
     const onTime=remaining>=3300000&&game.status==='STATUS_SCHEDULED'&&game.completed===false;
-    const snapshot=normalizeSnapshot(game,onTime?comparisons.games.find(row=>row.game_id===game.game_id):null,now);
-    const trial=state.trial&&now>=Date.parse(state.trial.start_at)&&now<Date.parse(state.trial.end_at)?state.trial:null;
+    const comparison=onTime?comparisons.games.find(row=>row.game_id===game.game_id):null;
+    const snapshot=normalizeSnapshot(game,comparison,captured);
+    const trial=state.trial&&captured>=Date.parse(state.trial.start_at)&&captured<Date.parse(state.trial.end_at)?state.trial:null;
     const decision=onTime?selectMoneyline(snapshot,state.champion):pass('The one-hour pregame capture window was missed.');
     const challenger_decision=trial&&onTime?selectMoneyline(snapshot,trial.challenger):null;
     const saved={snapshot,decision,challenger_decision,model_version:state.champion.id,
       champion_probability:onTime&&snapshot.eligible?policyProbability(snapshot,state.champion):null,
       challenger_probability:trial&&onTime&&snapshot.eligible?policyProbability(snapshot,trial.challenger):null};
-    await db.prepare('INSERT OR IGNORE INTO betting_decisions(game_id,game_date,tipoff,captured_at,trial_id,payload) VALUES(?,?,?,?,?,?)')
-      .bind(game.game_id,date,game.tipoff_utc,snapshot.captured_at,trial?.id??null,JSON.stringify(saved)).run();
+    const sourceTimes=[schedule.retrieved_at,snapshot.captured_at,...snapshot.quotes.flatMap(quote=>[quote.retrieved_at,...(quote.updated_at?[quote.updated_at]:[])])];
+    const validUntil=Math.min(Date.parse(schedule.retrieved_at)+600000,
+      snapshot.eligible?comparison.valid_until:Infinity,
+      ...snapshot.quotes.flatMap(quote=>[Date.parse(quote.retrieved_at)+600000,...(quote.updated_at?[Date.parse(quote.updated_at)+600000]:[])]),
+      trial?Date.parse(trial.end_at):Infinity);
+    // The database clock prevents a delayed write from backdating an eligible observation.
+    const result=await db.prepare(`WITH clock AS (SELECT julianday('now') AS time,strftime('%Y-%m-%dT%H:%M:%fZ','now') AS captured)
+      INSERT OR IGNORE INTO betting_decisions(game_id,game_date,tipoff,captured_at,trial_id,payload)
+      SELECT ?,?,?,captured,?,json_set(?,'$.snapshot.captured_at',captured) FROM clock
+      WHERE time>=julianday(?)-60.0/1440 AND (?=0 OR (time<=julianday(?)-55.0/1440
+        AND time<julianday(?) AND NOT EXISTS(
+          SELECT 1 FROM json_each(?) WHERE julianday(value) IS NULL OR julianday(value)>clock.time)))`)
+      .bind(game.game_id,date,game.tipoff_utc,trial?.id??null,JSON.stringify(saved),game.tipoff_utc,
+        Number(onTime),game.tipoff_utc,new Date(validUntil).toISOString(),JSON.stringify(sourceTimes)).run();
+    if(!result.meta.changes) {
+      const missed={snapshot:normalizeSnapshot(game,null,observed()),
+        decision:pass('The capture window or input validity elapsed before the database save.'),
+        challenger_decision:null,model_version:state.champion.id,champion_probability:null,challenger_probability:null};
+      await db.prepare(`INSERT OR IGNORE INTO betting_decisions(game_id,game_date,tipoff,captured_at,trial_id,payload)
+        SELECT ?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),NULL,
+          json_set(?,'$.snapshot.captured_at',strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        WHERE julianday('now')>=julianday(?)-60.0/1440`)
+        .bind(game.game_id,date,game.tipoff_utc,JSON.stringify(missed),game.tipoff_utc).run();
+    }
   }
 }
 
 export async function refreshBetting(db,bundle,date,now=Date.now()) {
+  const started=Date.now();
   const lease=await db.prepare('INSERT INTO refresh_locks(key,expires_at) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET expires_at=excluded.expires_at WHERE refresh_locks.expires_at<?')
     .bind('betting:v1',now+120000,now).run();
   if(!lease.meta.changes) return;
@@ -155,7 +181,7 @@ export async function refreshBetting(db,bundle,date,now=Date.now()) {
     const warnings=[];
     try {await settleBetting(db,now);} catch(error) {warnings.push('results');console.error('Paper settlement failed:',error.message);}
     try {state=await advanceBetting(db,now);} catch(error) {warnings.push('training');console.error('Paper training retained the prior policy:',error.message);}
-    try {await captureBetting(db,bundle,date,state,now);} catch(error) {warnings.push('capture');console.error('Paper capture failed:',error.message);}
+    try {await captureBetting(db,bundle,date,state,now+Math.max(0,Date.now()-started));} catch(error) {warnings.push('capture');console.error('Paper capture failed:',error.message);}
     if(warnings.length) await failCache(db,'betting:v1:health','Could not update '+warnings.join(', '),new Date(now).toISOString());
     else await writeCache(db,'betting:v1:health',{ok:true},new Date(now).toISOString());
     return {warnings};

@@ -7,16 +7,16 @@ import {writeCache,saveResults,readCache} from '../src/store.mjs';
 import {captureBetting,settleBetting,advanceBetting,readBetting,refreshBetting} from '../src/betting.mjs';
 import worker from '../src/worker.mjs';
 
-const now=Date.parse('2026-11-13T18:00:00Z'),date='2026-11-13',iso=time=>new Date(time).toISOString();
+const now=Date.now(),date=new Date(now).toISOString().slice(0,10),iso=time=>new Date(time).toISOString();
 const baseline={id:'market-baseline',status:'baseline',coefficients:{a:0,b:0}};
-function memory(t) {
+function memory(t,beforeRun=async()=>{}) {
   const raw=new DatabaseSync(':memory:');
   for(const file of ['0001_initial.sql','0002_betting.sql']) raw.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   t.after(()=>raw.close());
   const db={raw,prepare(sql) {
     const stmt=raw.prepare(sql);
     const bound=args=>({bind:(...next)=>bound(next),first:async()=>stmt.get(...args)??null,
-      all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})});
+      all:async()=>({results:stmt.all(...args)}),run:async()=>{await beforeRun(sql);return {meta:{changes:Number(stmt.run(...args).changes)}};}});
     return bound([]);
   },async batch(statements) {
     raw.exec('BEGIN');
@@ -41,7 +41,7 @@ async function inputs(db,games=[game()],time=now) {
 
 test('one-hour capture freezes both model inputs and all quotes; later information cannot overwrite a decision',async t=>{
   const db=memory(t);await inputs(db);
-  await captureBetting(db,bundle,date,{champion:baseline},now-1);
+  await captureBetting(db,bundle,date,{champion:baseline},now-60000);
   assert.equal(db.raw.prepare('SELECT count(*) n FROM betting_decisions').get().n,0);
   await captureBetting(db,bundle,date,{champion:baseline},now);
   const original=db.raw.prepare('SELECT payload FROM betting_decisions').get().payload;
@@ -62,6 +62,65 @@ test('missed window and missing prices remain explicit passes without reconstruc
   assert.equal(rows.length,2);assert.ok(rows.every(row=>!row.eligible&&row.decision.action==='pass'));
   assert.match(rows.find(row=>row.game_id==='late').decision.reason,/window was missed/);
   assert.equal(rows.find(row=>row.game_id==='late').darko_probability,null);
+});
+
+test('database time rejects late captures and expired or future inputs without inventing eligible evidence',async t=>{
+  for(const scenario of ['late','expired','future']) {
+    const db=memory(t),actual=Date.now(),caller=scenario==='future'?actual+60000:actual-120000;
+    const tip=actual+(scenario==='late'?54:58)*60000;
+    await inputs(db,[game(scenario,tip)],caller);
+    if(scenario==='expired') await writeCache(db,'schedule:'+date,[game(scenario,tip)],iso(actual-660000));
+    await captureBetting(db,bundle,date,{champion:baseline},caller);
+    const saved=JSON.parse(db.raw.prepare('SELECT payload FROM betting_decisions').get().payload);
+    assert.equal(saved.snapshot.eligible,false,scenario);
+    assert.equal(saved.champion_probability,null,scenario);
+    assert.equal(saved.decision.action,'pass',scenario);
+    assert.match(saved.decision.reason,/before the database save/,scenario);
+  }
+});
+
+test('a future caller cannot reserve an early game with either a direct or fallback pass',async t=>{
+  const db=memory(t),actual=Date.now(),scheduled=game('early',actual+70*60000),prepare=db.prepare;
+  let offset=0;
+  // Advance the database clock for the later capture without waiting twelve real minutes.
+  db.prepare=sql=>prepare(sql.replaceAll("'now'",`'${iso(Date.now()+offset)}'`));
+  for(const minutesAhead of [12,20]) {
+    const caller=actual+minutesAhead*60000;
+    await inputs(db,[scheduled],caller);
+    await captureBetting(db,bundle,date,{champion:baseline},caller);
+    assert.equal(db.raw.prepare('SELECT count(*) n FROM betting_decisions').get().n,0);
+  }
+  offset=12*60000;
+  const later=Date.now()+offset;
+  await inputs(db,[scheduled],later);
+  await captureBetting(db,bundle,date,{champion:baseline},later);
+  const saved=JSON.parse(db.raw.prepare('SELECT payload FROM betting_decisions').get().payload);
+  assert.equal(saved.snapshot.eligible,true);
+  assert.match(saved.decision.reason,/Warmup or market baseline/);
+});
+
+test('a write crossing the capture boundary, quote expiry or forecast expiry saves only a missed-data pass',async t=>{
+  for(const scenario of ['window','quote','forecast']) {
+    const db=memory(t,async sql=>{if(sql.startsWith('WITH clock')) await new Promise(resolve=>setTimeout(resolve,150));});
+    const captured=Date.now(),tip=captured+(scenario==='window'?55:58)*60000+50;
+    await inputs(db,[game(scenario,tip)],captured);
+    if(scenario==='quote') {
+      const feed=await readCache(db,'moneyline-feed:'+date);
+      feed.data.games=feed.data.games.map(quote=>({...quote,source_retrieved_at:iso(captured-600000+50)}));
+      await writeCache(db,'moneyline-feed:'+date,feed.data,iso(captured));
+    }
+    if(scenario==='forecast') {
+      const feed=await readCache(db,'darko:'+date);
+      feed.data.rotation_as_of=iso(captured-86400000+50);
+      await writeCache(db,'darko:'+date,feed.data,iso(captured));
+    }
+    await captureBetting(db,bundle,date,{champion:baseline},captured);
+    const saved=JSON.parse(db.raw.prepare('SELECT payload FROM betting_decisions').get().payload);
+    assert.equal(saved.snapshot.eligible,false,scenario);
+    assert.equal(saved.champion_probability,null,scenario);
+    assert.equal(saved.decision.action,'pass',scenario);
+    assert.match(saved.decision.reason,/before the database save/,scenario);
+  }
 });
 
 test('results settle original paper prices once, void reschedules, and never mutate saved decisions',async t=>{
