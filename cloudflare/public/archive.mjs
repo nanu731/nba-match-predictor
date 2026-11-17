@@ -125,7 +125,7 @@ export function drawChart(points, metric, error, width, escape, season) {
     const coords = points.map((point,i) => point.actual==null&&key!=='estimate'?null:[x(i),y(getValue(point))]);
     const segments=[[]];
     for(const pair of coords) {if(pair) segments.at(-1).push(pair.join(','));else segments.push([]);}
-    const line = segments.filter(part=>part.length).map(part=>`<polyline class="archive-${key}" points="${part.join(' ')}"/>`).join('');
+    const line = metric==='win'&&key!=='estimate'?'':segments.filter(part=>part.length).map(part=>`<polyline class="archive-${key}" points="${part.join(' ')}"/>`).join('');
     const dots = coords.map((pair,i) => {
       if(!pair) return '';
       const [cx,cy]=pair;
@@ -281,6 +281,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       const text = [game.label,game.date,dateLabel(game.date),game.home_abbr,game.away_abbr,game.game_id].join(' ').toLowerCase();
       return terms.every(term=>text.includes(term));
     });
+    games.sort((a,b)=>b.tipoff.localeCompare(a.tipoff)||b.game_id.localeCompare(a.game_id));
     shownGames = games;
     const key = metric.value;
     const selected = metrics[key];
@@ -295,15 +296,15 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
         coverage.latestGraded?`Latest graded ${modelName} game: ${dateLabel(coverage.latestGraded)}.`:'',
         coverage.missingLatest?`${dateLabel(coverage.latestResult)}: ${coverage.missingLatest} completed game${coverage.missingLatest===1?' has':'s have'} no saved ${modelName} prediction for this chart.`:'',
         coverage.pending?`${coverage.pending} saved prediction${coverage.pending===1?' is':'s are'} awaiting final scores.`:'',
-        'Results are checked every 15 minutes; this page refreshes every 5 minutes while open.'].filter(Boolean).join(' ');
+        ''].filter(Boolean).join(' ');
       const updateNote=`<p class="feed-status archive-coverage" role="status">${escape(updates)}</p>`;
       const allPoints=games.flatMap((game,index)=>{
         const [estimate,actual]=comparisons(game,model)[key];
         const forecast=(model==='darko'?game.darko:game)?.[key==='win'?'win':'score'];
-        return estimate==null?[]:[{index,label:game.label,date:game.date,estimate,actual,kind:forecast?.kind==='replay'?'replay':'saved'}];
+        return estimate==null?[]:[{index,label:game.label,date:game.date,tipoff:game.tipoff,estimate,actual,kind:forecast?.kind==='replay'?'replay':'saved'}];
       });
       return ['saved','replay'].map(kind=>{
-      const points=allPoints.filter(point=>point.kind===kind);
+      const points=allPoints.filter(point=>point.kind===kind).sort((a,b)=>a.tipoff.localeCompare(b.tipoff));
       const heading=`${modelName}${kind==='replay'?' · Historical replay':''} · ${key==='win'?'Home win chances and results':selected.title+' vs. actual'}`;
       if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3>${updateNote}<p class="archive-chart-empty">No games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
       const availableWidth=Math.max(220,renderedWidth-40);
@@ -318,7 +319,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
           ${drawChart(points,key,false,width,escape,season)}
           <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is correct, incorrect or 50–50.':key==='margin'?'Actual home margin minus projected home margin. +3 means home’s margin was 3 points higher than projected; zero is an exact match.':'Actual combined points minus projected combined points. +3 means the teams scored 3 more points than projected; zero is an exact match.'}</p></div>
           ${drawChart(points,key,true,width,escape,season)}
-        </div><p class="feed-status archive-chart-hint">Each dot is one game, spaced in game order. Select a dot for details, or browse the games below.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
+        </div><p class="feed-status archive-chart-hint">Each dot is one game. Select a dot, or use the keyboard-accessible game details above.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
       }).join('');
     }).join('');
     renderGamePage();
@@ -397,6 +398,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   previous.addEventListener('click',()=>{page--;renderGamePage();});
   nextPage.addEventListener('click',()=>{page++;renderGamePage();});
   metric.addEventListener('change',render);
+  $('archive-chart-details').addEventListener('toggle',()=>{if($('archive-chart-details').open) render();});
   window.addEventListener('resize',()=>{
     if(calendar.matches(':popover-open')) positionCalendar();
     if (charts.clientWidth && charts.clientWidth !== renderedWidth) render();

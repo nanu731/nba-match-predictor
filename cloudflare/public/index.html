@@ -118,7 +118,7 @@
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
       <div id="archive-placeholder" class="forecast-skeleton is-chart" aria-hidden="true" hidden></div>
-      <div id="archive-charts"></div>
+      <p><a href="#archive-games" id="archive-jump">Browse game details</a></p>
       <h3 class="archive-games-heading">Game details</h3>
       <div id="archive-games">
         <div id="archive-game-list"></div>
@@ -128,6 +128,7 @@
           <button type="button" id="archive-next" class="btn">Next games</button>
         </div>
       </div>
+      <details id="archive-chart-details"><summary>Charts: win chances, margins and totals</summary><div id="archive-charts"></div></details>
       <details class="comparison-assumptions"><summary>How games are compared</summary><p>Each model gets its own result against the ESPN final, including overtime. A check means it picked the winner; a cross means it picked the loser. Exactly 50% counts as an even pick. The scoring margin is home points minus away points: +3 means home won by three. Combined points add both teams’ scores. These are model estimates, not sportsbook spread or total lines. Error means the actual margin or total minus the prediction.</p><p>Saved pregame predictions come first. Some earlier Team predictions were calculated afterward using only results from earlier game dates. These are labeled “historical replay,” have separate charts, and do not count toward saved-pick accuracy. Team score predictions need five earlier games per team that season. DARKO needs ratings and projected minutes saved before the game; a missing record stays missing. Game details identify any DARKO estimate rebuilt from those saved inputs.</p></details>
     </section>
     <section id="vegas" class="tab-pane" role="tabpanel" aria-labelledby="tab-vegas" hidden>
