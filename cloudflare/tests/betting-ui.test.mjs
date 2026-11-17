@@ -76,3 +76,48 @@ test('Picks date controls use the betting API and raw comparisons refresh indepe
   calls.length=0;await failing.refresh();assert.deepEqual(calls.sort(),['/api/betting','/api/moneylines']);
   assert.equal($('picks-date').disabled,false);
 });
+
+test('required American prices round toward sufficient payout and sensitivity remains hypothetical',async t=>{
+  const {minimumAmerican,returnSensitivity}=await import('../public/betting.mjs');
+  assert.equal(minimumAmerican(1.9),-111);assert.equal(minimumAmerican(2),100);
+  assert.equal(minimumAmerican(2.014),102);assert.equal(minimumAmerican(1.999),100);assert.equal(minimumAmerican(null),null);
+  const scenarios=returnSensitivity(.6,2);assert.deepEqual(scenarios.map(row=>row.reduction),[0,.02,.05]);
+  assert.ok(Math.abs(scenarios[2].expected_return-.1)<1e-12);
+  const $=dom(t),data=snapshot();
+  data.games=[{game_id:'1',home:'Home',away:'Away',tipoff:data.server_time,captured_at:data.server_time,
+    decision:{action:'paper_candidate',side:'home',odds:100,decimal_odds:2,probability:.6,required_decimal_odds:1.9,expected_return:.2,bookmaker:'FanDuel'},settlement:{status:'pending'}}];
+  await setupBetting({json:async()=>data,escape}).refresh();
+  assert.match($('betting-games').innerHTML,/-111 \(1.90 decimal\)/);
+  assert.match($('betting-games').innerHTML,/assumptions, not confidence intervals/);
+  assert.match($('betting-games').innerHTML,/10.0 percentage points/);
+  assert.match($('betting-games').innerHTML,/it is not confidence/);
+  assert.match($('betting-games').innerHTML,/No matching saved closing reference/);
+});
+
+test('sportsbook choices persist locally and filter the current comparison without network writes',async t=>{
+  const {setupMoneylines}=await import('../public/moneyline.mjs');
+  const $=dom(t),original=globalThis.localStorage,stored=new Map([['nba-usable-books','["DraftKings"]']]),calls=[];
+  t.after(()=>{if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;});
+  globalThis.localStorage={getItem:key=>stored.get(key),setItem:(key,value)=>stored.set(key,value)};
+  const ui=setupMoneylines({escape,safeSource:()=>false,json:async url=>{calls.push(url);return {server_time:'2026-11-13T18:00:00Z',schedule_fresh:true,books:['FanDuel','DraftKings','Caesars'],games:[]};}});
+  await ui.refresh();
+  assert.match($('moneyline-book-preferences').innerHTML,/value="DraftKings" checked/);
+  assert.doesNotMatch($('moneyline-book-preferences').innerHTML,/value="FanDuel" checked/);
+  $('moneyline-book-preferences').listeners.change({target:{type:'checkbox',value:'DraftKings',checked:false}});
+  assert.equal(stored.get('nba-usable-books'),'[]');assert.match($('moneyline-best').textContent,/Select a sportsbook/);
+  $('moneyline-book-preferences').listeners.change({target:{type:'checkbox',value:'FanDuel',checked:true}});
+  assert.equal(stored.get('nba-usable-books'),'["FanDuel"]');assert.deepEqual(calls,['/api/moneylines']);
+});
+
+
+test('profit history links readable matchups and identifies both policies training cutoffs',async t=>{
+  const $=dom(t),data=snapshot(),cutoff='2026-11-01T00:00:00Z';
+  data.evidence={scope:'All saved decisions',max_drawdown_units:0,
+    profit_path:[{game_id:'123',game_date:'2026-11-13',home:'Hawks',away:'Celtics',settled_at:data.server_time,profit_units:1,cumulative_profit_units:1,drawdown_units:0}],
+    price_shopping:{matched_games:1,settled_selections:1,missing_reference_games:0},closing_coverage:{matched_games:0,selected_games:1,missing_games:1},
+    trials:[{status:'pending',start_at:data.server_time,end_at:data.server_time,review_at:data.server_time,reason:'Testing',champion:{id:'old',training_count:200,training_cutoff:cutoff},challenger:{id:'new',training_count:220,training_cutoff:cutoff}}]};
+  await setupBetting({json:async()=>data,escape}).refresh();
+  const html=$('betting-policy-details').innerHTML;
+  assert.match(html,/#archive\?date=2026-11-13&amp;game=123/);assert.match(html,/Celtics at Hawks/);
+  assert.match(html,/Previous policy old.*trained through/);assert.match(html,/Candidate new.*trained through/);
+});

@@ -171,3 +171,45 @@ test('coverage distinguishes unavailable schedule from empty slate and recompute
   assert.equal(coverage.overlapping_failures.minute_assumptions,1);
   assert.equal(coverage.overlapping_failures.invalid_snapshot,1);
 });
+
+test('evidence sanitizes every trial and orders original-policy profit with matched same-side prices',async t=>{
+  const db=memory(t);await inputs(db,[game('loss'),game('win'),game('no-reference'),game('void')]);
+  await captureBetting(db,bundle,date,{champion:baseline},now);
+  for(const [id,side,odds,status,home_won,offset] of [
+    ['loss','away',150,'final',1,2],['win','away',150,'final',0,1],['no-reference','home',100,'final',0,3],['void','home',100,'void',null,4]]) {
+    const saved=JSON.parse(db.raw.prepare('SELECT payload FROM betting_decisions WHERE game_id=?').get(id).payload);
+    saved.decision={action:'paper_candidate',side,odds,decimal_odds:odds===150?2.5:2,stake:1,bookmaker:'FanDuel'};
+    saved.model_version='policy-at-capture';
+    if(id==='no-reference') saved.snapshot.quotes=saved.snapshot.quotes.filter(q=>q.bookmaker!=='DraftKings');
+    db.raw.prepare('UPDATE betting_decisions SET payload=? WHERE game_id=?').run(JSON.stringify(saved),id);
+    db.raw.prepare('INSERT INTO betting_settlements VALUES(?,?,?,?)').run(id,iso(now+(4+offset)*3600000),status,JSON.stringify({home_won}));
+  }
+  for(let i=0;i<3;i++) db.raw.prepare('INSERT INTO betting_trials VALUES(?,?,?,?,?,?)').run('trial'+i,iso(now+i),iso(now+28*86400000+i),iso(now+30*86400000+i),JSON.stringify({
+    private_ratings:'PRIVATE',champion:baseline,challenger:{id:'candidate'+i,training_count:200,private_ratings:'PRIVATE'}}),i?JSON.stringify({status:'hold',reason:'Insufficient evidence',counts:{games:20,unsettled:0,voided:0,secret:'PRIVATE'},challenger_metrics:{games:20,selections:2,profit:-1,secret:'PRIVATE'}}):null);
+  const evidence=(await readBetting(db,date,date,now+10*3600000)).evidence;
+  assert.equal(evidence.trials.length,3);assert.doesNotMatch(JSON.stringify(evidence.trials),/PRIVATE|private_ratings|secret/);
+  assert.equal(evidence.trials[0].status,'pending');assert.equal(evidence.trials[1].status,'hold');
+  assert.deepEqual(evidence.profit_path.map(point=>point.game_id),['win','loss','no-reference']);
+  assert.deepEqual(evidence.profit_path.map(point=>point.cumulative_profit_units),[1.5,.5,-.5]);assert.equal(evidence.max_drawdown_units,2);
+  assert.deepEqual(evidence.price_shopping,{reference_book:'DraftKings',settled_selections:3,matched_games:2,missing_reference_games:1,selected_profit_units:.5,reference_profit_units:0,difference_units:.5});
+  assert.ok(evidence.profit_path.every(point=>point.model_version==='policy-at-capture'));
+});
+
+test('closing comparisons require matching explicit closes and preserve the selected side',async t=>{
+  const db=memory(t);await inputs(db);await captureBetting(db,bundle,date,{champion:baseline},now);
+  const saved=JSON.parse(db.raw.prepare('SELECT payload FROM betting_decisions').get().payload);
+  saved.decision={action:'paper_candidate',side:'away',odds:150,decimal_odds:2.5,stake:1,bookmaker:'FanDuel'};
+  db.raw.prepare('UPDATE betting_decisions SET payload=?').run(JSON.stringify(saved));
+  const close={game_id:'1',home_id:'1',away_id:'2',tipoff:game().tipoff_utc,closing:true,bookmaker:'DraftKings',home_moneyline:-150,away_moneyline:130,source_retrieved_at:iso(now+5*3600000)};
+  await writeCache(db,'market-close:'+date+':1',close,close.source_retrieved_at);
+  const view=await readBetting(db,date,date,now+6*3600000),comparison=view.games[0].closing_comparison;
+  assert.equal(comparison.closing_odds,130);assert.equal(comparison.same_book,false);
+  assert.ok(Math.abs(comparison.price_ratio_advantage-(2.5/2.3-1))<1e-12);
+  assert.ok(Math.abs(comparison.closing_fair_expected_return-(2.5*((1/2.3)/(.6+1/2.3))-1))<1e-12);
+  assert.equal(view.evidence.closing_coverage.matched_games,1);
+  for(const change of [{closing:false},{home_id:'wrong'},{away_id:'wrong'},{game_id:'wrong'},
+    {tipoff:iso(now+3600001)},{source_retrieved_at:iso(now)},{source_retrieved_at:iso(now+7*3600000)},{bookmaker:null},{away_moneyline:99}]) {
+    await writeCache(db,'market-close:'+date+':1',{...close,...change},close.source_retrieved_at);
+    assert.equal((await readBetting(db,date,date,now+6*3600000)).games[0].closing_comparison,null);
+  }
+});

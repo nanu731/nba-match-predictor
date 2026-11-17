@@ -72,3 +72,17 @@ test('all three collected books retain separate prices, source times and expiry'
   games[2].home_id='wrong';
   assert.equal(moneylineComparisons([game],opts)[0].quotes.Caesars,null);
 });
+
+test('usable-book view highlights best same-side payout and never revives expired quotes',async()=>{
+  const {usableBookPreferences}=await import('../public/moneyline.mjs');
+  assert.deepEqual(usableBookPreferences(null),['FanDuel','DraftKings','Caesars']);
+  assert.deepEqual(usableBookPreferences(['DraftKings','Injected']),['DraftKings']);assert.deepEqual(usableBookPreferences([]),[]);
+  const [row]=moneylineComparisons([game],options);
+  assert.equal(moneylineView({games:[row]},now).games[0].best_prices.home,'FanDuel');
+  assert.equal(moneylineView({games:[row]},now).games[0].best_prices.away,'DraftKings');
+  const filtered=moneylineView({games:[row]},now,['DraftKings']);
+  assert.equal(filtered.games[0].best_prices.home,'DraftKings');assert.equal(filtered.count,2);
+  assert.equal(moneylineView({games:[row]},now,[]).count,0);
+  const expired={...row,quotes:{...row.quotes,FanDuel:{...row.quotes.FanDuel,valid_until:now}}};
+  assert.equal(moneylineView({games:[expired]},now).games[0].best_prices.home,'DraftKings');
+});

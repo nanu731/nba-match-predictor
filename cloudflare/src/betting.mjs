@@ -209,10 +209,68 @@ function bettingCoverage(schedule,rows,date,now) {
     overlapping_failures:failures,note:'Counts overlap; this is not a shrinking funnel. Missing records do not establish why collection was missed.'};
 }
 
+const finite=value=>Number.isFinite(value)?value:null;
+function trialSummary(row) {
+  const trial=parse(row.payload),review=row.evaluation?parse(row.evaluation):null;
+  const policy=value=>({id:value?.id??null,training_count:finite(value?.training_count),training_cutoff:value?.training_cutoff??null});
+  const metrics=value=>value?Object.fromEntries(['games','log_loss','brier','selections','profit','yield'].map(key=>[key,finite(value[key])])):null;
+  return {id:row.id,start_at:row.start_at,end_at:row.end_at,review_at:row.review_at,
+    status:review?.status??'pending',reason:review?.reason??'The locked test has not been reviewed.',reviewed_at:review?.reviewed_at??null,
+    champion:policy(trial.champion),challenger:policy(trial.challenger),
+    counts:review?.counts?Object.fromEntries(['games','unsettled','voided'].map(key=>[key,finite(review.counts[key])])):null,
+    champion_metrics:metrics(review?.champion_metrics),challenger_metrics:metrics(review?.challenger_metrics),market_metrics:metrics(review?.market_metrics)};
+}
+function closingComparison(saved,close,now) {
+  const {snapshot,decision}=saved,tip=Date.parse(snapshot.tipoff),retrieved=Date.parse(close?.source_retrieved_at);
+  if(decision.action!=='paper_candidate'||!['home','away'].includes(decision.side)||!close||close.closing!==true||
+    close.game_id!==snapshot.game_id||close.home_id!==snapshot.home_id||close.away_id!==snapshot.away_id||
+    !Number.isFinite(tip)||Date.parse(close.tipoff)!==tip||!Number.isFinite(retrieved)||retrieved<tip||retrieved>now||
+    close.bookmaker!=='DraftKings'||!decimal(close.home_moneyline)||!decimal(close.away_moneyline)||!decimal(decision.odds)) return null;
+  const home=1/decimal(close.home_moneyline),away=1/decimal(close.away_moneyline);
+  const fair=(decision.side==='home'?home:away)/(home+away),price=close[decision.side+'_moneyline'];
+  return {reference_book:close.bookmaker,same_book:decision.bookmaker===close.bookmaker,side:decision.side,
+    saved_odds:decision.odds,closing_odds:price,closing_fair_probability:fair,
+    price_ratio_advantage:decimal(decision.odds)/decimal(price)-1,
+    closing_fair_expected_return:decimal(decision.odds)*fair-1,source_retrieved_at:close.source_retrieved_at};
+}
+function bettingEvidence(rows,trials,closes,now) {
+  const selected=rows.map(row=>({row,saved:parse(row.payload)})).filter(({saved})=>saved.decision.action==='paper_candidate');
+  const path=[],shopping={reference_book:'DraftKings',settled_selections:0,matched_games:0,missing_reference_games:0,
+    selected_profit_units:0,reference_profit_units:0,difference_units:0};
+  let cumulative=0,peak=0,maxDrawdown=0,closingCount=0;
+  for(const {row,saved} of [...selected].sort((a,b)=>(a.row.settled_at??'').localeCompare(b.row.settled_at??'')||a.row.game_id.localeCompare(b.row.game_id))) {
+    if(closingComparison(saved,closes.get(`market-close:${row.game_date}:${row.game_id}`),now)) closingCount++;
+    const result=graded(saved.decision,row.status?row:null);
+    if(!['won','lost'].includes(result.status)) continue;
+    cumulative+=result.profit_units;peak=Math.max(peak,cumulative);const drawdown=peak-cumulative;maxDrawdown=Math.max(maxDrawdown,drawdown);
+    path.push({game_id:row.game_id,game_date:row.game_date,home:saved.snapshot.home,away:saved.snapshot.away,settled_at:row.settled_at,model_version:saved.model_version,
+      profit_units:result.profit_units,cumulative_profit_units:cumulative,drawdown_units:drawdown});
+    shopping.settled_selections++;
+    const reference=pairedQuotes(saved.snapshot).find(quote=>quote.bookmaker==='DraftKings');
+    if(!reference) {shopping.missing_reference_games++;continue;}
+    const price=reference[saved.decision.side+'_decimal'];
+    if(!Number.isFinite(price)) {shopping.missing_reference_games++;continue;}
+    shopping.matched_games++;shopping.selected_profit_units+=result.profit_units;
+    shopping.reference_profit_units+=result.status==='won'?price-1:-1;
+  }
+  shopping.difference_units=shopping.selected_profit_units-shopping.reference_profit_units;
+  return {scope:'All saved decisions, using the policy active at capture. One unit per selection; pending and void selections excluded from profit.',
+    trials:trials.map(trialSummary),profit_path:path,max_drawdown_units:path.length?maxDrawdown:null,price_shopping:shopping,
+    closing_coverage:{selected_games:selected.length,matched_games:closingCount,missing_games:selected.length-closingCount}};
+}
+
 export async function readBetting(db,date,today,now=Date.now()) {
   const state=(await readCache(db,STATE_KEY))?.data??initial();
   const health=await readCache(db,'betting:v1:health');
   const schedule=await readCache(db,'schedule:'+date);
+  const [trialRows,closeRows]=await Promise.all([
+    db.prepare('SELECT id,start_at,end_at,review_at,payload,evaluation FROM betting_trials ORDER BY start_at,id').all(),
+    db.prepare('SELECT key,payload FROM cache WHERE key LIKE ? AND payload IS NOT NULL').bind('market-close:%').all()
+  ]);
+  const closes=new Map();
+  for(const row of closeRows.results) {
+    try {closes.set(row.key,parse(row.payload));} catch { /* An unreadable close stays unavailable without hiding the saved ledger. */ }
+  }
   const rows=await db.prepare('SELECT d.*,s.settled_at,s.status,s.payload AS result FROM betting_decisions d LEFT JOIN betting_settlements s USING(game_id) ORDER BY d.game_date DESC,d.tipoff,d.game_id').all();
   const summary={selections:0,settled:0,wins:0,losses:0,voids:0,profit_units:0,staked_units:0,yield:null,pending:0};
   const games=[];let training_games=0;
@@ -229,11 +287,12 @@ export async function readBetting(db,date,today,now=Date.now()) {
       }
     }
     if(row.game_date===date) games.push({...saved.snapshot,decision:saved.decision,
-      settlement,model_version:saved.model_version});
+      settlement,model_version:saved.model_version,closing_comparison:closingComparison(saved,closes.get(`market-close:${row.game_date}:${row.game_id}`),now)});
   }
   if(summary.staked_units) summary.yield=summary.profit_units/summary.staked_units;
   return {date,today,start_date:BETTING_START,server_time:new Date(now).toISOString(),summary,games,
-    coverage:bettingCoverage(schedule,rows.results,date,now),
+    coverage:{...bettingCoverage(schedule,rows.results,date,now),collection_last_success_at:health?.retrieved_at??null,collection_last_attempt_at:health?.attempted_at??null},
+    evidence:bettingEvidence(rows.results,trialRows.results,closes,now),
     learning:{phase:state.champion.status==='ready'?'active':state.trial?'evaluating':'collecting',
       training_games,minimum_training_games:200,reason:health?.error?'Some updates are delayed; saved decisions and the prior policy are retained.':state.training_reason??null,model_version:state.champion.id,
       trained_at:state.champion.training_cutoff??null,trial_ends_at:state.trial?.end_at??null,

@@ -74,6 +74,7 @@
         <p>Compare DARKO’s win chances with FanDuel, DraftKings and Caesars prices. Positive model value means the offered payout is favorable <em>if DARKO’s probability is accurate</em>; it is not a guarantee of profit.</p>
         <p class="feed-status">Raw model comparison, not a policy recommendation. Today’s unstarted games only. This comparison updates as prices arrive; it does not change the saved daily picks above.</p>
         <p id="moneyline-status" class="feed-status" role="status">Loading moneylines…</p>
+        <div id="moneyline-book-preferences"></div>
         <p id="moneyline-best" class="moneyline-best"></p>
         <p class="moneyline-scroll-hint feed-status">Swipe each table sideways to compare all three sportsbooks.</p>
         <div id="moneyline-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
@@ -122,6 +123,8 @@
       <p><a href="#archive-games" id="archive-jump">Browse game details</a></p>
       <section id="archive-recap" aria-label="Daily recap"></section>
       <details id="archive-coverage-details"><summary>Collection coverage</summary><div id="archive-collection"></div></details>
+      <details id="archive-evaluation-details"><summary>Compare models and probability accuracy</summary><div id="archive-evaluation"></div></details>
+      <details id="archive-chart-details"><summary>Charts: win chances, margins and totals</summary><div id="archive-charts"></div></details>
       <h3 class="archive-games-heading">Game details</h3>
       <div id="archive-games">
         <div id="archive-game-list"></div>
@@ -131,8 +134,6 @@
           <button type="button" id="archive-next" class="btn">Next games</button>
         </div>
       </div>
-      <details id="archive-evaluation-details"><summary>Compare models and probability accuracy</summary><div id="archive-evaluation"></div></details>
-      <details id="archive-chart-details"><summary>Charts: win chances, margins and totals</summary><div id="archive-charts"></div></details>
       <details class="comparison-assumptions"><summary>How games are compared</summary><p>Each model gets its own result against the ESPN final, including overtime. A check means it picked the winner; a cross means it picked the loser. Exactly 50% counts as an even pick. The scoring margin is home points minus away points: +3 means home won by three. Combined points add both teams’ scores. These are model estimates, not sportsbook spread or total lines. Error means the actual margin or total minus the prediction.</p><p>Saved pregame predictions come first. Some earlier Team predictions were calculated afterward using only results from earlier game dates. These are labeled “historical replay,” have separate charts, and do not count toward saved-pick accuracy. Team score predictions need five earlier games per team that season. DARKO needs ratings and projected minutes saved before the game; a missing record stays missing. Game details identify any DARKO estimate rebuilt from those saved inputs.</p></details>
     </section>
     <section id="vegas" class="tab-pane" role="tabpanel" aria-labelledby="tab-vegas" hidden>
