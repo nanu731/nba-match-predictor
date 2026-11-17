@@ -28,14 +28,14 @@ export function setupVegas({json,escape,dateLabel}) {
   let data,loading=false,limit=30;
   function render() {
     if(!data) return;
-    summary.innerHTML='<p class="feed-status">Results for the selected date range. Search and game filters do not change these totals.</p>'+[['Pregame forecasts',data.games.filter(game=>game.comparable)],
+    summary.innerHTML='<p class="feed-status">Range record · all games in this date range. Search and Show change only the list below.</p>'+[['Pregame forecasts',data.games.filter(game=>game.comparable)],
       ['Comparisons made after the game',data.games.filter(game=>game.market?.kind==='retrospective')]].map(([title,games])=>{
       const stats=comparisonStats(games);
       const result=value=>`${value.correct} / ${value.picks} correct${value.picks?` · ${(100*value.correct/value.picks).toFixed(1)}%`:''}`;
-      return `<section><h3>${title}</h3>${stats.games?`<p><strong>DARKO:</strong> ${result(stats.darko)}<br><strong>Sportsbook:</strong> ${result(stats.market)}</p>
+      return `${title==='Pregame forecasts'?'<section><h3>Pregame forecasts</h3>':'<details class="retrospective-results"><summary>After-game comparisons · excluded from pregame performance</summary>'}${stats.games?`<p><strong>DARKO:</strong> ${result(stats.darko)}<br><strong>Sportsbook:</strong> ${result(stats.market)}</p>
         <p>${stats.disagreements?`Different winner picks: ${stats.disagreements}. DARKO picked the winner in ${stats.darko_disagreements_correct} of those games.`:'Both picked the same winner in every completed comparison.'}</p>
         <details><summary>Probability error</summary><p>DARKO ${stats.darko.brier.toFixed(3)} · Sportsbook ${stats.market.brier.toFixed(3)}. This checks how close the predicted chances were to the outcomes. The Brier score measures the average squared difference between the home win probability and the result (win = 1, loss = 0). Lower scores mean less error.</p></details>`:
-        '<p>No completed comparisons yet.</p>'}</section>`;
+        '<p>No completed comparisons yet.</p>'}${title==='Pregame forecasts'?'</section>':'</details>'}`;
     }).join('');
     const terms=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     const games=data.games.filter(game=>{
@@ -44,7 +44,7 @@ export function setupVegas({json,escape,dateLabel}) {
       return terms.every(term=>text.includes(term))&&(view.value!=='completed'||game.final)&&
         (view.value!=='upcoming'||(!game.final&&Date.parse(game.tipoff)>Date.now()))&&
         (view.value!=='opposite'||(Number.isFinite(p)&&Number.isFinite(q)&&p!==.5&&q!==.5&&(p>.5)!==(q>.5)));
-    }).sort((a,b)=>Number(Boolean(a.final))-Number(Boolean(b.final))||a.tipoff.localeCompare(b.tipoff));
+    }).sort((a,b)=>Number(Boolean(a.final))-Number(Boolean(b.final))||(a.final?b.tipoff.localeCompare(a.tipoff):a.tipoff.localeCompare(b.tipoff)));
     list.innerHTML=games.length?games.slice(0,limit).map(game=>{
       const quote=game.market,p=game.comparison_probability,q=quote?.home_probability;
       const paired=Number.isFinite(p)&&Number.isFinite(q);
