@@ -114,5 +114,10 @@ export function darkoPrediction(bundle, game, feed, now) {
     valid_until:Math.min(Date.parse(source.ratings_as_of) + 7 * 24 * hours, Date.parse(source.rotation_as_of) + 24 * hours),
     drivers:[{signal:'projected players and minutes',contribution:(margin - venue) * slope},
       {signal:'home court',contribution:venue * slope}],
-    score:{available:true,home_points:home,away_points:away,margin,total:home+away}};
+    score:{available:true,home_points:home,away_points:away,margin,total:home+away,
+      components:{unit:'points',home:[{label:'League scoring at projected pace',value:k*leaguePointsPer100},
+        {label:'Home offense',value:k*ratings.home.offense},{label:'Away defense',value:-k*ratings.away.defense},
+        {label:'Venue',value:venue/2}],away:[{label:'League scoring at projected pace',value:k*leaguePointsPer100},
+        {label:'Away offense',value:k*ratings.away.offense},{label:'Home defense',value:-k*ratings.home.defense},
+        {label:'Venue',value:-venue/2}],margin:[],total:[]},projected_possessions:row.possessions}};
 }

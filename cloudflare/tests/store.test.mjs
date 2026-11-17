@@ -283,8 +283,9 @@ test('Archive joins ESPN finals to the latest eligible forecasts and includes ga
   assert.deepEqual(archive.games.map(game=>game.game_id),['archive-before','archive-canceled','archive-cup','archive-match','archive-missed']);
   const paired = archive.games.find(game=>game.game_id===matchup.game_id);
   assert.deepEqual(paired.final,{home:101,away:107});
-  assert.deepEqual(paired.win,{probability:.6,issued:'2026-11-06T19:00:00Z'});
-  assert.deepEqual(paired.score,{home:112.25,away:109.75,total:222,margin:2.5,issued:'2026-11-06T15:00:00Z'});
+  assert.equal(paired.win.probability,.6);assert.equal(paired.win.issued,'2026-11-06T19:00:00Z');assert.equal(paired.win.horizon,'final120');
+  assert.deepEqual([paired.score.home,paired.score.away,paired.score.total,paired.score.margin],[112.25,109.75,222,2.5]);
+  assert.equal(paired.score.issued,'2026-11-06T15:00:00Z');assert.equal(paired.score.target,'score');
   assert.equal(archive.games.find(game=>game.game_id===canceled.game_id).final,null);
   assert.ok(archive.games.find(game=>game.game_id===outside.game_id).final);
   assert.equal(archive.games.find(game=>game.game_id===noForecast.game_id).win,null);
@@ -372,6 +373,10 @@ test('scheduled saves record DARKO independently when team history is unavailabl
   assert.equal(saved.length,2);
   assert.ok(saved.every(row=>row.model_id.startsWith('cloudflare-darko-v1:')));
   assert.deepEqual(saved.map(row=>row.target).sort(),['score','win']);
+  const score=JSON.parse(saved.find(row=>row.target==='score').forecast);
+  for(const side of ['home','away']) assert.ok(Math.abs(score.components[side].reduce((sum,row)=>sum+row.value,0)-score[`${side}_points`])<1e-6);
+  assert.equal(JSON.parse(saved.find(row=>row.target==='win').source).drivers.length,2);
+  assert.equal(score.projected_possessions,100);
 });
 
 test('automated DARKO publication validates source, preserves partial games and rejects concurrent or older updates',async t=>{

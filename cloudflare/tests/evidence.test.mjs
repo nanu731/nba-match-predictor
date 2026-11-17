@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {readArchive,publicForecast} from '../src/archive.mjs';
-import {readArchiveCoverage} from '../src/evidence.mjs';
+import {readArchiveCoverage,readGameEvidence} from '../src/evidence.mjs';
+import bundle from '../model.json' with {type:'json'};
+import {darkoPrediction} from '../src/lineup.mjs';
 import {writeCache} from '../src/store.mjs';
 function memory(t) {
   const raw=new DatabaseSync(':memory:');raw.exec(readFileSync(new URL('../migrations/0001_initial.sql',import.meta.url),'utf8'));
@@ -40,4 +42,65 @@ test('archive keeps win and score separate, skips changed tipoffs, and coverage 
   assert.equal(Object.values(coverage.models.darko.missing_win_reasons).reduce((a,b)=>a+b),1);
   assert.equal(coverage.models.team.missing_win,2);assert.equal(coverage.training_eligible,null);
   assert.equal(db.raw.prepare('SELECT count(*) AS n FROM forecasts').get().n,3,'readers do not change retained rows');
+});
+
+test('game evidence keeps historical checkpoints and entry quotes separate from named closing reports',async t=>{
+  const db=memory(t);await writeCache(db,'schedule:2026-11-10',[game]);insert(db,saved);
+  insert(db,{...saved,horizon:'early',issued_at:'2026-11-10T18:00:00Z',forecast:'{"probability":0.55}'});
+  insert(db,{...saved,model_id:'cloudflare-darko-v1:other',home_id:'3'});
+  const archive=await readArchive(db,'2026-11','2026-11-10');archive.games[0].final={home:110,away:100};
+  const quote={game_id:game.game_id,home_id:'1',away_id:'2',tipoff:game.tipoff_utc,kind:'pregame',bookmaker:'DraftKings',
+    captured_at:'2026-11-10T22:00:00Z',source_retrieved_at:'2026-11-10T21:59:00Z',home_moneyline:-150,away_moneyline:130,darko_probability:.61,
+    raw_csv:'PRIVATE',darko_inputs:{private:'PRIVATE'}};
+  await writeCache(db,'vegas-market:2026-11-10',{games:[quote]});
+  await writeCache(db,'market-close:2026-11-10:1',{...quote,closing:true,home_moneyline:-200,away_moneyline:170,source_retrieved_at:'2026-11-11T03:00:00Z'});
+  const before=db.raw.prepare('SELECT * FROM forecasts').all(),result=await readGameEvidence(db,archive,'1',bundle);
+  assert.equal(result.checkpoints.length,2);assert.equal(result.checkpoints[0].selected,false);assert.equal(result.checkpoints[1].selected,true);
+  assert.equal(result.markets.pregame[0].home_moneyline,-150);assert.equal(result.markets.pregame[0].darko_probability,.61);
+  assert.equal(result.markets.closing.home_moneyline,-200);assert.equal(result.history.complete,false);assert.equal(result.availability.coverage,'unknown');
+  assert.doesNotMatch(JSON.stringify(result),/PRIVATE|raw_csv|darko_inputs/);assert.deepEqual(db.raw.prepare('SELECT * FROM forecasts').all(),before);
+  await writeCache(db,'vegas-market:2026-11-10',{games:[{...quote,captured_at:game.tipoff_utc}]});
+  await writeCache(db,'market-close:2026-11-10:1',{...quote,closing:true,home_id:'3'});
+  const rejected=await readGameEvidence(db,archive,'1',bundle);assert.deepEqual(rejected.markets.pregame,[]);assert.equal(rejected.markets.closing,null);
+  assert.equal(await readGameEvidence(db,archive,'unknown'),null);
+});
+
+test('saved aggregate DARKO score components reproduce the forecast without exposing private players; old scores stay unexplained',async t=>{
+  const db=memory(t),at='2026-11-10T18:00:00Z';await writeCache(db,'schedule:2026-11-10',[game]);
+  const prediction=darkoPrediction(bundle,{...game,neutral_site:false},{retrieved_at:at,data:{date:game.game_date,source:'DARKO',ratings_as_of:at,rotation_as_of:at,
+    games:[{game_id:'1',home_id:'1',away_id:'2',possessions:103,ratings:{home:{offense:2,defense:1},away:{offense:0,defense:-1}}}]}},Date.parse(at));
+  assert.equal(prediction.available,true);
+  insert(db,{...saved,target:'score',horizon:'early',forecast:JSON.stringify(prediction.score)});
+  insert(db,{...saved,target:'score',horizon:'final120',issued_at:'2026-11-10T22:00:00Z',forecast:JSON.stringify({...prediction.score,components:null})});
+  const archive=await readArchive(db,'2026-11','2026-11-10');
+  let result=await readGameEvidence(db,archive,'1',bundle);
+  for(const side of ['home','away']) assert.ok(Math.abs(result.checkpoints[0].components[side].reduce((sum,row)=>sum+row.value,0)-prediction.score[`${side}_points`])<1e-6);
+  assert.equal(result.checkpoints[0].projected_possessions,103);assert.equal(result.checkpoints[1].components,null);
+  db.raw.prepare("UPDATE forecasts SET forecast=? WHERE horizon='early'").run(JSON.stringify({...prediction.score,components:{...prediction.score.components,home:[{label:'PRIVATE',value:999}]}}));
+  result=await readGameEvidence(db,archive,'1',bundle);assert.equal(result.checkpoints[0].components,null);assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
+});
+
+test('Team contributions require the matching model and reproduce stored margin and total',async t=>{
+  const db=memory(t);await writeCache(db,'schedule:2026-11-10',[game]);
+  const features={home:1,rating_diff:.2,margin_diff:.1,rest_diff:.1,b2b_diff:0,scoring_environment:229};
+  const model=bundle.score;
+  const margin=['home','rating_diff','margin_diff','rest_diff','b2b_diff'].reduce((sum,key,i)=>sum+features[key]/model.difference_scale[i]*model.margin_coefficients[i],0);
+  const total=model.total_coefficients[0]+(features.scoring_environment-model.environment_mean)/model.environment_scale*model.total_coefficients[1];
+  insert(db,{...saved,model_id:'cloudflare-v1:a:b',target:'score',forecast:JSON.stringify({home_points:(total+margin)/2,away_points:(total-margin)/2,total,margin}),
+    source:JSON.stringify({coverage_verified:true,model_id:model.model_id,inputs:{...features,private:'PRIVATE'}})});
+  const archive=await readArchive(db,'2026-11','2026-11-10');
+  const result=await readGameEvidence(db,archive,'1',bundle);assert.equal(result.checkpoints[0].components.margin.length,5);
+  assert.equal(result.checkpoints[0].components.total.length,2);assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);
+  assert.equal((await readGameEvidence(db,archive,'1',{score:{...model,model_id:'changed'}})).checkpoints[0].components,null);
+});
+
+test('shared game route validates identity/date and rejects writes',async t=>{
+  const {default:worker}=await import('../src/worker.mjs');const db=memory(t);
+  await writeCache(db,'schedule:2026-11-10',[{...game,season_type:2,cup_final:false}]);insert(db,saved);
+  const request=url=>worker.fetch(new Request(url),{DB:db});
+  const response=await request('https://example.test/api/game?date=2026-11-10&game=1');assert.equal(response.status,200);
+  const result=await response.json();assert.equal(result.game_id,'1');assert.equal(result.checkpoints.length,1);
+  assert.equal((await request('https://example.test/api/game?date=2026-11-10&game=missing')).status,400);
+  assert.equal((await request('https://example.test/api/game?date=not-a-date&game=1')).status,400);
+  assert.equal((await worker.fetch(new Request('https://example.test/api/game?date=2026-11-10&game=1',{method:'POST'}),{DB:db})).status,405);
 });

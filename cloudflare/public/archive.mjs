@@ -1,3 +1,4 @@
+import {loadGameEvidence} from './game-evidence.mjs';
 const metrics = {
   win: {title:'Home win chance', unit:'%', errorUnit:'percentage points', actualLabel:'Home win or loss'},
   margin: {title:'Home scoring margin', unit:' pts', errorUnit:'points', actualLabel:'ESPN final margin'},
@@ -31,7 +32,8 @@ export function archiveAccuracy(games,model='team',kind='saved') {
   let correct=0,total=0;
   for(const game of games) {
     const win=(model==='darko'?game.darko:game)?.win;
-    if((win?.kind==='replay')!==(kind==='replay')) continue;
+    const evidence=win?.kind==='replay'?'replay':win?.kind==='reconstructed'?'reconstructed':'saved';
+    if(evidence!==kind) continue;
     const probability=win?.probability;
     if(!game.final||!Number.isFinite(probability)||probability===.5) continue;
     total++;
@@ -43,7 +45,7 @@ export function archiveAccuracy(games,model='team',kind='saved') {
 export function archiveCoverage(games,model,key='win') {
   const hasSaved=game=>{
     const value=(model==='darko'?game.darko:game)?.[key==='win'?'win':'score'];
-    return value?.kind!=='replay'&&Number.isFinite(key==='win'?value?.probability:value?.[key]);
+    return !['replay','reconstructed'].includes(value?.kind)&&Number.isFinite(key==='win'?value?.probability:value?.[key]);
   };
   const completed=games.filter(game=>game.final);
   const latestResult=completed.map(game=>game.date).sort().at(-1)??null;
@@ -244,7 +246,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       ${game.team_recovered?'<p class="feed-status">Saved Team estimates come from their original pregame records.</p>':''}
       ${game.win?.kind==='replay'||game.score?.kind==='replay'?'<p class="feed-status">An estimate labeled Historical replay was calculated after the game using earlier game dates. Only that estimate is excluded from saved-pick accuracy.</p>':''}
       ${game.darko?.minute_assumptions?.length?`<p class="feed-status">DARKO assumed 0 minutes for ${game.darko.minute_assumptions.map(player=>escape(player.name)).join(', ')} because their projected minutes were missing.</p>`:''}
-      ${game.darko?.reconstructed?'<p class="feed-status">DARKO estimate recalculated using inputs saved before tipoff.</p>':''}${source}</div>
+      ${game.darko?.reconstructed?'<p class="feed-status">DARKO estimate recalculated using inputs saved before tipoff.</p>':''}${source}<div class="game-evidence" aria-live="polite"></div></div>
     </details>`;
   }
 
@@ -301,19 +303,19 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       const allPoints=games.flatMap((game,index)=>{
         const [estimate,actual]=comparisons(game,model)[key];
         const forecast=(model==='darko'?game.darko:game)?.[key==='win'?'win':'score'];
-        return estimate==null?[]:[{index,label:game.label,date:game.date,tipoff:game.tipoff,estimate,actual,kind:forecast?.kind==='replay'?'replay':'saved'}];
+        return estimate==null?[]:[{index,label:game.label,date:game.date,tipoff:game.tipoff,estimate,actual,kind:['replay','reconstructed'].includes(forecast?.kind)?forecast.kind:'saved'}];
       });
-      return ['saved','replay'].map(kind=>{
+      return ['saved','reconstructed','replay'].map(kind=>{
       const points=allPoints.filter(point=>point.kind===kind).sort((a,b)=>a.tipoff.localeCompare(b.tipoff));
-      const heading=`${modelName}${kind==='replay'?' · Historical replay':''} · ${key==='win'?'Home win chances and results':selected.title+' vs. actual'}`;
-      if(!points.length) return kind==='replay'?'':`<section class="archive-figure"><h3>${heading}</h3>${updateNote}<p class="archive-chart-empty">No games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
+      const heading=`${modelName}${kind==='replay'?' · Historical replay':kind==='reconstructed'?' · Rebuilt from saved inputs':''} · ${key==='win'?'Home win chances and results':selected.title+' vs. actual'}`;
+      if(!points.length) return kind!=='saved'?'':`<section class="archive-figure"><h3>${heading}</h3>${updateNote}<p class="archive-chart-empty">No games in this view have a saved pregame forecast. See historical replays below when available.</p></section>`;
       const availableWidth=Math.max(220,renderedWidth-40);
       const width=Math.max(availableWidth,68+points.length*(season?8:15));
       const completed=points.filter(point=>point.actual!=null);
       const meanError=completed.length?completed.reduce((sum,p)=>sum+Math.abs(p.actual-p.estimate),0)/completed.length:null;
       const {correct,total}=archiveAccuracy(games,model,kind);
       const accuracy=total?`${correct} of ${total} picks correct · ${number(100*correct/total)}%`:completed.length?'50–50 picks only':'Awaiting final scores';
-      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3>${kind==='saved'?updateNote:''}<p>${key==='win'?accuracy:meanError==null?'Awaiting final scores':`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong> (average miss)`}</p>${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
+      return `<figure class="archive-figure"><figcaption><h3>${heading}</h3>${kind==='saved'?updateNote:''}<p>${key==='win'?accuracy:meanError==null?'Awaiting final scores':`Average absolute error <strong>${number(meanError)} ${selected.errorUnit}</strong> (average miss)`}</p>${kind==='reconstructed'?'<p class="feed-status">Calculated later from retained pregame inputs. Kept separate from original saved forecasts.</p>':''}${kind==='replay'?'<p class="feed-status">Replay calculated after the game using earlier game dates. It does not count toward saved pregame performance.</p>':''}</figcaption>
         ${key==='win'?'<p>Each game shows the predicted home win chance and whether home won.</p>':key==='margin'?'<p>Home points minus away points. Positive means home is ahead.</p>':'<p>Combined points add both teams’ scores.</p>'}<div class="archive-legend">${points.some(point=>point.actual==null)?'<span>Dashed dots: awaiting final score (not graded)</span>':''}<span class="legend-estimate">${modelName} estimate</span><span class="legend-actual">${selected.actualLabel}</span></div>
         <div class="archive-chart-scroll" tabindex="0" role="region" aria-label="${modelName} charts in game order. See game details for individual values.">
           ${drawChart(points,key,false,width,escape,season)}
@@ -346,6 +348,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     games.forEach((game,i)=>{
       const detail = $(`archive-game-${start+i}`);
       detail.dataset.id = game.game_id;
+      detail.addEventListener('toggle',()=>{if(detail.open) loadGameEvidence(detail.querySelector('.game-evidence'),game,json,escape);});
       detail.open = opened.has(game.game_id);
     });
     pager.hidden = count <= PAGE_SIZE;

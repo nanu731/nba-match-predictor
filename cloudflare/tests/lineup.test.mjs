@@ -59,6 +59,8 @@ test('DARKO uses replacement minutes for score and winner with no dependence on 
   assert.equal(validDarkoSnapshot(data,now),true);
   const full = darkoPrediction(bundle,game,cache(data),now);
   close(full.score.margin,8);
+  for(const side of ['home','away']) close(full.score.components[side].reduce((sum,row)=>sum+row.value,0),full.score[`${side}_points`]);
+  assert.equal(full.score.projected_possessions,100);
   const aggregate = structuredClone(data);
   const matchup = aggregate.games[0];
   matchup.ratings = darkoTeamRatings(matchup);

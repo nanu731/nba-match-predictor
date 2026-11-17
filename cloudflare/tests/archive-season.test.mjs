@@ -119,3 +119,9 @@ test('pending saved predictions plot estimates without invented outcomes or erro
     assert.doesNotMatch(pending,/NaN|Infinity|class="archive-dot/);
   }
 });
+
+test('rebuilt DARKO estimates remain separate from original saved accuracy',()=>{
+ const games=[{final:{home:110,away:100},darko:{win:{kind:'saved',probability:.7}}},{final:{home:110,away:100},darko:{win:{kind:'reconstructed',probability:.2}}}];
+ assert.deepEqual(archiveAccuracy(games,'darko'),{correct:1,total:1});
+ assert.deepEqual(archiveAccuracy(games,'darko','reconstructed'),{correct:0,total:1});
+});

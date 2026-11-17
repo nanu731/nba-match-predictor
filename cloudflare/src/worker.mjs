@@ -3,7 +3,7 @@ import {nyDate,validDate} from './feeds.mjs';
 import {readCache,isFresh} from './store.mjs';
 import {verifyRefreshIdentity,publishDarkoRefresh,consumeRefreshToken} from './darko-refresh.mjs';
 import {ARCHIVE_START,SAVED_FORECAST_START,REGULAR_SEASON_END,archiveMonth,readArchive} from './archive.mjs';
-import {readArchiveCoverage} from './evidence.mjs';
+import {readArchiveCoverage,readGameEvidence} from './evidence.mjs';
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
 import {readMoneylines} from './moneyline.mjs';
 import {readBetting} from './betting.mjs';
@@ -79,6 +79,14 @@ export default {
           return {...game,prediction,injury_prediction:withReportedInjuries(prediction,game,availability,now),darko_prediction:lineup};
         });
         return response({date:today,inputs_updated_at:state.cached?.retrieved_at??null,team_valid_until:validUntil,server_time:new Date(now).toISOString(),schedule:{...publicFeed(schedule,1200,now),data:games},predictions_ready:ready});
+      }
+      if(url.pathname==='/api/game') {
+        const date=url.searchParams.get('date'),id=url.searchParams.get('game');
+        if(!validDate(date)||date<ARCHIVE_START||date>today||!/^\d{1,20}$/.test(id??'')) return response({error:'Choose a recorded game and valid date.'},400);
+        const archive=await readArchive(env.DB,date.slice(0,7),today,bundle);
+        const game=archive.games.find(game=>game.game_id===id&&game.date===date&&game.season_type===2&&game.cup_final===false);
+        if(!game) return response({error:'Saved game not found.'},404);
+        return response(await readGameEvidence(env.DB,{...archive,games:[game]},id,bundle));
       }
       if(url.pathname==='/api/moneylines') return response(await readMoneylines(env.DB,bundle,today,now));
       if(url.pathname==='/api/betting') {
