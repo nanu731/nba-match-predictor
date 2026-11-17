@@ -50,7 +50,7 @@ try {
   assert.equal(await page.locator(".archive-errors").first().locator("thead th").nth(1).innerText(),"DARKO estimate");
   assert.equal(await page.locator('#archive-recap + #archive-charts').isVisible(),true,'charts stay open directly below the recap');
   for(const width of [1280,375]) for(const theme of ['light','dark']) {
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize({width,height:width===1280?720:900});
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
     const mismatches=await page.evaluate(()=>[...document.querySelectorAll('table')].flatMap(table=>{
       const headings=[...table.querySelectorAll('thead tr:first-child > th')];
@@ -63,6 +63,7 @@ try {
     }));
     assert.deepEqual(mismatches,[],`table headings align with values at ${width}px in ${theme} mode`);
     assert.equal(await page.locator('#archive-charts').isVisible(),true);
+    if(width===1280) assert.ok(await page.locator('#archive-charts h3').first().evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-48),'chart heading and section preview fit a 720px laptop viewport');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
   await page.setViewportSize({width:1280,height:900});

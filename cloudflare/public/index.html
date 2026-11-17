@@ -104,8 +104,8 @@
       <details class="comparison-assumptions"><summary>About this comparison</summary><p>The chosen date sets the hypothetical schedule. The Team model uses results available today, without an injury adjustment.</p></details>
     </section>
     <section id="archive" class="tab-pane" role="tabpanel" aria-labelledby="tab-archive" hidden>
-      <h2>Game archive</h2>
-      <p>Compare DARKO and Team predictions with final scores from ESPN. Records start on opening night, October 20, 2026, and grow as regular-season games are played.</p>
+      <div class="archive-heading"><h2>Game archive</h2><a href="#archive-games" id="archive-jump">Browse game details</a></div>
+      <p class="archive-intro">DARKO and Team predictions against final scores · Regular season from October 20, 2026.</p>
       <div class="archive-controls">
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
         <div><label for="archive-team">Team</label><select id="archive-team"><option value="all">All teams</option></select></div>
@@ -120,7 +120,6 @@
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
       <div id="archive-placeholder" class="forecast-skeleton is-chart" aria-hidden="true" hidden></div>
-      <p><a href="#archive-games" id="archive-jump">Browse game details</a></p>
       <section id="archive-recap" aria-label="Daily recap"></section>
       <div id="archive-charts"></div>
       <details id="archive-coverage-details"><summary>Collection coverage</summary><div id="archive-collection"></div></details>

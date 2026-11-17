@@ -603,7 +603,17 @@ body { font-variant-numeric: tabular-nums; }
 .schedule-browse {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:1rem 0;}
 .schedule-browse [role=group] {display:flex;gap:.35rem;}
 .schedule-browse button[aria-pressed=true] {background:var(--ink);color:var(--paper);}
-#archive-recap {margin:1.2rem 0;padding-bottom:1rem;border-bottom:1px solid var(--line);}
+.archive-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem 1rem;margin:.75rem 0 .35rem;}
+.archive-heading h2 {margin:0;}
+.archive-heading a {display:inline-flex;align-items:center;min-height:44px;font-size:var(--type-detail);}
+.archive-intro {max-width:none;margin-bottom:.5rem;font-size:var(--type-detail);}
+#archive .archive-controls {margin:.75rem 0 .4rem;}
+#archive-recap {margin:.5rem 0;padding-bottom:.35rem;border-bottom:1px solid var(--line);}
+#archive-recap > h3 {margin:.25rem 0;}
+#archive-recap > .feed-status {margin-bottom:.25rem;}
+#archive-recap .recap-table :is(th,td) {padding:.3rem .7rem;}
+#archive-recap > details {margin:0;}
+#archive-recap > details > summary {box-sizing:border-box;min-height:44px;padding:.5rem 0;}
 .game-evidence h5 {font-size:1rem;margin:1rem 0 .4rem;}
 .recap-table {width:100%;min-width:30rem;table-layout:fixed;}
 .recap-table th:first-child {width:5rem;white-space:nowrap;}
