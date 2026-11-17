@@ -85,6 +85,42 @@ function compactGame(game) {
   };
 }
 
+// Public forecast records deliberately omit raw ratings, rotations and arbitrary source fields.
+export function forecastTimes(source={}) {
+  const times={};
+  for(const key of ['schedule_retrieved_at','history_retrieved_at','ratings_retrieved_at','ratings_as_of','rotation_as_of'])
+    if(typeof source[key]==='string'&&Number.isFinite(Date.parse(source[key]))) times[key]=source[key];
+  for(const key of ['standings','results']) if(typeof source.source_times?.[key]==='string'&&Number.isFinite(Date.parse(source.source_times[key])))
+    times[key]=source.source_times[key];
+  return times;
+}
+export function forecastIdentity(saved,game) {
+  return saved.home_id===game.home_id&&saved.away_id===game.away_id&&
+    Number.isFinite(Date.parse(saved.tipoff_utc))&&Date.parse(saved.tipoff_utc)===Date.parse(game.tipoff)&&
+    Number.isFinite(Date.parse(saved.issued_at))&&Date.parse(saved.issued_at)<Date.parse(game.tipoff);
+}
+export function publicForecast(saved,game) {
+  if(!forecastIdentity(saved,game)||!['win','score'].includes(saved.target)) return null;
+  let value,source;
+  try {value=JSON.parse(saved.forecast);source=JSON.parse(saved.source);} catch {return null;}
+  if(source?.coverage_verified!==true&&source?.coverage_verified!==1) return null;
+  const fields=saved.target==='win'?
+    Number.isFinite(value?.probability)&&value.probability>=0&&value.probability<=1?{probability:value.probability}:null:
+    [value?.home_points,value?.away_points,value?.total,value?.margin].every(Number.isFinite)&&value.home_points>0&&value.away_points>0&&
+      Math.abs(value.home_points+value.away_points-value.total)<1e-6&&Math.abs(value.home_points-value.away_points-value.margin)<1e-6?
+      {home:value.home_points,away:value.away_points,total:value.total,margin:value.margin}:null;
+  if(!fields) return null;
+  return {...fields,kind:'saved',model_id:typeof source.model_id==='string'?source.model_id:saved.model_id,
+    deployment_id:saved.model_id,target:saved.target,horizon:saved.horizon??null,issued:saved.issued_at,
+    tipoff:game.tipoff,home_id:game.home_id,away_id:game.away_id,source_times:forecastTimes(source)};
+}
+export function publicMinuteAssumptions(assumptions) {
+  if(!Array.isArray(assumptions)) return [];
+  return assumptions.filter(row=>row&&typeof row==='object').map(row=>Object.fromEntries(
+    ['player_id','player_name','name','team','team_id','reason','assumed_minutes','projected_minutes','original_value'].filter(key=>
+      typeof row[key]==='string'||typeof row[key]==='number').map(key=>[key,row[key]])));
+}
+
 export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START) {
   const from = month === start.slice(0,7) ? start : `${month}-01`;
   const through = today.slice(0,7) === month ? today : `${month}-31`;
@@ -123,7 +159,7 @@ export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START
     .sort((a,b) => a.tipoff.localeCompare(b.tipoff) || a.game_id.localeCompare(b.game_id));
   if (!output.games.length) return output;
 
-  const {results:forecasts} = await db.prepare(`SELECT model_id,game_id,home_id,away_id,issued_at,tipoff_utc,target,forecast,source
+  const {results:forecasts} = await db.prepare(`SELECT model_id,game_id,home_id,away_id,issued_at,tipoff_utc,target,horizon,forecast,source
     FROM forecasts WHERE game_id IN (SELECT value FROM json_each(?))
     AND json_extract(source,'$.coverage_verified') = 1
     ORDER BY issued_at DESC, horizon DESC, model_id DESC
@@ -131,17 +167,12 @@ export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START
   for (const saved of forecasts) {
     const game = games.get(saved.game_id);
     const target = saved.model_id.startsWith('cloudflare-darko-v1:') ? game.darko : game;
-    const issued = Date.parse(saved.issued_at);
-    if (target[saved.target] || saved.home_id !== game.home_id || saved.away_id !== game.away_id ||
-      !(issued < Date.parse(game.tipoff) && issued < Date.parse(saved.tipoff_utc))) continue;
-    const value = JSON.parse(saved.forecast);
-    if(target===game.darko) target.minute_assumptions??=JSON.parse(saved.source).minute_assumptions??[];
-    if (saved.target === 'win' && Number.isFinite(value.probability) && value.probability >= 0 && value.probability <= 1) {
-      target.win = {probability:value.probability, issued:saved.issued_at};
-    }
-    if (saved.target === 'score' && [value.home_points,value.away_points,value.total,value.margin].every(Number.isFinite)) {
-      target.score = {home:value.home_points, away:value.away_points, total:value.total, margin:value.margin, issued:saved.issued_at};
-    }
+    if(target[saved.target]) continue;
+    const value=publicForecast(saved,game);
+    if(!value) continue;
+    target[saved.target]=value;
+    if(target===game.darko) target.minute_assumptions??=publicMinuteAssumptions(JSON.parse(saved.source).minute_assumptions);
+
   }
   if(bundle) {
     const [recovered,replays]=await Promise.all([readCache(db,recoveredKey),readCache(db,replayKey)]);
@@ -159,8 +190,13 @@ export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START
             if(value.kind!=='replay'||value.model_id!==bundle[target].model_id||!Number.isFinite(Date.parse(value.generated_at))||
               value.source?.protocol!=='fixed-model-prior-date-replay-v1'||!(value.source.prior_results_through<game.date)) continue;
           } else if(!(Date.parse(value.issued)<Date.parse(game.tipoff))) continue;
-          game[target]=value;
-          if(!replay) {game.team_recovered=true;game.team_recovered_source=saved.source;}
+          const fields=target==='win'?{probability:value.probability}:{home:value.home,away:value.away,total:value.total,margin:value.margin};
+          game[target]={...fields,kind:replay?'replay':'recovered',model_id:bundle[target].model_id,target,horizon:null,
+            issued:replay?null:value.issued,tipoff:game.tipoff,home_id:game.home_id,away_id:game.away_id,
+            source_times:forecastTimes(saved.source?.[target]??value.source)};
+          if(replay) Object.assign(game[target],{generated_at:value.generated_at,source:{protocol:value.source.protocol,
+            prior_results_through:value.source.prior_results_through,history_through:value.source.history_through}});
+          if(!replay) {game.team_recovered=true;game.team_recovered_source={type:'verified_original_pregame_ledger'};}
         }
         if(replay) game.team_unavailable=saved.unavailable;
       }
@@ -179,9 +215,12 @@ export async function readArchive(db,month,today,bundle=null,start=ARCHIVE_START
       // Earlier preview releases kept inputs only. Rebuild those with an explicit label.
       const result=darkoPrediction(bundle,{...game,game_date:game.date},snapshot,stamp);
       if(!result.available) continue;
-      game.darko={reconstructed:true,inputs_saved:snapshot.retrieved_at,minute_assumptions:result.minute_assumptions,
-        win:{probability:result.probability},
-        score:{home:result.score.home_points,away:result.score.away_points,total:result.score.total,margin:result.score.margin}};
+      game.darko={reconstructed:true,inputs_saved:snapshot.retrieved_at,minute_assumptions:publicMinuteAssumptions(result.minute_assumptions),
+        win:{probability:result.probability,kind:'reconstructed',target:'win',model_id:result.model_id,issued:null,horizon:null,
+          inputs_saved:snapshot.retrieved_at,source_times:forecastTimes(result.input_source)},
+        score:{home:result.score.home_points,away:result.score.away_points,total:result.score.total,margin:result.score.margin,
+          kind:'reconstructed',target:'score',model_id:result.model_id,issued:null,horizon:null,
+          inputs_saved:snapshot.retrieved_at,source_times:forecastTimes(result.input_source)}};
     }
     for(const game of output.games) if(game.date<SAVED_FORECAST_START&&!game.darko.win&&!game.darko.score)
       game.darko.unavailable='No saved pregame DARKO inputs are available for this date.';

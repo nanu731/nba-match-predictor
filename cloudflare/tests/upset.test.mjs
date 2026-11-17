@@ -21,7 +21,7 @@ function memory(t,beforeRun=async()=>{}) {
   }};
 }
 function fixture(now=Date.now(),changes={}) {
-  const date=nyDate(new Date(now).toISOString()),at=new Date(now).toISOString();
+  const date=nyDate(changes.tipoff_utc??new Date(now+55*minute).toISOString()),at=new Date(now).toISOString();
   const game={game_id:'123',game_date:date,tipoff_utc:new Date(now+55*minute).toISOString(),home_id:'1',away_id:'27',
     home_team:'Atlanta Hawks',away_team:'Washington Wizards',home_abbreviation:'ATL',away_abbreviation:'WSH',
     status:'STATUS_SCHEDULED',completed:false,season_type:2,cup_final:false,neutral_site:false,
@@ -334,7 +334,8 @@ test('the public monthly route validates months, serves a live read-only preview
   const result=await worker.fetch(new Request(`https://example.test/api/upsets?month=${f.date.slice(0,7)}`),{DB:db});
   assert.equal(result.status,200);
   const output=await result.json();assert.equal(output.protocol,'upset-watch-v1');assert.ok(output.server_time);
-  assert.equal(output.games[0].watch.state,'preview');assert.equal(output.games[0].watch.snapshot.team_probability,null);
+  if(f.date>nyDate(new Date().toISOString())) assert.deepEqual(output.games,[],'tomorrow is not included in today’s monthly view');
+  else {assert.equal(output.games[0].watch.state,'preview');assert.equal(output.games[0].watch.snapshot.team_probability,null);}
   assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM cache').get().n,count);
   assert.equal((await worker.fetch(new Request('https://example.test/api/upsets?month=2026-13'),{DB:db})).status,400);
   assert.equal((await worker.fetch(new Request('https://example.test/api/upsets',{method:'POST'}),{DB:db})).status,405);

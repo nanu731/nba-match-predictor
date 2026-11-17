@@ -82,7 +82,7 @@ export async function loadArchiveSeason(json,latest,path='/api/archive') {
   const byId = new Map(parts.flatMap(part => part.games.map(game => [game.game_id,game])));
   const games = [...byId.values()].filter(game => game.date >= latest.start && game.date <= through)
     .sort((a,b) => a.tipoff.localeCompare(b.tipoff) || a.game_id.localeCompare(b.game_id));
-  return {...latest,month:SEASON,games};
+  return {...latest,month:SEASON,games,coverage_parts:parts.map(part=>part.coverage).filter(Boolean)};
 }
 
 function comparisons(game,model='team') {
@@ -322,6 +322,13 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
         </div><p class="feed-status archive-chart-hint">Each dot is one game. Select a dot, or use the keyboard-accessible game details above.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
       }).join('');
     }).join('');
+    const coverageParts=data.coverage_parts??(data.coverage?[data.coverage]:[]);
+    $('archive-collection').innerHTML=coverageParts.length?'<p>All known games in this date range, before search or team filters. Counts overlap; each column counts distinct games.</p>'+['darko','team'].map(model=>{
+      const rows=coverageParts.map(part=>part.models[model]),sum=key=>rows.reduce((n,row)=>n+row[key],0);
+      const last=rows.map(row=>row.last_saved_at).filter(Boolean).sort().at(-1);
+      const reasons=Object.keys(rows[0].missing_win_reasons).map(key=>`${key.replaceAll('_',' ')}: ${rows.reduce((n,row)=>n+row.missing_win_reasons[key],0)}`).join(' · ');
+      return `<h4>${model==='darko'?'DARKO':'Team model'}</h4><p>${sum('known_games')} known · ${sum('captured_on_time')} observed before tipoff · ${sum('saved_win')} saved win estimates · ${sum('saved_score')} saved scores · ${sum('settled_win')} win estimates with finals.</p><p class="feed-status">Missing win records — ${escape(reasons)}. Last saved: ${last?escape(new Date(last).toLocaleString()):'Unavailable'}.</p>`;
+    }).join('')+'<p class="feed-status">Missing records do not prove an import failed. Reasons describe the last retained attempt. Rebuilt estimates and replays are excluded here. Price and training coverage are shown in Betting picks.</p>':'<p>Collection details unavailable for this response.</p>';
     renderGamePage();
   }
 

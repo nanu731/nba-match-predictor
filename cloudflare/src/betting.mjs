@@ -1,6 +1,6 @@
 import {readCache,isFresh,writeCache,failCache} from './store.mjs';
 import {readMoneylines} from './moneyline.mjs';
-import {fitPolicy,policyProbability,selectMoneyline,evaluateTrial,usableSnapshot} from './betting-model.mjs';
+import {fitPolicy,policyProbability,selectMoneyline,evaluateTrial,usableSnapshot,pairedQuotes} from './betting-model.mjs';
 
 export const BETTING_START='2026-11-13';
 const STATE_KEY='betting:v1:state',DAY=86400000;
@@ -169,9 +169,50 @@ function graded(decision,row) {
   const result=parse(row.result),won=(decision.side==='home')===Boolean(result.home_won);
   return {status:won?'won':'lost',profit_units:won?decision.decimal_odds-1:-1};
 }
+function bettingCoverage(schedule,rows,date,now) {
+  const known=new Map((Array.isArray(schedule?.data)?schedule.data:[])
+    .filter(game=>game.game_date===date&&game.season_type===2&&game.cup_final===false)
+    .map(game=>[game.game_id,game]));
+  const recorded=new Map(rows.filter(row=>row.game_date===date).map(row=>[row.game_id,row]));
+  const failures={missing_record:0,not_yet_due:0,missing_after_window:0,outside_capture_window:0,
+    missing_darko:0,minute_assumptions:0,fewer_than_two_fresh_books:0,invalid_snapshot:0};
+  const counts={recorded_games:recorded.size,on_time_games:0,darko_games:0,paired_books_games:0,
+    eligible_games:0,settled_eligible_games:0};
+  for(const [id,game] of known) if(!recorded.has(id)) {
+    failures.missing_record++;
+    const remaining=Date.parse(game.tipoff_utc)-now;
+    if(Number.isFinite(remaining)&&remaining>3600000) failures.not_yet_due++;
+    else if(Number.isFinite(remaining)&&remaining<3300000) failures.missing_after_window++;
+  }
+  for(const row of recorded.values()) {
+    const snapshot=parse(row.payload).snapshot,remaining=Date.parse(snapshot.tipoff)-Date.parse(snapshot.captured_at);
+    const onTime=Number.isFinite(remaining)&&remaining>=3300000&&remaining<=3600000;
+    const darko=Number.isFinite(snapshot.darko_probability)&&snapshot.darko_probability>0&&snapshot.darko_probability<1;
+    const books=pairedQuotes(snapshot).length>=2,eligible=onTime&&usableSnapshot(snapshot);
+    if(onTime) counts.on_time_games++; else failures.outside_capture_window++;
+    if(darko) counts.darko_games++; else failures.missing_darko++;
+    if(books) counts.paired_books_games++; else failures.fewer_than_two_fresh_books++;
+    if(snapshot.has_minute_assumptions===true) failures.minute_assumptions++;
+    if(!usableSnapshot(snapshot)) failures.invalid_snapshot++;
+    if(eligible) {
+      counts.eligible_games++;
+      const result=row.result?parse(row.result):null;
+      if(row.status==='final'&&[0,1].includes(result?.home_won)&&
+        Date.parse(row.settled_at)>Date.parse(snapshot.tipoff)&&Date.parse(row.settled_at)<=now) counts.settled_eligible_games++;
+    }
+  }
+  return {date,scope:'Known regular-season games and saved betting decisions for this date',
+    schedule_available:Array.isArray(schedule?.data),known_schedule_games:Array.isArray(schedule?.data)?known.size:null,
+    schedule_retrieved_at:schedule?.retrieved_at??null,schedule_attempted_at:schedule?.attempted_at??null,
+    schedule_update_delayed:!!schedule?.error,...counts,
+    recorded_outside_schedule:Array.isArray(schedule?.data)?[...recorded.keys()].filter(id=>!known.has(id)).length:null,
+    overlapping_failures:failures,note:'Counts overlap; this is not a shrinking funnel. Missing records do not establish why collection was missed.'};
+}
+
 export async function readBetting(db,date,today,now=Date.now()) {
   const state=(await readCache(db,STATE_KEY))?.data??initial();
   const health=await readCache(db,'betting:v1:health');
+  const schedule=await readCache(db,'schedule:'+date);
   const rows=await db.prepare('SELECT d.*,s.settled_at,s.status,s.payload AS result FROM betting_decisions d LEFT JOIN betting_settlements s USING(game_id) ORDER BY d.game_date DESC,d.tipoff,d.game_id').all();
   const summary={selections:0,settled:0,wins:0,losses:0,voids:0,profit_units:0,staked_units:0,yield:null,pending:0};
   const games=[];let training_games=0;
@@ -192,6 +233,7 @@ export async function readBetting(db,date,today,now=Date.now()) {
   }
   if(summary.staked_units) summary.yield=summary.profit_units/summary.staked_units;
   return {date,today,start_date:BETTING_START,server_time:new Date(now).toISOString(),summary,games,
+    coverage:bettingCoverage(schedule,rows.results,date,now),
     learning:{phase:state.champion.status==='ready'?'active':state.trial?'evaluating':'collecting',
       training_games,minimum_training_games:200,reason:health?.error?'Some updates are delayed; saved decisions and the prior policy are retained.':state.training_reason??null,model_version:state.champion.id,
       trained_at:state.champion.training_cutoff??null,trial_ends_at:state.trial?.end_at??null,

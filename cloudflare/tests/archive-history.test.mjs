@@ -70,8 +70,8 @@ test('Archive merges saved, recovered, then replay targets without changing fore
   await writeCache(db,'archive-team-recovered:v1',recovered);
   let archive=await readArchive(db,'2026-10','2026-11-07',bundle);
   let matched=archive.games.find(row=>row.game_id===game.game_id);
-  assert.deepEqual(matched.win,{probability:.61,issued});
-  assert.deepEqual(matched.score,recovered.games[0].score);
+  assert.equal(matched.win.probability,.61);assert.equal(matched.win.issued,issued);assert.equal(matched.win.kind,'saved');assert.equal(matched.win.horizon,'early');
+  assert.equal(matched.score.home,recovered.games[0].score.home);assert.equal(matched.score.issued,issued);assert.equal(matched.score.kind,'recovered');
   assert.equal(matched.team_recovered,true);
   assert.match(archive.games[0].darko.unavailable,/No saved pregame DARKO inputs/);
   assert.equal(archive.games[0].score,null);

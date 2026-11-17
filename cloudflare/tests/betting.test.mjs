@@ -129,3 +129,45 @@ test('failed refresh releases lease and preserves the last saved state',async t=
   assert.equal(db.raw.prepare('SELECT count(*) n FROM refresh_locks WHERE key=?').get('betting:v1').n,0);
   db.batch=original;
 });
+
+
+test('coverage counts unique known games and overlapping capture gates without blaming future games',async t=>{
+  const db=memory(t),games=[game('valid'),game('late',now+3200000),game('future',now+7200000)];
+  await inputs(db,games);
+  await captureBetting(db,bundle,date,{champion:baseline},now);
+  await writeCache(db,'schedule:'+date,[...games,games[0]],iso(now));
+  await saveResults(db,[{...game('valid'),status:'STATUS_FINAL',completed:true,home_score:112,away_score:110}]);
+  await settleBetting(db,now+4*3600000);
+  const coverage=(await readBetting(db,date,date,now)).coverage;
+  assert.equal(coverage.known_schedule_games,3);assert.equal(coverage.recorded_games,2);
+  assert.equal(coverage.on_time_games,1);assert.equal(coverage.darko_games,1);
+  assert.equal(coverage.paired_books_games,1);assert.equal(coverage.eligible_games,1);
+  assert.equal(coverage.settled_eligible_games,0,'a future settlement is not yet eligible at the requested time');
+  assert.equal(coverage.overlapping_failures.missing_record,1);
+  assert.equal(coverage.overlapping_failures.not_yet_due,1);
+  assert.equal(coverage.overlapping_failures.missing_after_window,0);
+  assert.equal(coverage.overlapping_failures.outside_capture_window,1);
+  assert.equal(coverage.overlapping_failures.missing_darko,1);
+  assert.equal(coverage.overlapping_failures.fewer_than_two_fresh_books,1);
+  assert.match(coverage.note,/overlap/);
+  assert.equal((await readBetting(db,date,date,now+4*3600000)).coverage.settled_eligible_games,1);
+});
+
+test('coverage distinguishes unavailable schedule from empty slate and recomputes stale-book eligibility',async t=>{
+  const db=memory(t);
+  const absent=(await readBetting(db,date,date,now)).coverage;
+  assert.equal(absent.schedule_available,false);assert.equal(absent.known_schedule_games,null);
+  await writeCache(db,'schedule:'+date,[],iso(now));
+  assert.equal((await readBetting(db,date,date,now)).coverage.known_schedule_games,0);
+  await inputs(db);await captureBetting(db,bundle,date,{champion:baseline},now);
+  const saved=JSON.parse(db.raw.prepare('SELECT payload FROM betting_decisions').get().payload);
+  saved.snapshot.quotes=saved.snapshot.quotes.map(q=>({...q,retrieved_at:iso(now-600001)}));
+  saved.snapshot.has_minute_assumptions=true;
+  db.raw.prepare('UPDATE betting_decisions SET payload=?').run(JSON.stringify(saved));
+  await writeCache(db,'schedule:'+date,[],iso(now));
+  const coverage=(await readBetting(db,date,date,now)).coverage;
+  assert.equal(coverage.recorded_outside_schedule,1);assert.equal(coverage.eligible_games,0);
+  assert.equal(coverage.overlapping_failures.fewer_than_two_fresh_books,1);
+  assert.equal(coverage.overlapping_failures.minute_assumptions,1);
+  assert.equal(coverage.overlapping_failures.invalid_snapshot,1);
+});

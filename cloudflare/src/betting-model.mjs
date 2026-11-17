@@ -11,7 +11,7 @@ const stamp=value=>typeof value==='string'?Date.parse(value):NaN;
 const outcome=value=>value===0||value===1;
 const loss=(p,y)=>-Math.log(y?p:1-p);
 
-function pairedQuotes(snapshot) {
+export function pairedQuotes(snapshot) {
   const captured=stamp(snapshot.captured_at),books=new Set(),quotes=[];
   for(const quote of Array.isArray(snapshot.quotes)?snapshot.quotes:[]) {
     if(!quote) continue;
