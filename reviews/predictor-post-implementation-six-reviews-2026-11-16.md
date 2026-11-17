@@ -36,6 +36,7 @@ The accessibility reviewer independently rechecked all three reported P2 issues 
 - Shared-view, focus, pagination, chart-open and 320px copy-feedback checks: passed locally and on the deployed website.
 - Published source commit: `4655b5f`; Cloudflare version `e36876a9-06d8-477a-bbf1-56aba293dbbf`.
 - Live public health, Today, Archive, Betting and saved-game APIs returned successfully. New coverage, evidence and checkpoint fields were present; inspected saved-game output contained no raw source payloads.
+- The first post-release New York midnight schedule job loaded November 17’s five fixtures and prefetched November 18’s twelve fixtures; both dated endpoints returned HTTP 200 with successful source timestamps. Forecast readiness remains separate from schedule availability.
 - No dependency, migration, paid service, frozen model artifact or historical forecast mutation was added by this release. Newly retained score explanations apply prospectively.
 - Some displayed accuracy denominators can change because rebuilt DARKO estimates are now reported separately from original saved forecasts. Underlying predictions and finals are unchanged.
 
