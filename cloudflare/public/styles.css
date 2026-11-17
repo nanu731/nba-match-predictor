@@ -599,3 +599,9 @@ body { font-variant-numeric: tabular-nums; }
 
 .vegas-summary > .feed-status, .vegas-summary > .retrospective-results { grid-column:1/-1; }
 .retrospective-results { font-size:var(--type-detail); }
+
+.schedule-browse {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:1rem 0;}
+.schedule-browse [role=group] {display:flex;gap:.35rem;}
+.schedule-browse button[aria-pressed=true] {background:var(--ink);color:var(--paper);}
+#archive-recap {margin:1.2rem 0;padding-bottom:1rem;border-bottom:1px solid var(--line);}
+.game-evidence h5 {font-size:1rem;margin:1rem 0 .4rem;}

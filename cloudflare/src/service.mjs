@@ -133,6 +133,19 @@ export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
     now+Math.max(0,Date.now()-started),availability);
   } catch(error) { console.error('Could not capture Upset Watch:',error.message); }
 }
+// Future fixtures are browsing data only; inference still uses today's verified state.
+export async function refreshTomorrowSchedule(db,today,{fetcher=fetch,now=Date.now()}={}) {
+  try {
+    const tomorrow=addDays(today,1);
+    const result=await refreshCache(db,`schedule:${tomorrow}`,3600,()=>fetchSchedule(tomorrow,{fetcher}),{now});
+    if(result?.error) console.warn('Tomorrow’s schedule could not refresh; the previous fixture list is retained.');
+    return result;
+  } catch {
+    console.warn('Tomorrow’s schedule is unavailable; current-day forecasts were preserved.');
+    return null;
+  }
+}
+
 export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={}) {
   const started=Date.now();
   const today=nyDate(new Date(now).toISOString());
@@ -157,6 +170,7 @@ export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={
           .bind(new Date(now).toISOString(),game.status,Number(game.completed||['STATUS_CANCELED','STATUS_POSTPONED'].includes(game.status)),JSON.stringify(game),game.game_id,game.home_id,game.away_id).run();
       }
     }
+    await refreshTomorrowSchedule(db,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
   } else if (kind==='results') {
     await rebuildStates(db,bundle,today,fetcher,now);
     await saveScheduledPredictions(db,bundle,today,now);

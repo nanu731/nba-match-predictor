@@ -9,7 +9,7 @@ export const SECURITY_HEADERS={
 };
 export const API_CSP="default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 const parameters={
-  '/api/game':['date','game'], '/api/model':[], '/api/health':[], '/api/today':[], '/api/context':[],
+  '/api/schedule':['date'], '/api/game':['date','game'], '/api/model':[], '/api/health':[], '/api/today':[], '/api/context':[],
   '/api/moneylines':[], '/api/betting':['date'], '/api/picks':['date'], '/api/archive':['month'], '/api/vegas':['month'], '/api/upsets':['month'],
   '/api/compare':['home','away','date','home_rest','away_rest'], '/api/automation/darko':[]
 };

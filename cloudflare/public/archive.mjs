@@ -1,3 +1,4 @@
+import {readRoute,replaceView,gameLink} from './navigation.mjs';
 import {recapHTML,comparisonHTML} from './evaluation.mjs';
 import {loadGameEvidence} from './game-evidence.mjs';
 const metrics = {
@@ -162,6 +163,18 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
 
   const calendar=$('archive-calendar'),calendarButton=$('archive-calendar-button'),calendarDays=$('archive-calendar-days');
   let selectedDate='',calendarMonth='';
+  let savedView={};
+  try {savedView=readRoute(localStorage.getItem('nba-archive-view')??'');} catch {}
+  const initial=readRoute(location.hash).panel==='archive'?readRoute(location.hash):savedView;
+  if(initial.month) {range.innerHTML=`<option value="${escape(initial.month)}">Saved range</option>`;range.value=initial.month;}
+  selectedDate=initial.date??'';search.value=initial.q??'';
+  let preferredTeam=initial.team??'all';
+  function rememberView() {
+    const values={month:range.value,date:selectedDate,team:teamFilter.value,q:search.value};
+    const hash='#archive?'+new URLSearchParams(values);
+    try {localStorage.setItem('nba-archive-view',hash);} catch {}
+    if(!$('archive').hidden) replaceView('archive',values);
+  }
   const calendarEnd=()=>data.today<data.regular_season_end?data.today:data.regular_season_end;
   const shiftDate=(date,days)=>new Date(Date.parse(`${date}T12:00:00Z`)+days*86400000).toISOString().slice(0,10);
   const shiftMonth=(month,offset)=>{const date=new Date(`${month}-01T12:00:00Z`);date.setUTCMonth(date.getUTCMonth()+offset);return date.toISOString().slice(0,7);};
@@ -211,9 +224,9 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       range.value=date.slice(0,7);
       if(!await refresh()&&selectedDate===date) selectedDate=previousDate;
     } else render();
-    drawCalendar();
+    drawCalendar();rememberView();
   });
-  $('archive-date-clear').addEventListener('click',()=>{selectedDate='';page=0;drawCalendar();render();calendar.hidePopover();calendarButton.focus();});
+  $('archive-date-clear').addEventListener('click',()=>{selectedDate='';page=0;drawCalendar();render();rememberView();calendar.hidePopover();calendarButton.focus();});
 
   function displayGame(game) {
     const home = game.home ?? team(game.home_id)?.team ?? `Team ${game.home_id}`;
@@ -247,7 +260,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       ${game.team_recovered?'<p class="feed-status">Saved Team estimates come from their original pregame records.</p>':''}
       ${game.win?.kind==='replay'||game.score?.kind==='replay'?'<p class="feed-status">An estimate labeled Historical replay was calculated after the game using earlier game dates. Only that estimate is excluded from saved-pick accuracy.</p>':''}
       ${game.darko?.minute_assumptions?.length?`<p class="feed-status">DARKO assumed 0 minutes for ${game.darko.minute_assumptions.map(player=>escape(player.name)).join(', ')} because their projected minutes were missing.</p>`:''}
-      ${game.darko?.reconstructed?'<p class="feed-status">DARKO estimate recalculated using inputs saved before tipoff.</p>':''}${source}<div class="game-evidence" aria-live="polite"></div></div>
+      ${game.darko?.reconstructed?'<p class="feed-status">DARKO estimate recalculated using inputs saved before tipoff.</p>':''}<p><a href="${escape(gameLink(game))}">Open this game</a>${source?` · ${source}`:''}</p><div class="game-evidence" aria-live="polite"></div></div>
     </details>`;
   }
 
@@ -259,7 +272,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   }
 
   function updateTeams() {
-    const selectedTeam = teamFilter.value;
+    const selectedTeam = preferredTeam??teamFilter.value;
     const choices = new Map([...teamFilter.options].filter(option=>option.value!=='all').map(option=>[option.value,option.textContent]));
     for (const row of teams()) choices.set(String(row.team_id),row.team);
     for (const game of (data?.games??[]).map(displayGame)) {
@@ -268,7 +281,8 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     }
     teamFilter.innerHTML = '<option value="all">All teams</option>'+[...choices].sort((a,b)=>a[1].localeCompare(b[1]))
       .map(([id,name])=>`<option value="${escape(id)}">${escape(name)}</option>`).join('');
-    teamFilter.value = selectedTeam;
+    const found=[...teamFilter.options].some(option=>option.value===selectedTeam);
+    teamFilter.value=found?selectedTeam:'all';if(found) preferredTeam=null;
   }
 
   function render() {
@@ -406,9 +420,9 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     }
   }
 
-  range.addEventListener('change',()=>{selectedDate='';calendarMonth='';page=0;render();refresh();});
-  search.addEventListener('input',()=>{page=0;render();});
-  teamFilter.addEventListener('change',()=>{page=0;render();});
+  range.addEventListener('change',()=>{selectedDate='';calendarMonth='';page=0;render();rememberView();refresh();});
+  search.addEventListener('input',()=>{page=0;render();rememberView();});
+  teamFilter.addEventListener('change',()=>{page=0;render();rememberView();});
   previous.addEventListener('click',()=>{page--;renderGamePage();});
   nextPage.addEventListener('click',()=>{page++;renderGamePage();});
   metric.addEventListener('change',render);
@@ -432,7 +446,9 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     detail.scrollIntoView({block:'start'});
   });
   async function openView(route) {
-    if(route.date) {range.innerHTML+=`<option value="${route.date.slice(0,7)}">Requested month</option>`;range.value=route.date.slice(0,7);selectedDate=route.date;}
+    search.value=route.q??'';selectedDate=route.date??'';preferredTeam=route.team??'all';
+    if(route.month) {range.innerHTML+=`<option value="${escape(route.month)}">Requested range</option>`;range.value=route.month;}
+    if(route.date&&route.month!==SEASON) {range.innerHTML+=`<option value="${route.date.slice(0,7)}">Requested month</option>`;range.value=route.date.slice(0,7);selectedDate=route.date;}
     if(!await refresh()) return;
     if(route.team&&[...teamFilter.options].some(option=>option.value===route.team)) teamFilter.value=route.team;
     if(route.game) {search.value=route.game;selectedDate='';}
@@ -440,5 +456,5 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     const detail=route.game?[...list.querySelectorAll('details[data-id]')].find(item=>item.dataset.id===route.game):null;
     if(detail) {detail.open=true;detail.querySelector('summary').focus({preventScroll:true});detail.scrollIntoView({block:'start'});}
   }
-  return {refresh,updateTeams,openView};
+  return {refresh,updateTeams,openView,rememberView};
 }

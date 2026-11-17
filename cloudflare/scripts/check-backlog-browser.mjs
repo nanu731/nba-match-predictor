@@ -6,6 +6,7 @@ const preview=process.env.PREVIEW_URL??'http://127.0.0.1:3856/';
 const production='https://nbapredictions.happybuddha1008.workers.dev';
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const results=[],errors=[],snapshots=new Map();
+let scheduleFixture='missing';
 const check=async(name,run)=>{try{await run();results.push({name,pass:true});}catch(error){results.push({name,pass:false,error:error.message});}};
 try {
   const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
@@ -13,6 +14,15 @@ try {
     const request=route.request();
     assert.equal(request.method(),'GET','Browser checks must not mutate public APIs');
     const url=new URL(request.url()),key=url.pathname+url.search;
+    if(url.pathname==='/api/schedule') {
+      const current=JSON.parse((await snapshots.get('/api/today')).body),date=url.searchParams.get('date');
+      const base=current.schedule.data[0];
+      const fixture={...base,game_date:date,tipoff_utc:date+'T23:00:00Z',status:'STATUS_SCHEDULED',completed:false};
+      for(const key of ['prediction','darko_prediction','injury_prediction','home_score','away_score']) delete fixture[key];
+      await route.fulfill({contentType:'application/json',body:JSON.stringify({date,today:current.date,server_time:current.server_time,
+        schedule:{data:scheduleFixture==='missing'?null:[fixture],retrieved_at:current.server_time,stale:scheduleFixture==='missing'}})});
+      return;
+    }
     if(!snapshots.has(key)) snapshots.set(key,context.request.get(production+key,{timeout:25000}).then(async response=>({status:response.status(),contentType:'application/json',body:await response.text()})));
     await route.fulfill(await snapshots.get(key));
   });
@@ -64,6 +74,44 @@ try {
   await check('League-news anchor stays in Players',async()=>{
     await page.locator('#tab-players').click();await page.locator('.news-jump').click();
     await page.waitForTimeout(200);await panel('players');
+  });
+  await check('Favorites and explicit forecast model persist; reset returns DARKO and all teams',async()=>{
+    await page.locator('#tab-today').click();
+    const id=await page.locator('#schedule-team option').evaluateAll(rows=>rows.find(row=>/^\d+$/.test(row.value)).value);
+    await page.locator('#schedule-team').selectOption(id);await page.locator('#follow-team').click();
+    await page.locator('#schedule-team').selectOption('favorites');
+    await page.locator('#team-model-option').locator('..').click();await page.reload({waitUntil:'networkidle'});
+    assert.equal(await page.locator('#schedule-team').inputValue(),'favorites');
+    assert.ok(await page.locator('#team-model-option').isChecked());
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('nba-view-preferences-v1')));
+    assert.deepEqual(saved.favorites,[id]);
+    await page.locator('#reset-preferences').click();
+    assert.equal(await page.locator('#schedule-team').inputValue(),'all');
+    assert.ok(await page.locator('[name=forecast-model][value=darko]').isChecked());
+    assert.equal(await page.locator('#schedule-team option[value=favorites]').count(),0);
+  });
+  await check('Archive team and search URL filters survive reload',async()=>{
+    await page.locator('#tab-archive').click();await page.locator('#archive-team option').nth(1).waitFor({state:'attached'});
+    const id=await page.locator('#archive-team option').nth(1).getAttribute('value');
+    await page.locator('#archive-team').selectOption(id);await page.locator('#archive-search').fill('Atlanta');
+    await page.waitForURL(url=>url.hash.includes('team=')&&url.hash.includes('q=Atlanta'));
+    await page.reload({waitUntil:'networkidle'});await panel('archive');
+    assert.equal(await page.locator('#archive-team').inputValue(),id);
+    assert.equal(await page.locator('#archive-search').inputValue(),'Atlanta');
+    await page.locator('#archive-search').fill('');await page.locator('#archive-team').selectOption('all');
+  });
+  await check('Tomorrow distinguishes missing feed and fixtures without reusing Today forecasts',async()=>{
+    await page.locator('#tab-today').click();await page.locator('#schedule-tomorrow').click();
+    await page.getByRole('heading',{name:'Tomorrow’s games',exact:true}).waitFor();
+    assert.match(await page.locator('#schedule').innerText(),/Games unavailable/);
+    assert.equal(await page.locator('#schedule .team-chance').count(),0);
+    await page.locator('#schedule-today').click();scheduleFixture='fixtures';
+    await page.locator('#schedule-tomorrow').click();
+    await page.waitForFunction(()=>document.querySelector('#schedule-heading').textContent==='Tomorrow’s games');
+    assert.doesNotMatch(await page.locator('#schedule').innerText(),/Games unavailable|No games listed/);
+    assert.equal(await page.locator('#schedule .team-chance').count(),0);
+    assert.match(await page.locator('#forecast-model-note').innerText(),/fixtures only/);
+    await page.locator('#schedule-today').click();
   });
   await page.setViewportSize({width:390,height:844});
   await check('Mobile section selector and all sections avoid document overflow',async()=>{

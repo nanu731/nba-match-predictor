@@ -11,7 +11,7 @@ import {readUpsets} from './upset.mjs';
 import {readDailyPicks,PICKS_START} from './picks.mjs';
 import {SECURITY_HEADERS,API_CSP,requestGuard,readRefreshBody,RefreshBodyError} from './security.mjs';
 import {withReportedInjuries,darkoPrediction} from './lineup.mjs';
-import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
+import {readState,inferGame,blockReason,refreshJob,saveScheduledPredictions,addDays,validateComparison,parseRestOverride,compareWithRest} from './service.mjs';
 
 const JOBS={'*/5 * * * *':'schedule','2,17,32,47 * * * *':'results','4,19,34,49 * * * *':'news','7 10 * * *':'teams','9,24,39,54 * * * *':'availability'};
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...SECURITY_HEADERS,'Content-Security-Policy':API_CSP,...headers}});
@@ -68,6 +68,18 @@ export default {
         return response({status:!fresh?'unavailable':!games.length?'idle':available===games.length&&state.ready?'ready':'degraded',
           date:today,schedule:{...feed(schedule),fresh},team:{...feed(state.cached),ready:fresh&&state.ready},
           darko:{...feed(darko),eligible_games:games.length,available_games:available}});
+      }
+      if(url.pathname==='/api/schedule') {
+        const date=url.searchParams.get('date')??today;
+        if(!validDate(date)||date<addDays(today,-1)||date>addDays(today,1))
+          return response({error:'Choose yesterday, today or tomorrow.'},400);
+        const cached=await readCache(env.DB,`schedule:${date}`);
+        const keys=['game_id','game_date','tipoff_utc','home_id','away_id','home_team','away_team','home_score','away_score',
+          'status','completed','period','overtime','season','season_type','neutral_site','cup_final',
+          'home_abbreviation','away_abbreviation','home_color','away_color','home_logo','away_logo'];
+        const data=Array.isArray(cached?.data)?cached.data.filter(game=>game?.game_date===date)
+          .map(game=>Object.fromEntries(keys.filter(key=>Object.hasOwn(game,key)).map(key=>[key,game[key]]))):null;
+        return response({date,today,server_time:new Date(now).toISOString(),schedule:{...publicFeed(cached,date===today?1200:3600,now),data}});
       }
       if(url.pathname==='/api/today') {
         const [schedule,state,availability,darko]=await Promise.all([readCache(env.DB,`schedule:${today}`),readState(env.DB,bundle,today,now),readCache(env.DB,'availability'),readCache(env.DB,`darko:${today}`)]);
