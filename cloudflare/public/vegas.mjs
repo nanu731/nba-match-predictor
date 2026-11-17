@@ -94,5 +94,11 @@ export function setupVegas({json,escape,dateLabel}) {
   for(const control of [view,search]) control.addEventListener(control===search?'input':'change',()=>{limit=30;render();});
   range.addEventListener('change',()=>{limit=30;refresh();});
   more.addEventListener('click',()=>{limit+=30;render();});
-  return {refresh};
+  async function openView(route) {
+    if(route.month) {range.innerHTML+=`<option value="${escape(route.month)}">Requested range</option>`;range.value=route.month;}
+    search.value=route.q??'';
+    if(route.view&&[...view.options].some(option=>option.value===route.view)) view.value=route.view;
+    limit=30;await refresh();render();
+  }
+  return {refresh,openView};
 }

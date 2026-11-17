@@ -90,7 +90,7 @@ export default {
           const lineup=isFresh(schedule,1200,now)&&!blockReason(game,now)?darkoPrediction(bundle,game,darko,now):null;
           return {...game,prediction,injury_prediction:withReportedInjuries(prediction,game,availability,now),darko_prediction:lineup};
         });
-        return response({date:today,inputs_updated_at:state.cached?.retrieved_at??null,team_valid_until:validUntil,server_time:new Date(now).toISOString(),schedule:{...publicFeed(schedule,1200,now),data:games},predictions_ready:ready});
+        return response({date:today,inputs_updated_at:state.cached?.retrieved_at??null,team_valid_until:validUntil,server_time:new Date(now).toISOString(),schedule:{...publicFeed(schedule,1200,now),data:Array.isArray(schedule?.data)?games:null},predictions_ready:ready});
       }
       if(url.pathname==='/api/game') {
         const date=url.searchParams.get('date'),id=url.searchParams.get('game');

@@ -209,5 +209,12 @@ export function setupUpsets({json,escape,dateLabel,team}) {
   range.addEventListener('change',()=>{limit=30;refresh();});
   $('upset-more').addEventListener('click',()=>{limit+=30;render();});
   setInterval(()=>{if(!document.hidden&&!$('upsets').hidden) render();},60000);
-  return {refresh};
+  async function openView(route) {
+    if(route.month) {range.innerHTML+=`<option value="${escape(route.month)}">Requested range</option>`;range.value=route.month;}
+    search.value=route.q??'';
+    if(route.view&&[...view.options].some(option=>option.value===route.view)) view.value=route.view;
+    if(route.sort&&[...sort.options].some(option=>option.value===route.sort)) sort.value=route.sort;
+    limit=30;await refresh();render();
+  }
+  return {refresh,openView};
 }

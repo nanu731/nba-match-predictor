@@ -16,7 +16,7 @@ try {
   const game=(date,side,status)=>({game_id:`qa-only-${date}-${side}`,home:hostile?'<img src=x onerror="window.__unsafe=1">':'Home fixture',away:'Away fixture',
     tipoff:`${date}T18:00:00Z`,captured_at:`${date}T17:00:00Z`,model_version:'qa-fixed-policy',
     decision:{action:'paper_candidate',reason:'Synthetic locked-policy selection.',side,bookmaker:'Fixture book',odds:side==='home'?120:-110,
-      probability:side==='home'?.55:.6,home_probability:.55,decimal_odds:side==='home'?2.2:1.909,expected_return:.1,required_decimal_odds:1.8,stake:1},
+      probability:side==='home'?.55:.6,home_probability:.55,decimal_odds:side==='home'?2.2:21/11,expected_return:side==='home'?.21:.6*(21/11)-1,required_decimal_odds:1.8,stake:1},
     settlement:{status,profit_units:status==='won'?1.2:-1}});
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url());requests.push(url.pathname);
@@ -31,6 +31,10 @@ try {
         games:phase==='collecting'?[]:[game(date,'home','won'),game(date,'away','lost'),{
           game_id:'qa-only-pass',home:'Passed home fixture',away:'Passed away fixture',tipoff:`${date}T23:00:00Z`,captured_at:stamp,
           decision:{action:'pass',reason:'Observed price falls below the required payout.',probability:.5,required_decimal_odds:2.06}}]};
+      body.evidence={scope:'Synthetic browser-only selections; never recorded.',trials:[],profit_path:phase==='collecting'?[]:[
+        {game_id:'qa-only-1',game_date:date,home:'Home fixture',away:'Away fixture',settled_at:stamp,profit_units:1.2,cumulative_profit_units:1.2,drawdown_units:0},
+        {game_id:'qa-only-2',game_date:date,home:'Home fixture',away:'Away fixture',settled_at:stamp,profit_units:-1,cumulative_profit_units:.2,drawdown_units:1}],
+        max_drawdown_units:phase==='collecting'?null:1,price_shopping:{matched_games:0,settled_selections:0,missing_reference_games:0},closing_coverage:{selected_games:0,matched_games:0,missing_games:0}};
       if(failed) {status=503;body={error:'Synthetic browser-only outage'};}
     } else if(url.pathname==='/api/moneylines') {
       body={date:today,server_time:stamp,schedule_fresh:true,books:['DraftKings'],games:[{game_id:'qa-raw',home:'Raw home fixture',away:'Raw away fixture',
@@ -46,7 +50,10 @@ try {
   assert.match(await page.locator('#betting-status').innerText(),/No simulated bets/);
   assert.match(await page.locator('#profit-picks').innerText(),/No real bets are placed/);
   assert.match(await page.locator('#betting-learning').innerText(),/does not prove profitability/);
+  assert.equal(await page.locator('#betting-record').getAttribute('open'),null);
+  await page.locator('#betting-record > summary').click();
   assert.match(await page.locator('#betting-summary').innerText(),/Not available yet/);
+  await page.locator('#betting-record > summary').click();
   for(const width of [1280,375]) for(const theme of ['light','dark']) {
     await page.setViewportSize({width,height:width===1280?800:900});await page.locator('#appearance').selectOption(theme);await settledAppearance();
     assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
@@ -64,6 +71,8 @@ try {
   assert.match(await page.locator('#betting-games').innerText(),/saved \+120/,'saved prices survive tipoff');
   await page.locator('#betting-games > .betting-game .pick-details > summary').first().click();
   assert.match(await page.locator('#betting-games').innerText(),/price may no longer be available/);
+  assert.match(await page.locator('#betting-games').innerText(),/Estimate above break-even/);
+  assert.match(await page.locator('#betting-games').innerText(),/These are assumptions, not confidence intervals/);
   await page.locator('.betting-passes > summary').click();
   assert.match(await page.locator('.betting-passes').innerText(),/Observed price falls below/);
   await page.locator('#moneyline-games .moneyline-game').waitFor();

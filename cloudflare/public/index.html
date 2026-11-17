@@ -38,7 +38,7 @@
     <p id="page-status" role="status" aria-live="polite">Loading games and player reports…</p>
     <section id="today" class="tab-pane" role="tabpanel" aria-labelledby="tab-today">
       <div class="slate-toolbar"><div class="section-heading"><h2 id="schedule-heading">Today’s games</h2><p id="date-label"></p></div><div class="team-filter"><label for="schedule-team">Find a team’s games</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
-      <div class="schedule-browse"><div role="group" aria-label="Game date"><button type="button" id="schedule-yesterday">Yesterday</button><button type="button" id="schedule-today" aria-pressed="true">Today</button><button type="button" id="schedule-tomorrow" aria-pressed="false">Tomorrow</button></div><button type="button" id="follow-team" disabled>Follow selected team</button><button type="button" id="reset-preferences">Reset teams &amp; model</button><span id="preferences-status" class="feed-status" role="status"></span></div>
+      <div class="schedule-browse"><div role="group" aria-label="Game date"><button type="button" id="schedule-yesterday">Yesterday</button><button type="button" id="schedule-today" aria-pressed="true">Today</button><button type="button" id="schedule-tomorrow" aria-pressed="false">Tomorrow</button></div><details class="team-preferences"><summary>Team preferences</summary><button type="button" id="follow-team" disabled>Follow selected team</button><button type="button" id="reset-preferences">Reset teams &amp; model</button><span id="preferences-status" class="feed-status" role="status"></span></details></div>
       <p id="today-freshness" class="today-freshness"></p>
       <fieldset id="forecast-model" class="forecast-model"><legend>Forecast model</legend><div class="model-options">
         <label><input type="radio" name="forecast-model" value="darko" checked><span>DARKO-based</span></label>
@@ -76,7 +76,7 @@
         <p id="moneyline-status" class="feed-status" role="status">Loading moneylines…</p>
         <div id="moneyline-book-preferences"></div>
         <p id="moneyline-best" class="moneyline-best"></p>
-        <p class="moneyline-scroll-hint feed-status">Swipe each table sideways to compare all three sportsbooks.</p>
+        <p id="moneyline-scroll-hint" class="moneyline-scroll-hint feed-status">Swipe each table sideways to compare all three sportsbooks.</p>
         <div id="moneyline-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
         <details class="comparison-assumptions"><summary>How we calculate value</summary>
           <p>The break-even percentage is the win rate needed to cover losses at that price. We compare it with DARKO’s chance for the same team, then calculate the average net profit or loss per $100 wagered.</p>
@@ -105,7 +105,7 @@
     </section>
     <section id="archive" class="tab-pane" role="tabpanel" aria-labelledby="tab-archive" hidden>
       <h2>Game archive</h2>
-      <p>Compare DARKO and Team predictions with final scores from ESPN. The archive covers the regular season from opening night, October 20, 2026, and lets you follow each team’s 82-game schedule.</p>
+      <p>Compare DARKO and Team predictions with final scores from ESPN. Records start on opening night, October 20, 2026, and grow as regular-season games are played.</p>
       <div class="archive-controls">
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
         <div><label for="archive-team">Team</label><select id="archive-team"><option value="all">All teams</option></select></div>
@@ -183,13 +183,14 @@
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
+      <p class="guide-links"><a href="#model-guide">How the models work</a> · <a href="#historical-accuracy-title">Historical tests</a> · <a href="#live-accuracy-title">Current results</a> · <a href="#guide-betting">Betting policy</a></p>
       <h3>Win chance</h3><p id="guide-win-chance">Win chance estimates how likely a team is to win before tipoff. A reliable 60% estimate would mean about 60 wins in 100 comparable games. The two teams’ chances add up to 100%. Even a strong favorite can lose.</p>
 
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
       <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p>
       <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>
       <p><strong>Which model am I seeing?</strong> Today lets you choose DARKO or Team. Betting picks tests a separate moneyline model combining sportsbook consensus with DARKO. Its raw price comparison uses DARKO directly. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
-      <h3>How betting picks learns</h3><p>Betting picks is a separate simulated moneyline strategy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p>
+      <h3 id="guide-betting">How betting picks learns</h3><p>Betting picks is a separate simulated moneyline strategy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p>
       <section aria-labelledby="historical-accuracy-title">
         <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
         <p>The share of games where each model picked the winning team.</p>
@@ -212,7 +213,7 @@
           <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
           <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
         </table></div>
-        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log and labeled DARKO estimates rebuilt from saved pregame inputs. Historical Team replays and even picks are excluded. This table covers all saved game forecasts, not just Picks of the Day. Each model may cover different games, and a small sample cannot establish which is better.</p>
+        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log. Rebuilt DARKO estimates, historical Team replays and even picks are excluded; rebuilt estimates and replays remain available separately in Archive. This table covers all saved game forecasts, not just Picks of the Day. Each model may cover different games, and a small sample cannot establish which is better.</p>
       </section>
       <details id="model-guide" class="model-guide">
         <summary>How the model works</summary>

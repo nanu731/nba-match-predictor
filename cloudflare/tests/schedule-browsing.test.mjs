@@ -38,8 +38,10 @@ test('dated schedule requests are read-only, bounded to NY yesterday/tomorrow, a
 test('missing schedule and confirmed no-games schedule remain distinct',async t=>{
   const db=memory(t),today=nyDate(new Date().toISOString()),url=`https://example.test/api/schedule?date=${today}`;
   const missing=await (await worker.fetch(new Request(url),{DB:db})).json();assert.equal(missing.schedule.data,null);assert.equal(missing.schedule.stale,true);
+  const missingToday=await (await worker.fetch(new Request('https://example.test/api/today'),{DB:db})).json();assert.equal(missingToday.schedule.data,null);
   await writeCache(db,`schedule:${today}`,[],new Date().toISOString());
   const empty=await (await worker.fetch(new Request(url),{DB:db})).json();assert.deepEqual(empty.schedule.data,[]);assert.equal(empty.schedule.stale,false);
+  const emptyToday=await (await worker.fetch(new Request('https://example.test/api/today'),{DB:db})).json();assert.deepEqual(emptyToday.schedule.data,[]);
 });
 
 test('tomorrow prefetch respects one-hour TTL, retains successful fixtures on outage, and never records forecasts',async t=>{

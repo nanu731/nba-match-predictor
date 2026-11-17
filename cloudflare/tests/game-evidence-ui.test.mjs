@@ -12,5 +12,5 @@ test('history compares same-model targets only, marks grading selection and disc
  const data={checkpoints:[{...base,selected:false},{...base,issued:'2026-11-10T21:00:00Z',probability:.7,selected:true,source_times:{ratings_as_of:'2026-11-10T20:00:00Z'}},{...base,family:'team',model_id:'b',probability:.3}]};
  const html=historyHTML(data,escape);assert.match(html,/\+10.0 percentage points/);assert.match(html,/Used for Archive grading/);assert.match(html,/not a complete history/);assert.match(html,/Source timestamps changed: ratings as of/);assert.doesNotMatch(html,/-40.0 percentage points/);
  data.checkpoints[1].model_id='changed';assert.match(historyHTML(data,escape),/Model version changed/);assert.doesNotMatch(historyHTML(data,escape),/\+10.0 percentage points/);
- assert.match(historyHTML({checkpoints:[]},escape),/No original forecast checkpoints/);
+ assert.match(historyHTML({checkpoints:[]},escape),/No early or final-two-hour checkpoints/);
 });

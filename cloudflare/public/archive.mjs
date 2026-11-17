@@ -170,7 +170,8 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   selectedDate=initial.date??'';search.value=initial.q??'';
   let preferredTeam=initial.team??'all';
   function rememberView() {
-    const values={month:range.value,date:selectedDate,team:teamFilter.value,q:search.value};
+    const values={month:range.value,date:selectedDate,team:teamFilter.value,q:search.value,metric:metric.value,charts:$('archive-chart-details').open?'1':''};
+    const linked=readRoute(location.hash).game;if(linked&&search.value===linked) values.game=linked;
     const hash='#archive?'+new URLSearchParams(values);
     try {localStorage.setItem('nba-archive-view',hash);} catch {}
     if(!$('archive').hidden) replaceView('archive',values);
@@ -251,7 +252,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       return `Win chance: ${chance}<br>Projected score: ${projected}`;
     };
     const source = /^\d+$/.test(game.game_id) ? `<a href="https://www.espn.com/nba/game/_/gameId/${game.game_id}">View on ESPN</a>` : '';
-    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}</span>${final?`<span class="archive-picks">DARKO ${pickResult(game.darko?.win?.probability,final)} · ${game.win?.kind==='replay'?'Team replay':'Team'} ${pickResult(game.win?.probability,final)}</span>`:''}</summary>
+    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}${final?` · ${final.away}–${final.home}`:''}</span>${final?`<span class="archive-picks">DARKO ${pickResult(game.darko?.win?.probability,final)} · ${game.win?.kind==='replay'?'Team replay':'Team'} ${pickResult(game.win?.probability,final)}</span>`:''}</summary>
       <div class="archive-game-body"><dl>
         <div><dt>DARKO</dt><dd>${modelSummary(game.darko,game.darko?.unavailable)}</dd></div>
         <div><dt>Team model</dt><dd>${modelSummary(game,game.team_unavailable)}</dd></div>
@@ -339,7 +340,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
           ${drawChart(points,key,false,width,escape,season)}
           <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is correct, incorrect or 50–50.':key==='margin'?'Actual home margin minus projected home margin. +3 means home’s margin was 3 points higher than projected; zero is an exact match.':'Actual combined points minus projected combined points. +3 means the teams scored 3 more points than projected; zero is an exact match.'}</p></div>
           ${drawChart(points,key,true,width,escape,season)}
-        </div><p class="feed-status archive-chart-hint">Each dot is one game. Select a dot, or use the keyboard-accessible game details above.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
+        </div><p class="feed-status archive-chart-hint">Each dot is one game. Select a dot, or use the keyboard-accessible game details below.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
       }).join('');
     }).join('');
     const coverageParts=data.coverage_parts??(data.coverage?[data.coverage]:[]);
@@ -422,9 +423,10 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   range.addEventListener('change',()=>{selectedDate='';calendarMonth='';page=0;render();rememberView();refresh();});
   search.addEventListener('input',()=>{page=0;render();rememberView();});
   teamFilter.addEventListener('change',()=>{page=0;render();rememberView();});
-  previous.addEventListener('click',()=>{page--;renderGamePage();});
-  nextPage.addEventListener('click',()=>{page++;renderGamePage();});
-  metric.addEventListener('change',render);
+  function showPage(change) {page+=change;renderGamePage();list.querySelector('summary')?.focus({preventScroll:true});gameSection.scrollIntoView({block:'start'});}
+  previous.addEventListener('click',()=>showPage(-1));
+  nextPage.addEventListener('click',()=>showPage(1));
+  metric.addEventListener('change',()=>{$('archive-chart-details').open=true;render();});
   $('archive-chart-details').addEventListener('toggle',()=>{if($('archive-chart-details').open) render();});
   window.addEventListener('resize',()=>{
     if(calendar.matches(':popover-open')) positionCalendar();
@@ -445,6 +447,8 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     detail.scrollIntoView({block:'start'});
   });
   async function openView(route) {
+    if(route.metric) metric.value=route.metric;
+    $('archive-chart-details').open=route.charts==='1';
     search.value=route.q??'';selectedDate=route.date??'';preferredTeam=route.team??'all';
     if(route.month) {range.innerHTML+=`<option value="${escape(route.month)}">Requested range</option>`;range.value=route.month;}
     if(route.date&&route.month!==SEASON) {range.innerHTML+=`<option value="${route.date.slice(0,7)}">Requested month</option>`;range.value=route.date.slice(0,7);selectedDate=route.date;}

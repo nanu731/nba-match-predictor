@@ -33,5 +33,6 @@ export function setupPicks({json,escape}) {
   }
   date.addEventListener('change',()=>{followingToday=false;status.textContent=`${date.value} · Loading saved paper decisions…`;refresh();});
   document.getElementById('picks-today').addEventListener('click',()=>{followingToday=true;date.value='';status.textContent='Loading today’s paper decisions…';refresh();});
-  return {refresh};
+  async function openView(route) {followingToday=!route.date;if(route.date) date.value=route.date;await refresh();}
+  return {refresh,openView};
 }

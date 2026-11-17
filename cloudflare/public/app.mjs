@@ -16,6 +16,7 @@ const gameDateFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York
 const dateLabel=date=>gameDateFormat.format(new Date(`${date}T12:00:00Z`));
 const empty=(title,detail='')=>`<div class="empty-state"><h3>${escape(title)}</h3>${detail?`<p>${escape(detail)}</p>`:''}</div>`;
 let slate=null,context=null,clockSkew=0,comparisonVersion=0,loading=false,contextAt=0,selectedMatchup=null,showReports=false,showNews=false;
+let requestedView=null;
 let requestedScheduleDate=readRoute(location.hash).panel==='today'?readRoute(location.hash).date:null;
 let preferences=readPreferences(),forecastModel=preferences.model,panelMotion,compareRequest,schedulePreview=null,scheduleRequest=0;
 document.querySelector(`[name=forecast-model][value=${forecastModel}]`).checked=true;
@@ -173,10 +174,10 @@ function renderToday() {
     pregameRow(row)&&row.darko_prediction?.available&&row.darko_prediction.valid_until>now());
   $('forecast-model-note').textContent=schedulePreview?'Tomorrow’s fixtures only. Current-day ratings and rotations are not reused as tomorrow’s forecasts.':darkoMissing?
     'DARKO is unavailable. Eligible games show a clearly labelled Team model backup.':
-    darko?'DARKO uses player ratings and expected minutes. If unavailable, a labelled Team model backup appears when its inputs are current.':
+    darko?'DARKO uses player ratings and expected minutes.':
     'Forecasts use team strength, recent results, rest and available injury reports.';
   $('use-team-forecast').hidden=!darkoMissing;
-  if(!viewSlate||!Array.isArray(viewSlate.schedule?.data)) {$('schedule').innerHTML=empty('Games unavailable','Select Refresh to try again.');return;}
+  if(!viewSlate||!Array.isArray(viewSlate.schedule?.data)) {$('date-label').textContent=viewSlate?.date?dateLabel(viewSlate.date):'';$('today-freshness').textContent='Schedule unavailable.';$('schedule').innerHTML=empty('Games unavailable','Select Refresh to try again.');return;}
   let rows=slateRows;
   $('date-label').textContent=`${dateLabel(viewSlate.date)} · ${rows.length} games`;
   const stale=viewSlate.schedule.stale||now()-Date.parse(viewSlate.schedule.retrieved_at)>1200000;
@@ -212,7 +213,7 @@ function renderToday() {
   $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming games</h3><div class="game-list">${available.join('')}</div></section>`:''}${started.length?`<section class="slate-section secondary-slate"><h3>Started and completed games</h3><div class="game-list game-list-secondary">${started.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Forecasts not available</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
   for(const [id,className] of opened) {if(id) $('schedule').querySelector(`[data-game-card="${CSS.escape(id)}"] details.${className}`)?.setAttribute('open','');}
   for(const button of $('schedule').querySelectorAll('[data-game]')) button.addEventListener('click',()=>{
-    selectedMatchup=viewSlate.schedule.data.find(row=>row.game_id===button.dataset.game);setupTeams();$('availability-team').value='matchup';renderPlayers();activate('players');
+    selectedMatchup=viewSlate.schedule.data.find(row=>row.game_id===button.dataset.game);setupTeams();$('availability-team').value='matchup';renderPlayers();activate('players');$('availability-team').focus({preventScroll:true});
   });
 }
 function feedLabel(feed,label) {
@@ -220,6 +221,7 @@ function feedLabel(feed,label) {
   return [label,date&&time?`Updated ${date} · ${time}`:null,feed?.stale?'Saved information may be out of date':null,feed?.error?'Could not load updates.':null].filter(Boolean).join(' · ');
 }
 function renderPlayers() {
+  const focused=document.activeElement?.id;
   const feed=context?.availability;
   $('availability-status').textContent=feedLabel(feed,'Sleeper player reports · daily updates');
   let rows=feed?.data??[];
@@ -234,6 +236,7 @@ function renderPlayers() {
   $('news-status').textContent=feedLabel(news,'ESPN news');
   $('news').innerHTML=items.length?`${items.length>6?`<label class="show-all"><input id="news-all" type="checkbox" ${showNews?'checked':''}> Show all ${items.length} headlines</label>`:''}<ul class="news-list">${shown.map(row=>`<li>${safeNews(row.url)?`<a href="${escape(row.url)}" target="_blank" rel="noopener noreferrer">${escape(row.headline)}</a>`:`<span>${escape(row.headline)}</span>`}<p class="feed-status">ESPN${formatDate(row.published)?` · ${formatDate(row.published)}`:''}</p></li>`).join('')}</ul>`:empty('No headlines available','Select Refresh to check for headlines.');
   $('news-all')?.addEventListener('change',event=>{showNews=event.target.checked;renderPlayers();});
+  if(['reports-all','news-all'].includes(focused)) $(focused)?.focus({preventScroll:true});
 }
 function setupTeams() {
   archive.updateTeams();
@@ -274,7 +277,7 @@ function restComparison(result,row) {
   const score=display?(display.home===display.away?'Equal projected scores':`${escape(row.away_team)} ${display.away} – ${escape(row.home_team)} ${display.home}`):'Projected score unavailable';
   return `<div class="rest-baseline"><h4>Using recorded rest days</h4><p>${chance}</p><p>${score}</p></div><p class="scenario-label">With your chosen rest days</p><p class="feed-status">${assumptions}</p>${base.available&&scenario.available?`<p class="feed-status">Home win chance: ${delta((scenario.probability-base.probability)*100,'percentage points')}.</p>`:''}${base.score.available&&scenario.score.available?`<p class="feed-status">Home scoring margin: ${delta(scenario.score.margin-base.score.margin,'points')}.</p>`:''}`;
 }
-function syncTodayRoute() {if(slate&&activePanel==='today') replaceView('today',{date:schedulePreview?.date??slate.date,team:preferences.team,model:forecastModel});}
+function syncTodayRoute() {if(slate&&activePanel==='today') replaceView('today',{date:schedulePreview?.date??slate.date,team:preferences.team,model:forecastModel,teams:preferences.team==='favorites'?preferences.favorites.join(','):''});}
 function rememberPreferences() {
   syncTodayRoute();
   $('preferences-status').textContent=savePreferences(preferences)?'Saved in this browser.':'Browser storage is blocked; preferences apply until you leave.';
@@ -289,7 +292,7 @@ $('reset-preferences').addEventListener('click',()=>{
   preferences={model:'darko',team:'all',favorites:[]};forecastModel='darko';document.querySelector('[name=forecast-model][value=darko]').checked=true;
   rememberPreferences();setupTeams();renderToday();
 });
-$('schedule-yesterday').addEventListener('click',()=>{if(slate) location.hash='#archive?date='+shiftDate(slate.date,-1);});
+$('schedule-yesterday').addEventListener('click',()=>{if(slate) location.hash='#archive?'+new URLSearchParams({date:shiftDate(slate.date,-1),...(/^\d+$/.test(preferences.team)?{team:preferences.team}:{})});});
 $('schedule-today').addEventListener('click',()=>{scheduleRequest++;schedulePreview=null;requestedScheduleDate=null;syncTodayRoute();renderToday();});
 async function showTomorrow() {
   if(!slate) return;const id=++scheduleRequest,date=shiftDate(slate.date,1);
@@ -344,6 +347,19 @@ $('compare-form').addEventListener('submit',async event=>{
     if(version===comparisonVersion) target.removeAttribute('aria-busy');
   }
 });
+function applyRequestedView() {
+  if(!requestedView||!slate||!teams().length) return;
+  const route=requestedView;requestedView=null;
+  const select=(id,value)=>{if(value&&[...$(id).options].some(option=>option.value===value)) $(id).value=value;};
+  if(route.panel==='players') {
+    if(route.team==='matchup'&&team(route.home)&&team(route.away)) {selectedMatchup={home_id:route.home,away_id:route.away};setupTeams();}
+    select('availability-team',route.team);renderPlayers();return;
+  }
+  select('home',route.home);select('away',route.away);
+  if(route.date&&route.date>=$('matchup-date').min&&route.date<=$('matchup-date').max) $('matchup-date').value=route.date;
+  select('home-rest',route.home_rest);select('away-rest',route.away_rest);
+  if(route.home&&route.away) $('compare-form').requestSubmit();
+}
 async function load({full=false}={}) {
   if(loading) return;loading=true;$('refresh').disabled=true;$('page-status').textContent=slate?'Checking for updates…':'Loading games and player reports…';
   const problems=[];
@@ -362,6 +378,7 @@ async function load({full=false}={}) {
     if(context) for(const key of ['teams','availability','news']) context[key].stale=true;
   }
   setupTeams();updateRestControls();renderToday();$('schedule').removeAttribute('aria-busy');renderPlayers();$('page-status').textContent=problems.join(' ') +(problems.length?' Select Refresh to try again.':'');
+  applyRequestedView();
   $('refresh').disabled=false;loading=false;
   if(slate&&(schedulePreview||requestedScheduleDate===shiftDate(slate.date,1))) showTomorrow();
   else {requestedScheduleDate=null;syncTodayRoute();}
@@ -378,25 +395,44 @@ async function followRoute() {
   if(anchor&&!PANELS.includes(anchor.id)) {
     const section=anchor.closest('[role=tabpanel]');
     if(section) activate(section.id,false,false);
+    if(anchor.tagName==='DETAILS') anchor.open=true;
     anchor.scrollIntoView();return;
   }
   const route=readRoute(location.hash);
   if(route.panel==='today') {
     if(route.model) {forecastModel=route.model;preferences.model=route.model;document.querySelector(`[name=forecast-model][value=${forecastModel}]`).checked=true;}
+    if(route.teams) preferences.favorites=route.teams;
     if(route.team&&/^(all|favorites|\d{1,3})$/.test(route.team)) preferences.team=route.team;
     requestedScheduleDate=route.date;schedulePreview=null;
     if(slate&&route.date===shiftDate(slate.date,1)) showTomorrow();
     setupTeams();renderToday();
   }
+  if(['vegas','upsets','picks'].includes(route.panel)) {
+    const module={vegas,upsets,picks}[route.panel],opening=module.openView(route);
+    activate(route.panel,false,false);await opening;return;
+  }
+  if(['compare','players'].includes(route.panel)) {requestedView=route;applyRequestedView();}
   activate(route.panel,false,false);
-  if(route.panel==='archive'&&(route.date||route.team||route.game)) await archive.openView(route);
+  if(route.panel==='archive'&&(route.date||route.team||route.game||route.month||route.q||route.metric)) await archive.openView(route);
 }
 addEventListener('viewstatechange',()=>{routed=location.hash;});
 addEventListener('popstate',followRoute);addEventListener('hashchange',followRoute);
 followRoute();
-$('copy-view-link').addEventListener('click',async()=>{
+function syncViewRoute() {
   if(activePanel==='archive') archive.rememberView();
   if(activePanel==='today') syncTodayRoute();
+  const mapping={picks:{date:'picks-date'},vegas:{month:'vegas-range',q:'vegas-search',view:'vegas-view'},upsets:{month:'upset-range',q:'upset-search',view:'upset-view',sort:'upset-sort'},compare:{home:'home',away:'away',date:'matchup-date',home_rest:'home-rest',away_rest:'away-rest'},players:{team:'availability-team'}};
+  if(mapping[activePanel]) {
+    const values=Object.fromEntries(Object.entries(mapping[activePanel]).map(([key,id])=>[key,$(id).value]));
+    if(activePanel==='players'&&values.team==='matchup'&&selectedMatchup) Object.assign(values,{home:selectedMatchup.home_id,away:selectedMatchup.away_id});
+    replaceView(activePanel,values);
+  }
+}
+for(const name of ['change','input']) document.addEventListener(name,event=>{
+  if(event.target.matches?.('#picks-date,#vegas-range,#vegas-search,#vegas-view,#upset-range,#upset-search,#upset-view,#upset-sort,#home,#away,#matchup-date,#home-rest,#away-rest,#availability-team')) syncViewRoute();
+});
+$('copy-view-link').addEventListener('click',async()=>{
+  syncViewRoute();
   try {await navigator.clipboard.writeText(location.href);$('link-status').textContent='Link copied.';}
   catch {$('link-status').textContent='Copy the address from your browser to share this view.';}
 });

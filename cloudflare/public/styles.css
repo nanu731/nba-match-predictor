@@ -609,3 +609,13 @@ body { font-variant-numeric: tabular-nums; }
 .recap-table th:first-child {width:5rem;white-space:nowrap;}
 #archive-evaluation table {min-width:40rem;width:100%;}
 #archive-evaluation th:first-child {min-width:6rem;overflow-wrap:normal;}
+.section-tools {flex-wrap:wrap;}
+#link-status {overflow-wrap:anywhere;min-width:0;}
+.team-preferences {margin:0;}
+.team-preferences[open] {flex-basis:100%;}
+.team-preferences button {margin:.5rem .35rem .25rem 0;}
+#moneyline-book-preferences label {display:inline-flex;align-items:center;gap:.4rem;margin:.3rem 1rem .3rem 0;}
+#moneyline-book-preferences input {width:auto;min-height:auto;}
+@media(max-width:700px) {
+  #archive .table-scroll::before {content:'Swipe sideways for all columns';display:block;font-size:.8rem;color:var(--muted);margin:.4rem 0;}
+}

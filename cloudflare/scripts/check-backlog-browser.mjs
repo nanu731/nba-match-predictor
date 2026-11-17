@@ -78,13 +78,14 @@ try {
   await check('Favorites and explicit forecast model persist; reset returns DARKO and all teams',async()=>{
     await page.locator('#tab-today').click();
     const id=await page.locator('#schedule-team option').evaluateAll(rows=>rows.find(row=>/^\d+$/.test(row.value)).value);
-    await page.locator('#schedule-team').selectOption(id);await page.locator('#follow-team').click();
+    await page.locator('#schedule-team').selectOption(id);if(!await page.locator('#follow-team').isVisible()) await page.locator('.team-preferences > summary').click();await page.locator('#follow-team').click();
     await page.locator('#schedule-team').selectOption('favorites');
     await page.locator('#team-model-option').locator('..').click();await page.reload({waitUntil:'networkidle'});
     assert.equal(await page.locator('#schedule-team').inputValue(),'favorites');
     assert.ok(await page.locator('#team-model-option').isChecked());
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('nba-view-preferences-v1')));
     assert.deepEqual(saved.favorites,[id]);
+    if(!await page.locator('#reset-preferences').isVisible()) await page.locator('.team-preferences > summary').click();
     await page.locator('#reset-preferences').click();
     assert.equal(await page.locator('#schedule-team').inputValue(),'all');
     assert.ok(await page.locator('[name=forecast-model][value=darko]').isChecked());
