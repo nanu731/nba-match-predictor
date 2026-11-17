@@ -605,3 +605,7 @@ body { font-variant-numeric: tabular-nums; }
 .schedule-browse button[aria-pressed=true] {background:var(--ink);color:var(--paper);}
 #archive-recap {margin:1.2rem 0;padding-bottom:1rem;border-bottom:1px solid var(--line);}
 .game-evidence h5 {font-size:1rem;margin:1rem 0 .4rem;}
+.recap-table {width:100%;min-width:30rem;table-layout:fixed;}
+.recap-table th:first-child {width:5rem;white-space:nowrap;}
+#archive-evaluation table {min-width:40rem;width:100%;}
+#archive-evaluation th:first-child {min-width:6rem;overflow-wrap:normal;}
