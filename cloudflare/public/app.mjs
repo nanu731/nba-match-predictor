@@ -103,7 +103,9 @@ function activate(panel,focus=false,record=true) {
     if(selected&&focus) button.focus();
   }
   if(changed) window.scrollTo({top:panelScroll.get(panel)??0,behavior:'instant'});
-  $('tab-'+panel).scrollIntoView({block:'nearest',inline:'nearest'});
+  const tab=$('tab-'+panel),strip=tab.closest('[role=tablist]'),box=tab.getBoundingClientRect(),bounds=strip.getBoundingClientRect();
+  if(box.left<bounds.left) strip.scrollLeft+=box.left-bounds.left;
+  else if(box.right>bounds.right) strip.scrollLeft+=box.right-bounds.right;
   $('mobile-sections').value=panel;
   glide($(panel));
   if(panel==='today') syncTodayRoute();

@@ -45,10 +45,12 @@ test('full season combines each month in order, handles reschedules, and stops o
     const month = new URL(url,'https://example.test').searchParams.get('month');
     requested.push(month);
     assert.ok(Object.hasOwn(months,month));
-    return {games:months[month]};
+    return {month,games:months[month],coverage:{known_games:months[month].length,models:{}}};
   },latest);
   assert.deepEqual(requested,Object.keys(months));
   assert.equal(data.month,'season');
+  assert.deepEqual(data.coverage_parts.map(part=>part.month),Object.keys(months));
+  assert.equal(data.coverage_parts.find(part=>part.month==='2026-11').known_games,3);
   assert.deepEqual(data.games.map(({game_id,date})=>[game_id,date]),[
     ['opening','2026-11-06'],['moved','2026-12-02'],['middle','2027-02-04'],['last','2027-04-11']
   ]);

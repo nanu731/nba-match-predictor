@@ -86,7 +86,7 @@ export async function loadArchiveSeason(json,latest,path='/api/archive') {
   const byId = new Map(parts.flatMap(part => part.games.map(game => [game.game_id,game])));
   const games = [...byId.values()].filter(game => game.date >= latest.start && game.date <= through)
     .sort((a,b) => a.tipoff.localeCompare(b.tipoff) || a.game_id.localeCompare(b.game_id));
-  return {...latest,month:SEASON,games,coverage_parts:parts.map(part=>part.coverage).filter(Boolean)};
+  return {...latest,month:SEASON,games,coverage_parts:parts.filter(part=>part.coverage).map(part=>({...part.coverage,month:part.month}))};
 }
 
 function comparisons(game,model='team') {
@@ -343,12 +343,11 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       }).join('');
     }).join('');
     const coverageParts=data.coverage_parts??(data.coverage?[data.coverage]:[]);
-    $('archive-collection').innerHTML=coverageParts.length?'<p>All known games in this date range, before search or team filters. Counts overlap; each column counts distinct games.</p>'+['darko','team'].map(model=>{
-      const rows=coverageParts.map(part=>part.models[model]),sum=key=>rows.reduce((n,row)=>n+row[key],0);
-      const last=rows.map(row=>row.last_saved_at).filter(Boolean).sort().at(-1);
-      const reasons=Object.keys(rows[0].missing_win_reasons).map(key=>`${key.replaceAll('_',' ')}: ${rows.reduce((n,row)=>n+row.missing_win_reasons[key],0)}`).join(' · ');
-      return `<h4>${model==='darko'?'DARKO':'Team model'}</h4><p>${sum('known_games')} known · ${sum('captured_on_time')} observed before tipoff · ${sum('saved_win')} saved win estimates · ${sum('saved_score')} saved scores · ${sum('settled_win')} win estimates with finals.</p><p class="feed-status">Missing win records — ${escape(reasons)}. Last saved: ${last?escape(new Date(last).toLocaleString()):'Unavailable'}.</p>`;
-    }).join('')+'<p class="feed-status">Missing records do not prove an import failed. Reasons describe the last retained attempt. Rebuilt estimates and replays are excluded here. Price and training coverage are shown in Betting picks.</p>':'<p>Collection details unavailable for this response.</p>';
+    $('archive-collection').innerHTML=coverageParts.length?`<p>${data.games.length} unique known games in the whole date range, before search or team filters. Collection counts below overlap; they are not a shrinking funnel.${data.month===SEASON?' Monthly records are shown separately because a rescheduled game can appear in more than one month.':''}</p>`+coverageParts.map(part=>`${part.month?`<h4>${escape(part.month)}</h4>`:''}`+['darko','team'].map(model=>{
+      const row=part.models[model];
+      const reasons=Object.entries(row.missing_win_reasons).map(([key,value])=>`${key.replaceAll('_',' ')}: ${value}`).join(' · ');
+      return `<h5>${model==='darko'?'DARKO':'Team model'}</h5><p>${row.known_games} known · ${row.captured_on_time} observed before tipoff · ${row.saved_win} saved win estimates · ${row.saved_score} saved scores · ${row.settled_win} win estimates with finals.</p><p class="feed-status">Missing win records — ${escape(reasons)}. Last saved: ${row.last_saved_at?escape(new Date(row.last_saved_at).toLocaleString()):'Unavailable'}.</p>`;
+    }).join('')).join('')+'<p class="feed-status">Missing records do not prove an import failed. Reasons describe the last retained attempt. Rebuilt estimates and replays are excluded here. Price and training coverage are shown in Betting picks.</p>':'<p>Collection details unavailable for this response.</p>';
     renderGamePage();
   }
 

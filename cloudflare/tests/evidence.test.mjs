@@ -128,3 +128,21 @@ test('bulk market pairs keep same-capture forecasts, choose the latest valid ent
   assert.equal((await readArchiveMarketPairs(db,archive))['1'].bookmaker,'FanDuel','equal-time tie has a stable preferred book');
   assert.deepEqual(await readArchiveMarketPairs(db,{games:[]}),{});
 });
+
+test('coverage indexes retain latest valid win reasons without counting duplicate deployments or mismatched enrollment',async t=>{
+  const db=memory(t);await writeCache(db,'schedule:2026-11-10',[game,{...game,game_id:'2'}]);
+  const observed=db.raw.prepare('INSERT INTO observed_games VALUES(?,?,?,?,?,?,?,?,?)');
+  const observation=db.raw.prepare('INSERT INTO forecast_observations VALUES(?,?,?,?,?,?,?)');
+  for(const [model,id,home] of [['cloudflare-darko-v1:old','1','1'],['cloudflare-darko-v1:new','1','1'],
+    ['cloudflare-darko-v1:wrong','2','9'],['cloudflare-v1:team','1','1']]) {
+    observed.run(model,id,'2026-11-10T17:00:00Z',game.tipoff_utc,home,'2','2026-11-10T22:00:00Z','STATUS_SCHEDULED',null);
+    observation.run(model,id,'win','early','2026-11-10T18:00:00Z','Missing ratings','{}');
+  }
+  observation.run('cloudflare-darko-v1:new','1','win','final120','2026-11-10T22:00:00Z','tipoff_passed_before_save','{}');
+  observation.run('cloudflare-darko-v1:new','1','score','final120','2026-11-10T22:10:00Z','insufficient history','{}');
+  const archive=await readArchive(db,'2026-11','2026-11-10');const coverage=await readArchiveCoverage(db,archive);
+  assert.equal(coverage.models.darko.captured_on_time,1);assert.equal(coverage.models.darko.missing_win_reasons.capture_window_elapsed,1);
+  assert.equal(coverage.models.darko.missing_win_reasons.unknown,1);assert.equal(coverage.models.darko.missing_win_reasons.inputs_unavailable,0);
+  assert.equal(coverage.models.team.captured_on_time,1);assert.equal(coverage.models.team.missing_win_reasons.inputs_unavailable,1);
+  for(const model of Object.values(coverage.models)) assert.equal(Object.values(model.missing_win_reasons).reduce((sum,n)=>sum+n,0),model.missing_win);
+});

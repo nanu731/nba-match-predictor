@@ -20,25 +20,33 @@ export async function readArchiveCoverage(db,archive) {
   const games=archive.games??[],ids=JSON.stringify(games.map(game=>game.game_id));
   const [observed,observations]=await Promise.all([
     db.prepare('SELECT model_id,game_id,observed_at,tipoff_utc,home_id,away_id FROM observed_games WHERE game_id IN (SELECT value FROM json_each(?))').bind(ids).all(),
-    db.prepare('SELECT model_id,game_id,target,observed_at,reason FROM forecast_observations WHERE game_id IN (SELECT value FROM json_each(?))').bind(ids).all()
+    db.prepare("SELECT model_id,game_id,target,observed_at,reason FROM forecast_observations WHERE target='win' AND game_id IN (SELECT value FROM json_each(?))").bind(ids).all()
   ]);
   const known=new Map(games.map(game=>[game.game_id,game]));
   const eligible=observed.results.filter(row=>forecastIdentity({...row,issued_at:row.observed_at},known.get(row.game_id)));
+  const deployments=new Map(),captured={darko:new Set(),team:new Set()},lastReason={darko:new Map(),team:new Map()};
+  for(const row of eligible) {
+    if(!deployments.has(row.game_id)) deployments.set(row.game_id,new Set());
+    deployments.get(row.game_id).add(row.model_id);
+    captured[family(row.model_id)].add(row.game_id);
+  }
+  for(const row of observations.results) {
+    if(row.target!=='win'||!deployments.get(row.game_id)?.has(row.model_id)) continue;
+    const reasons=lastReason[family(row.model_id)],previous=reasons.get(row.game_id);
+    if(!previous||Date.parse(row.observed_at)>Date.parse(previous.observed_at)) reasons.set(row.game_id,row);
+  }
   const models={};
   for(const name of ['darko','team']) {
     const records=games.map(game=>({game,model:name==='darko'?game.darko:game}));
     const saved=target=>records.filter(({model})=>genuine(model?.[target]));
-    const captured=new Set(eligible.filter(row=>family(row.model_id)===name).map(row=>row.game_id));
     const reasonCounts={capture_window_elapsed:0,inputs_unavailable:0,insufficient_history:0,schedule_ineligible:0,unknown:0};
     for(const {game,model} of records) {
       if(genuine(model?.win)) continue;
-      const deployments=new Set(eligible.filter(row=>row.game_id===game.game_id&&family(row.model_id)===name).map(row=>row.model_id));
-      const reason=observations.results.filter(row=>row.game_id===game.game_id&&row.target==='win'&&deployments.has(row.model_id))
-        .sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0]?.reason;
+      const reason=lastReason[name].get(game.game_id)?.reason;
       const group=failureGroup(reason);
       reasonCounts[group==='saved'?'unknown':group]++;
     }
-    models[name]={known_games:games.length,captured_on_time:captured.size,
+    models[name]={known_games:games.length,captured_on_time:captured[name].size,
       saved_win:saved('win').length,saved_score:saved('score').length,
       settled_win:saved('win').filter(({game})=>game.final).length,
       settled_score:saved('score').filter(({game})=>game.final).length,
