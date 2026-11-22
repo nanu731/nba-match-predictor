@@ -73,9 +73,11 @@ test('winner results score both sides, preserve even picks and show home outcome
   assert.equal(pickResult(.5,homeWin),'50–50 pick');
   assert.equal(pickResult(.6,null),'Pending');
   assert.equal(pickResult(undefined,homeWin),'Unavailable');
-  const html=archiveTableRows({final:homeWin,win:{probability:.6},darko:{win:{probability:.4}}});
-  const winRow=html.split('</tr>')[0];
-  assert.match(winRow,/<td>40.0%<\/td><td>60.0%<\/td><td>Win<\/td>/);
+  const html=archiveTableRows({final:homeWin,win:{probability:.6,kind:'saved'},score:{margin:1,total:209,kind:'replay'},
+    darko:{win:{probability:.4,kind:'reconstructed'},score:{margin:-2,total:208,kind:'saved'}}});
+  const [winRow,marginRow]=html.split('</tr>');
+  assert.match(winRow,/40.0%.*Rebuilt from saved inputs.*60.0%.*Saved before tipoff.*<td>Win<\/td>/);
+  assert.match(marginRow,/-2.0 pts.*Saved before tipoff.*1.0 pts.*Historical replay/);
   assert.match(winRow,/✓ Correct/);
   assert.match(winRow,/✗ Incorrect/);
   assert.doesNotMatch(winRow,/100.0%|percentage points/);

@@ -181,39 +181,46 @@ function renderToday() {
   $('use-team-forecast').hidden=!darkoMissing;
   if(!viewSlate||!Array.isArray(viewSlate.schedule?.data)) {$('date-label').textContent=viewSlate?.date?dateLabel(viewSlate.date):'';$('today-freshness').textContent='Schedule unavailable.';$('schedule').innerHTML=empty('Games unavailable','Select Refresh to try again.');return;}
   let rows=slateRows;
-  $('date-label').textContent=`${dateLabel(viewSlate.date)} · ${rows.length} games`;
   const stale=viewSlate.schedule.stale||now()-Date.parse(viewSlate.schedule.retrieved_at)>1200000;
   $('today-freshness').textContent=[stale?'Showing saved games. Updates unavailable':viewSlate.refreshFailed?'Showing the last loaded games. Updates unavailable':null,(stale||viewSlate.refreshFailed)&&formatTime(viewSlate.schedule.retrieved_at)?`Schedule updated ${formatTime(viewSlate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
   const filter=$('schedule-team').value;
   if(filter==='favorites') rows=rows.filter(row=>[row.home_id,row.away_id].some(id=>preferences.favorites.includes(id)));
   else if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
+  $('date-label').textContent=`${dateLabel(viewSlate.date)} · ${rows.length} ${rows.length===1?'game':'games'}`;
   if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'The schedule has no games for this date.':'Choose All teams or another team.');return;}
-  rows=[...rows].sort((a,b)=>a.tipoff_utc.localeCompare(b.tipoff_utc));
-  const available=[],other=[],started=[];
+  const tipoff=row=>Number.isFinite(Date.parse(row.tipoff_utc))?Date.parse(row.tipoff_utc):Infinity;
+  rows=[...rows].sort((a,b)=>tipoff(a)-tipoff(b));
+  const upcoming=[],started=[],finals=[],scheduleChanges=[];
   for(const row of rows) {
     const choice=selectForecast(row,viewSlate,forecastModel,now());
     const injury=row.injury_prediction;
     const result=choice?.result??(forecastModel==='darko'?row.darko_prediction:
       injury?.injuries?.valid_until>now()?injury:row.prediction);
-    const pregame=pregameRow(row)&&!stale;
     const validUntil=choice?.model==='team'?viewSlate.team_valid_until:result?.valid_until;
     const fresh=validUntil==null||now()<validUntil;
     const playable=!!choice;
     const reports=`<button type="button" class="game-context-button" data-game="${escape(row.game_id)}" aria-label="Player reports for ${escape(row.away_team)} and ${escape(row.home_team)}">Injury reports</button>`;
     const label=`${row.away_team} at ${row.home_team}`;
-    const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase()))}</span></div>`;
     const modelLabel=choice?.fallback?'Team model backup · DARKO unavailable':choice?.model==='darko'?'DARKO-based':'Team model';
-    if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" data-expires="${Math.min(Date.parse(row.tipoff_utc),Date.parse(viewSlate.schedule.retrieved_at)+1200000,validUntil??Infinity,result?.injuries?.valid_until??Infinity)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4><div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${modelLabel}</span></div>${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
+    if(playable) upcoming.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" data-expires="${Math.min(Date.parse(row.tipoff_utc),Date.parse(viewSlate.schedule.retrieved_at)+1200000,validUntil??Infinity,result?.injuries?.valid_until??Infinity)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4><div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${modelLabel}</span></div>${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
     else {
-      const hasStarted=row.completed||['STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD','STATUS_FINAL'].includes(row.status)||Date.parse(row.tipoff_utc)<=now();
-      const reason=schedulePreview?'':darkoMissing&&pregame?'':stale||!fresh?'Updated pregame forecasts unavailable.':result?.reason??'Forecast unavailable.';
-      const actual=Number.isFinite(row.home_score)&&Number.isFinite(row.away_score)?`${escape(row.away_team)} <strong>${row.away_score}</strong> · ${escape(row.home_team)} <strong>${row.home_score}</strong>`:'Score not available yet';
-      const resultHeading=hasStarted?`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${row.completed?'Final':row.status==='STATUS_POSTPONED'?'Postponed':row.status==='STATUS_CANCELED'?'Canceled':row.status==='STATUS_SCHEDULED'?'Awaiting status update':'In progress'}</span></div>`:heading;
-      (hasStarted?started:other).push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${schedulePreview&&row.status==='STATUS_SCHEDULED'?`<p class="feed-status">${formatTime(row.tipoff_utc)}</p>`:resultHeading}${hasStarted?`<p>${actual}</p><p><a href="${gameLink(row)}">Saved prediction &amp; result</a></p>`:reason?`<p class="withheld-note">${escape(reason)}</p>`:''}${reports}</article>`);
+      const changed=['STATUS_POSTPONED','STATUS_CANCELED'].includes(row.status);
+      const final=row.completed||row.status==='STATUS_FINAL';
+      const underway=['STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD'].includes(row.status)||Date.parse(row.tipoff_utc)<=now();
+      const group=changed?scheduleChanges:final?finals:underway?started:upcoming;
+      const hasScores=(final||underway)&&!changed&&Number.isFinite(row.home_score)&&Number.isFinite(row.away_score);
+      const matchup=hasScores?`${escape(row.away_team)} <strong>${row.away_score}</strong> · ${escape(row.home_team)} <strong>${row.home_score}</strong>`:escape(label);
+      const status=changed?row.status==='STATUS_POSTPONED'?'Postponed':'Canceled':final?'Final':underway?row.status==='STATUS_SCHEDULED'?'Awaiting status update':'In progress':'';
+      const timing=Number.isFinite(Date.parse(row.tipoff_utc))?formatTime(row.tipoff_utc):'Tipoff TBD';
+      const reason=stale||!fresh?'Updated forecast unavailable.':result?.reason??'Forecast unavailable.';
+      const detail=group===upcoming?`${schedulePreview?'':`<p class="withheld-note">${escape(reason)}</p>`}${reports}`:
+        changed?'':`${hasScores?'':'<p>Score unavailable</p>'}<p><a href="${gameLink(row)}">${final?'Game record':'Pregame record'}</a></p>`;
+      group.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${matchup}</h4><div class="game-heading"><p>${timing}</p><span class="game-status">${status}</span></div>${detail}</article>`);
     }
   }
   const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
-  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming games</h3><div class="game-list">${available.join('')}</div></section>`:''}${started.length?`<section class="slate-section secondary-slate"><h3>Started and completed games</h3><div class="game-list game-list-secondary">${started.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>${schedulePreview?'Scheduled matchups':'Forecasts not available'}</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
+  const groupHTML=(items,title,secondary=false)=>items.length?`<section class="slate-section">${title?`<h3>${title}</h3>`:''}<div class="game-list${secondary?' game-list-secondary':''}">${items.join('')}</div></section>`:'';
+  $('schedule').innerHTML=groupHTML(upcoming,schedulePreview?'':'Upcoming games')+groupHTML(started,'Started games',true)+groupHTML(finals,'Final scores',true)+groupHTML(scheduleChanges,'Schedule changes',true);
   for(const [id,className] of opened) {if(id) $('schedule').querySelector(`[data-game-card="${CSS.escape(id)}"] details.${className}`)?.setAttribute('open','');}
   for(const button of $('schedule').querySelectorAll('[data-game]')) button.addEventListener('click',()=>{
     selectedMatchup=viewSlate.schedule.data.find(row=>row.game_id===button.dataset.game);setupTeams();$('availability-team').value='matchup';renderPlayers();activate('players');$('availability-team').focus({preventScroll:true});

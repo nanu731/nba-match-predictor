@@ -647,3 +647,5 @@ body { font-variant-numeric: tabular-nums; }
 .section-tools {margin-block:.25rem;}
 @media(min-width:701px) {.section-tools {display:none;} .nav-tabs {overflow-x:auto;} .nav-tabs .nav-link {white-space:nowrap;padding-inline:.65rem;}}
 @media(max-width:700px) {.header-actions {gap:.5rem;} .appearance-control {flex-wrap:wrap;} #forecast-model {flex-wrap:wrap;} .forecast-team .team-logo {width:1.8rem;height:1.8rem;}}
+
+@media(max-width:700px) { nav[aria-label="Predictor sections"] {display:none;} }

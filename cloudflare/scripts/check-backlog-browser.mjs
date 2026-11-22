@@ -53,7 +53,7 @@ try {
   });
   await check('Today after tipoff shows scores and opens the saved game',async()=>{
     await page.locator('#tab-today').click();
-    const link=page.locator('#schedule a').filter({hasText:'Saved prediction'}).first();await link.waitFor();
+    const link=page.locator('#schedule a').filter({hasText:/Game record|Pregame record/}).first();await link.waitFor();
     const href=await link.getAttribute('href'),id=new URLSearchParams(href.split('?')[1]).get('game');
     await link.click();await panel('archive');
     await page.locator(`#archive-game-list details[data-id="${id}"][open]`).waitFor();

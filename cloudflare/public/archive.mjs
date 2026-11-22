@@ -56,16 +56,24 @@ export function archiveCoverage(games,model,key='win') {
     pending:games.filter(game=>!game.final&&hasSaved(game)&&!['STATUS_CANCELED','STATUS_POSTPONED'].includes(game.status)).length};
 }
 
+function originLabel(forecast) {
+  if(!forecast) return '';
+  return ({saved:'Saved before tipoff',recovered:'Recovered pregame record',reconstructed:'Rebuilt from saved inputs',replay:'Historical replay'})[forecast.kind]??'Timing unverified';
+}
+function originNote(forecast) {
+  return forecast?`<span class="input-meaning">${originLabel(forecast)}</span>`:'';
+}
+
 export function archiveTableRows(game) {
   const team=comparisons(game),darko=comparisons(game,'darko');
   return Object.keys(metrics).map(key=>{
     const {title,unit,errorUnit}=metrics[key];
     const [original,actual]=team[key],alternative=darko[key][0];
-    const estimate=value=>value==null?'Unavailable':number(value)+unit;
+    const estimate=(value,forecast)=>value==null?'Unavailable':number(value)+unit+originNote(forecast);
     const outcome=value=>key==='win'?pickResult(value==null?null:value/100,game.final):
       value==null||actual==null?'Unavailable':`${signed(actual-value)} ${errorUnit}`;
     const result=key==='win'?(actual==null?'Pending':actual===100?'Win':'Loss'):estimate(actual);
-    return `<tr><th scope="row">${title}</th><td>${estimate(alternative)}</td><td>${estimate(original)}</td><td>${result}</td><td>${outcome(alternative)}</td><td>${outcome(original)}</td></tr>`;
+    return `<tr><th scope="row">${title}</th><td>${estimate(alternative,game.darko?.[key==='win'?'win':'score'])}</td><td>${estimate(original,game[key==='win'?'win':'score'])}</td><td>${result}</td><td>${outcome(alternative)}</td><td>${outcome(original)}</td></tr>`;
   }).join('');
 }
 
@@ -244,15 +252,15 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       const win=estimate?.win, score=estimate?.score;
       const reason=typeof unavailable==='string'?{win:unavailable,score:unavailable}:unavailable;
       if(!win&&!score&&reason?.win&&reason.win===reason.score) return `Win chance and projected score unavailable. ${escape(reason.win)}`;
-      const chance=win?`${escape(home)} ${number(win.probability*100)}% · ${escape(away)} ${number((1-win.probability)*100)}%${win.kind==='replay'?'<span class="input-meaning">Historical replay</span>':''}`:
+      const chance=win?`${escape(home)} ${number(win.probability*100)}% · ${escape(away)} ${number((1-win.probability)*100)}%${originNote(win)}`:
         escape(reason?.win??'No saved win estimate');
       const display=score?roundedScore(score.home,score.away):null;
       const projected=display?(display.home===display.away?'Equal projected scores':`${escape(away)} ${display.away} · ${escape(home)} ${display.home}<br>${marginLabel(score.margin,home,away,escape)}`)+
-        (score.kind==='replay'?'<span class="input-meaning">Historical replay</span>':''):escape(reason?.score??'No saved score estimate');
+        originNote(score):escape(reason?.score??'No saved score estimate');
       return `Win chance: ${chance}<br>Projected score: ${projected}`;
     };
     const source = /^\d+$/.test(game.game_id) ? `<a href="https://www.espn.com/nba/game/_/gameId/${game.game_id}">View on ESPN</a>` : '';
-    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}${final?` · ${final.away}–${final.home}`:''}</span>${final?`<span class="archive-picks">DARKO ${pickResult(game.darko?.win?.probability,final)} · ${game.win?.kind==='replay'?'Team replay':'Team'} ${pickResult(game.win?.probability,final)}</span>`:''}</summary>
+    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${escape(gameStatus(game))}${final?` · ${final.away}–${final.home}`:''}</span>${final?`<span class="archive-picks">DARKO${game.darko?.win?' · '+originLabel(game.darko.win):''} ${pickResult(game.darko?.win?.probability,final)} · Team${game.win?' · '+originLabel(game.win):''} ${pickResult(game.win?.probability,final)}</span>`:''}</summary>
       <div class="archive-game-body"><dl>
         <div><dt>DARKO</dt><dd>${modelSummary(game.darko,game.darko?.unavailable)}</dd></div>
         <div><dt>Team model</dt><dd>${modelSummary(game,game.team_unavailable)}</dd></div>
