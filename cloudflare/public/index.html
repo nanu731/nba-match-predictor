@@ -56,7 +56,8 @@
       <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
       <p id="picks-status" class="visually-hidden" role="status">Loading today’s picks…</p>
       <section id="profit-picks" class="moneyline-value" aria-labelledby="betting-heading">
-        <h3 id="betting-heading">Saved decisions</h3>
+        <h3 id="betting-heading">Simulated picks for this date</h3>
+        <p>No real bets are placed.</p>
 
         <p id="betting-status" class="feed-status" role="status">Loading simulated picks…</p>
         <div id="betting-games" aria-busy="true"></div>
@@ -72,9 +73,8 @@
         </details>
       </section>
       <section id="moneyline-value" class="moneyline-value" aria-labelledby="moneyline-heading" hidden>
-        <h3 id="moneyline-heading">Moneyline value</h3>
-        <p>Compare current moneylines with DARKO’s win chances. Estimated returns depend on those chances being accurate.</p>
-        <p class="feed-status">Pregame prices can change. Saved betting decisions appear above.</p>
+        <details><summary id="moneyline-heading">Compare sportsbook prices</summary>
+        <p>These tables show what each price would return on average if DARKO’s win chance is accurate. Only bets listed above are selected.</p>
         <p id="moneyline-status" class="feed-status" role="status">Loading moneylines…</p>
         <div id="moneyline-book-preferences"></div>
         <p id="moneyline-best" class="moneyline-best"></p>
@@ -85,6 +85,7 @@
           <p>Expected profit = win chance × profit if the bet wins − loss chance × $100. For example, a 60% chance at +100 gives 0.60 × $100 − 0.40 × $100 = +$20 per $100. A single $100 bet can still lose the full $100.</p>
           <p>We use the actual offered payout, including the sportsbook’s margin. Removing that margin would make the profitability comparison too generous. Calculations use unrounded probabilities; displayed percentages are rounded.</p>
           <p>DARKO’s moneyline profitability has not been established. Prices can move, and a small error in win probability can erase the estimated value. The $100 figure is a comparison unit, not a suggested stake. Promotions, taxes and personal betting limits are excluded.</p>
+        </details>
         </details>
       </section>
     </section>
@@ -124,9 +125,10 @@
       <div id="archive-charts"></div>
       <details id="archive-coverage-details"><summary>Collection coverage</summary><div id="archive-collection"></div></details>
       <details id="archive-evaluation-details"><summary>Compare models and probability accuracy</summary><div id="archive-evaluation"></div></details>
-      <h3 class="archive-games-heading">Game details</h3>
       <div id="archive-games">
+        <h3 class="archive-games-heading">Game results and picks</h3>
         <div id="archive-game-list"></div>
+        <button class="btn" id="archive-clear-matchup" type="button" hidden>Show all teams</button>
         <div class="archive-pages" id="archive-pages" hidden>
           <button type="button" id="archive-prev" class="btn">Previous games</button>
           <span id="archive-page-count" class="feed-status" role="status"></span>
@@ -183,16 +185,20 @@
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
-      <p class="guide-links"><a href="#guide-win-chance">Win chance</a> · <a href="#guide-projected-score">Projected score</a> · <a href="#model-guide">How the models work</a> · <a href="#historical-accuracy-title">Historical tests</a> · <a href="#live-accuracy-title">Current results</a> · <a href="#guide-betting">Simulated bets</a></p>
-      <h3>Win chance</h3><p id="guide-win-chance">A reliable 60% forecast means about 60 wins in 100 similar games. We estimate each team’s chance before tipoff. The two teams’ chances add up to 100%. Even a strong favorite can lose.</p>
-
-      <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
+      <h3>Who’s favored?</h3><p id="guide-win-chance">On Today, look for “Favored” beside the team with the higher win chance. A 60% chance means about 60 wins in 100 similar games if the estimate is accurate. At 50–50, neither team is favored. In the Archive, a check beside a pick means that team won.</p>
+      <h3>What does the projected score mean?</h3><p id="guide-projected-score">It estimates each team’s final points, including overtime. DARKO uses the players expected to play and the pace of the game. The Team model estimates total points and the gap between the teams separately. Its projected score and win chance can sometimes favor different teams.</p>
       <details><summary>How scores are rounded</summary><p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p></details>
-      <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>
-
-      <details id="guide-betting"><summary>How simulated bets are selected</summary><p>Betting picks is a separate simulated moneyline strategy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p></details>
-      <section aria-labelledby="historical-accuracy-title">
-        <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
+      <section aria-labelledby="live-accuracy-title">
+        <h3 id="live-accuracy-title">How often has each model picked the winner?</h3>
+        <p id="guide-accuracy-status" class="feed-status" role="status">Loading results…</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Current-season saved winner accuracy"><table class="table model-weight-table historical-accuracy">
+          <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
+          <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
+        </table></div>
+        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log. Rebuilt DARKO estimates, historical Team replays and even picks are excluded; rebuilt estimates and replays remain available separately in Archive. This table covers all saved game forecasts, not just simulated bets. Each model may cover different games, and a small sample cannot establish which is better.</p>
+      </section>
+      <details>
+        <summary id="historical-accuracy-title">Historical tests by season</summary>
         <p>The share of games where each model picked the winning team.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Historical winner accuracy by model and season"><table class="table model-weight-table historical-accuracy">
           <thead><tr><th scope="col">Season</th><th scope="col">DARKO</th><th scope="col">Team (original)</th></tr></thead>
@@ -205,16 +211,10 @@
         <p>A home win chance above 50% picks home. Below 50% picks away. Exactly 50% is an even pick and is excluded from the percentage.</p>
         <p>The 2024–25 results helped select the model. The 2025–26 results tested the selected model on a later season. Comparable test predictions were not saved for the 2023–24 training season. These results cover the original model before the injury adjustment. We then trained today’s model on all three seasons using the selected method.</p>
         <p>DARKO has not been tested against past games in these seasons. That requires historical ratings and projected rotations from before each game.</p>
-      </section>
-      <section aria-labelledby="live-accuracy-title">
-        <h3 id="live-accuracy-title">Current season · saved picks</h3>
-        <p id="guide-accuracy-status" class="feed-status" role="status">Loading results…</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Current-season saved winner accuracy"><table class="table model-weight-table historical-accuracy">
-          <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
-          <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
-        </table></div>
-        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log. Rebuilt DARKO estimates, historical Team replays and even picks are excluded; rebuilt estimates and replays remain available separately in Archive. This table covers all saved game forecasts, not just simulated bets. Each model may cover different games, and a small sample cannot establish which is better.</p>
-      </section>
+      </details>
+      <details><summary>Why did the model pick that team?</summary><p id="guide-why-pick">DARKO weighs player ratings by expected playing time. The Team model uses team strength, recent scoring margins, home court and rest. Recent injury reports can also change the Team model’s win chance. Open a forecast on Today to see which factors favor each side.</p></details>
+      <details id="guide-betting"><summary>How simulated bets are selected</summary><p>A favorite can still be too expensive at the sportsbook’s price. We track simulated bets at a fixed one-unit stake and keep the odds saved before tipoff. Training uses all eligible finished games, including passes, and begins after at least 200 games. A new strategy must pass a 28-day test on later games before it can replace the current one.</p></details>
+
       <details id="model-guide" class="model-guide">
         <summary>How the model works</summary>
         <h3>DARKO-based model</h3>

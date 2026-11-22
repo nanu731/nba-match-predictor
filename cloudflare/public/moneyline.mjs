@@ -44,7 +44,7 @@ export function setupMoneylines({json,escape,safeSource}) {
     const books=data.books.filter(book=>selectedBooks.includes(book));
     const hint=document.getElementById('moneyline-scroll-hint');if(hint) hint.hidden=!view.games.length||!books.length;
     const best=document.getElementById('moneyline-best');
-    best.textContent=!books.length?'Select a sportsbook to compare available prices.':view.count?'Raw DARKO comparisons only. The betting policy above decides which paper picks qualify.':'No valid model-and-price pairs to compare yet.';
+    best.textContent=!books.length?'Select a sportsbook to compare available prices.':view.count?'':'No valid model-and-price pairs to compare yet.';
     root.innerHTML=view.games.map(game=>{
       const price=(side,book)=>{
         const quote=game.quotes[book],value=quote?.[side];

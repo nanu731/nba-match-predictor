@@ -35,8 +35,8 @@ export function setupBetting({json,escape}) {
   let request=0,data=null;
   function render(next) {
     const phase=next.learning,stats=next.summary;
-    const labels={collecting:'Collecting evidence',evaluating:'Testing a candidate',active:'Active simulated picks'};
-    learning.innerHTML=`<h4>${labels[phase.phase]}</h4><p>${phase.phase==='collecting'?`${number(phase.training_games)} / ${number(phase.minimum_training_games)} qualifying games collected.`:
+    const labels={collecting:'Before the first simulated pick',evaluating:'Testing a candidate',active:'Active simulated picks'};
+    learning.innerHTML=`<h4>${labels[phase.phase]}</h4><p>${phase.phase==='collecting'?`${number(phase.training_games)} / ${number(phase.minimum_training_games)} qualifying games collected for training. A new strategy then has to pass a 28-day test.`:
       `${number(phase.training_games)} training games · ${phase.phase==='evaluating'?'Candidate fixed for a 28-day test.':'Active policy fixed while new candidates are tested.'}`}</p>`;
     details.innerHTML=`<p>Updated ${escape(timestamp(next.server_time))}.${phase.model_version?` Policy ${escape(phase.model_version)}${phase.trained_at?` · trained ${escape(timestamp(phase.trained_at))}`:''}.`:''}${phase.trial_ends_at?` Current test ends ${escape(timestamp(phase.trial_ends_at))}.`:''}</p>${phase.reason?`<p>${escape(phase.reason)}</p>`:''}${phase.last_review?.reason?`<p>Last review: ${escape(phase.last_review.reason)}</p>`:''}`;
     if(phase.phase==='collecting') details.innerHTML+='<p>Enough data to train does not prove profitability.</p>';
@@ -44,30 +44,41 @@ export function setupBetting({json,escape}) {
     const coverage=next.coverage;
     if(coverage) details.innerHTML+=`<h4>Collection coverage · selected date</h4><p>${coverage.known_schedule_games??'Unknown'} scheduled · ${coverage.recorded_games} recorded · ${coverage.on_time_games} captured on time · ${coverage.darko_games} with DARKO · ${coverage.paired_books_games} with two usable books · ${coverage.eligible_games} eligible · ${coverage.settled_eligible_games} eligible with finals.</p><p class="feed-status">Last successful policy check: ${escape(timestamp(coverage.collection_last_success_at))}. Last attempt: ${escape(timestamp(coverage.collection_last_attempt_at))}. These groups overlap. ${Object.entries(coverage.overlapping_failures).map(([key,value])=>`${escape(key.replaceAll('_',' '))}: ${value}`).join(' · ')}.</p>`;
     summary.innerHTML=[['Net paper profit',units(stats.profit_units)],['Settled / selected',`${number(stats.settled)} / ${number(stats.selections)}`],['Wins / losses / voids',`${number(stats.wins)} / ${number(stats.losses)} / ${number(stats.voids)}`],['Settled stakes',`${number(stats.staked_units,1)} units`],['Yield',Number.isFinite(stats.yield)?`${(stats.yield*100).toFixed(1)}%`:'Not available yet'],['Pending',number(stats.pending)]].map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
-    document.getElementById('betting-record').open=stats.selections>0;
+
     const candidates=next.games.filter(game=>game.decision?.action==='paper_candidate');
     status.textContent=`${next.date} · ${next.date<next.start_date?`Paper tracking starts ${next.start_date}.`:candidates.length?`${candidates.length} saved paper selection${candidates.length===1?'':'s'}.`:'No simulated bets selected for this date.'}`;
+    const missing=coverage?.overlapping_failures?.missing_record;
+    if(coverage?.schedule_available&&Number.isInteger(missing)&&missing>0)
+      status.textContent+=` ${missing} scheduled game${missing===1?' has':'s have'} no saved decision.`;
+    const reasons={
+      'Warmup or market baseline: no trained paper selection.':'The strategy was still collecting or testing games when this decision was saved.',
+      'Missing, stale, mismatched or unsupported forecast/paired prices.':'A current forecast and matching sportsbook prices were unavailable.',
+      'Policy training cutoff is missing or later than the decision.':'There was no verified strategy trained before this game.',
+      'Fewer than 30 earlier games in this market-probability band; support is insufficient.':'Fewer than 30 earlier games had similar odds.',
+      'No supported offered price clears the locked 3% estimated-return rule.':'No eligible price offered the required 3% estimated return.',
+      'Experimental paper selection clears the locked 3% estimated-return rule.':'At the saved odds, the estimated return met the 3% minimum.'
+    };
     const card=game=>{
       const decision=game.decision,picked=decision.action==='paper_candidate',settlement=game.settlement??{};
       const result={won:'Won',lost:'Lost',void:'Void',pending:'Pending result'}[settlement.status]??'Pending result';
       const team=['home','away'].includes(decision.side)?game[decision.side]:'Team unavailable';
       const sensitivity=returnSensitivity(decision.probability,decision.decimal_odds),close=game.closing_comparison;
       const price=Number.isFinite(decision.odds)?`${decision.odds>0?'+':''}${decision.odds}`:'Unavailable';
-      return `<article class="betting-game"><h4>${escape(game.away)} at ${escape(game.home)}</h4><p class="feed-status">Scheduled ${escape(timestamp(game.tipoff))}</p><p><strong>${picked?`${escape(team)} · saved ${price} at ${escape(decision.bookmaker)}`:'Pass'}</strong></p>
+      return `<article class="betting-game"><h4>${escape(game.away)} at ${escape(game.home)}</h4><p><strong>${picked?`${escape(team)} · saved ${price} at ${escape(decision.bookmaker)}`:'Pass'}</strong></p>
         ${picked?`<p class="pick-compact">1-unit paper stake · ${result}${Number.isFinite(settlement.profit_units)?` · ${units(settlement.profit_units)}`:''}</p>`:''}
-        <p>${escape(decision.reason?.startsWith('Warmup or market baseline')?'Not evaluated for a bet yet — the model is still collecting or testing its initial evidence.':decision.reason??'No decision details available.')}</p>
-        <details class="pick-details"><summary>Saved decision details</summary><p>Captured ${escape(timestamp(game.captured_at))}${game.model_version?` · policy ${escape(game.model_version)}`:''}. This is a saved observation; the price may no longer be available.</p>
-        <dl class="pick-numbers"><div><dt>Estimated win chance</dt><dd>${Number.isFinite(decision.probability)?`${(decision.probability*100).toFixed(1)}%`:'Unavailable'}</dd></div><div><dt>Estimate above break-even</dt><dd>${Number.isFinite(decision.probability)&&Number.isFinite(decision.decimal_odds)&&decision.decimal_odds>1?`${number((decision.probability-1/decision.decimal_odds)*100,1)} percentage points`:'Unavailable'}</dd></div><div><dt>Expected net return per unit</dt><dd>${units(decision.expected_return)}</dd></div><div><dt>Minimum price required</dt><dd>${american(minimumAmerican(decision.required_decimal_odds))} (${number(decision.required_decimal_odds,2)} decimal)</dd></div></dl>${picked&&sensitivity.length?`<h5>If the win estimate is too high</h5><p>${sensitivity.map(row=>`${row.reduction?`${number(row.reduction*100)} percentage points lower`:'Saved estimate'}: ${units(row.expected_return)} expected per unit`).join(' · ')}.</p><p class="feed-status">The break-even cushion is the estimated win chance minus the win rate needed at the saved price; it is not confidence. These are assumptions, not confidence intervals. They keep the saved price fixed and do not change the selection.</p>`:''}
+        <p>${escape(reasons[decision.reason]??decision.reason??'No decision details available.')}</p>
+        <details class="pick-details"><summary>${picked?'See the numbers':'Decision record'}</summary><p>Tipoff ${escape(timestamp(game.tipoff))}. Captured ${escape(timestamp(game.captured_at))}${game.model_version?` · policy ${escape(game.model_version)}`:''}. This is a saved observation; the price may no longer be available.</p>
+        ${picked?`<dl class="pick-numbers"><div><dt>Estimated win chance</dt><dd>${Number.isFinite(decision.probability)?`${(decision.probability*100).toFixed(1)}%`:'Unavailable'}</dd></div><div><dt>Estimate above break-even</dt><dd>${Number.isFinite(decision.probability)&&Number.isFinite(decision.decimal_odds)&&decision.decimal_odds>1?`${number((decision.probability-1/decision.decimal_odds)*100,1)} percentage points`:'Unavailable'}</dd></div><div><dt>Expected net return per unit</dt><dd>${units(decision.expected_return)}</dd></div><div><dt>Minimum price required</dt><dd>${american(minimumAmerican(decision.required_decimal_odds))} (${number(decision.required_decimal_odds,2)} decimal)</dd></div></dl>`: ''}${picked&&sensitivity.length?`<h5>If the win estimate is too high</h5><p>${sensitivity.map(row=>`${row.reduction?`${number(row.reduction*100)} percentage points lower`:'Saved estimate'}: ${units(row.expected_return)} expected per unit`).join(' · ')}.</p><p class="feed-status">The break-even cushion is the estimated win chance minus the win rate needed at the saved price; it is not confidence. These are assumptions, not confidence intervals. They keep the saved price fixed and do not change the selection.</p>`:''}
         ${picked?close?`<h5>Saved price vs ${escape(close.reference_book)} close</h5><p>${american(close.saved_odds)} saved · ${american(close.closing_odds)} closing reference. Payout difference: ${number(close.price_ratio_advantage*100,1)}%. ${close.same_book?'Same sportsbook.':'Different sportsbooks.'}</p><p>Expected return at the closing market’s margin-adjusted chance: ${units(close.closing_fair_expected_return)} per unit. Retrieved ${escape(timestamp(close.source_retrieved_at))}.</p><p class="feed-status">A better closing comparison does not prove the bet was profitable or the price was available to place.</p>`:'<p>No matching saved closing reference is available.</p>':''}</details></article>`;
     };
     const passes=next.games.filter(game=>game.decision?.action==='pass');
-    root.innerHTML=candidates.map(card).join('')+(passes.length?`<details class="betting-passes"><summary>Games without a selection (${passes.length})</summary>${passes.map(card).join('')}</details>`:'');
+    root.innerHTML=candidates.map(card).join('')+(passes.length?`<details class="betting-passes"><summary>Recorded passes (${passes.length})</summary>${passes.map(card).join('')}</details>`:'');
   }
   async function refresh(date) {
     const id=++request;
     const sameDate=data&&(date?data.date===date:data.date===data.today);
     if(!sameDate) {data=null;root.innerHTML='';summary.innerHTML='';learning.innerHTML='';details.innerHTML='';}
-    status.textContent='Loading paper policy…';root.setAttribute('aria-busy','true');
+    status.textContent='Loading simulated picks…';root.setAttribute('aria-busy','true');
     try {
       if(date&&!validDate(date)) throw new Error('Invalid date.');
       const next=await json(`/api/betting${date?`?date=${encodeURIComponent(date)}`:''}`);

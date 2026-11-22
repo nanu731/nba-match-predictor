@@ -29,6 +29,16 @@ test('warmup shows real progress and all-time paper accounting without inventing
   assert.doesNotMatch($('betting-games').innerHTML,/paper stake/);
 });
 
+test('a recorded pass and a scheduled game without a decision stay distinct',async t=>{
+  const $=dom(t),data=snapshot();
+  data.games=[{home:'Home',away:'Away',decision:{action:'pass',reason:'Warmup or market baseline: no trained paper selection.'}}];
+  data.coverage={schedule_available:true,known_schedule_games:2,recorded_games:1,overlapping_failures:{missing_record:1}};
+  await setupBetting({json:async()=>data,escape}).refresh();
+  assert.match($('betting-status').textContent,/1 scheduled game has no saved decision/);
+  assert.match($('betting-games').innerHTML,/Recorded passes \(1\)/);
+  assert.doesNotMatch($('betting-games').innerHTML,/Expected net return/);
+});
+
 test('saved selections remain visible after tipoff, retain observed odds and escape source text',async t=>{
   const $=dom(t),data=snapshot('2026-11-12');
   data.learning.phase='evaluating';data.learning.model_version='<img src=x onerror=alert(1)>';

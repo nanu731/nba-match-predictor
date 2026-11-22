@@ -66,6 +66,7 @@ try {
   assert.match(await page.locator('#betting-learning').innerText(),/Testing a candidate/);
   assert.match(await page.locator('#betting-games').innerText(),/Won · \+1.20 units/);
   assert.match(await page.locator('#betting-games').innerText(),/Lost · -1.00 units/);
+  await page.locator('#betting-record > summary').click();
   assert.match(await page.locator('#betting-summary').innerText(),/\+0.40 units/);
   assert.match(await page.locator('#betting-summary').innerText(),/10.0%/);
   assert.match(await page.locator('#betting-games').innerText(),/saved \+120/,'saved prices survive tipoff');
@@ -75,8 +76,9 @@ try {
   assert.match(await page.locator('#betting-games').innerText(),/These are assumptions, not confidence intervals/);
   await page.locator('.betting-passes > summary').click();
   assert.match(await page.locator('.betting-passes').innerText(),/Observed price falls below/);
+  await page.locator('#moneyline-heading').click();
   await page.locator('#moneyline-games .moneyline-game').waitFor();
-  assert.match(await page.locator('#moneyline-value').innerText(),/Raw model comparison, not a policy recommendation/);
+  assert.match(await page.locator('#moneyline-value').innerText(),/Only bets listed above are selected/);
   assert.doesNotMatch(await page.locator('#moneyline-best').innerText(),/Highest estimated return/,'raw arithmetic must not masquerade as the selected paper policy');
   assert.doesNotMatch(await page.locator('#profit-picks').innerText(),/Raw home fixture/);
   for(const width of [1280,375]) for(const theme of ['light','dark']) {
@@ -101,6 +103,7 @@ try {
   await page.waitForFunction(()=>document.getElementById('betting-games').textContent.includes('<img src=x'));
   assert.equal(await page.locator('#betting-games img').count(),0);assert.equal(await page.evaluate(()=>window.__unsafe),undefined);
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1280,height:800});
   await page.locator('#tab-picks').focus();await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#tab-players').getAttribute('aria-selected'),'true');
   await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('#tab-picks').getAttribute('aria-selected'),'true');

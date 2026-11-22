@@ -22,6 +22,8 @@ try {
       summary:{selections:0,settled:0,wins:0,losses:0,voids:0,profit_units:0,staked_units:0,yield:null,pending:0}})});
   });
   await page.goto((process.env.PREVIEW_URL??'http://127.0.0.1:3852/')+'#picks',{waitUntil:'networkidle'});
+  assert.equal(await page.locator('#moneyline-value > details').getAttribute('open'),null);
+  await page.locator('#moneyline-heading').click();
   await page.locator('.moneyline-game').waitFor();
   await page.waitForFunction(()=>document.getElementById('betting-learning').textContent.includes('0 / 200'));
   assert.equal(await page.locator('.daily-pick').count(),0,'the paper policy replaces the old forecast cards');
@@ -30,7 +32,7 @@ try {
   assert.match(await page.locator('#moneyline-games').innerText(),/50.0% to break even/);
   assert.match(await page.locator('#moneyline-games').innerText(),/Negative model value/);
   assert.equal(await page.locator('.moneyline-missing').count(),2);
-  assert.match(await page.locator('#moneyline-best').innerText(),/Raw DARKO comparisons only/);
+  assert.match(await page.locator('#moneyline-value').innerText(),/Only bets listed above are selected/);
   assert.doesNotMatch(await page.locator('#moneyline-best').innerText(),/Highest estimated return/);
   await page.locator('#moneyline-value .pick-source summary').click();
   assert.match(await page.locator('#moneyline-value .pick-source').innerText(),/does not confirm the price is still offered/);

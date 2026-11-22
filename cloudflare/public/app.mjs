@@ -170,22 +170,21 @@ function renderToday() {
   $('follow-team').textContent=preferences.favorites.includes(selected)?'Unfollow selected team':'Follow selected team';
   const darko=forecastModel==='darko';
   const slateRows=viewSlate?.schedule.data??[];
+  let rows=slateRows;
+  const filter=$('schedule-team').value;
+  if(filter==='favorites') rows=rows.filter(row=>[row.home_id,row.away_id].some(id=>preferences.favorites.includes(id)));
+  else if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
   const pregameRow=row=>Date.parse(row.tipoff_utc)>now()&&row.status==='STATUS_SCHEDULED';
   $('forecast-model').hidden=!!schedulePreview;
-  const darkoMissing=!schedulePreview&&darko&&slateRows.some(pregameRow)&&!slateRows.some(row=>
-    pregameRow(row)&&row.darko_prediction?.available&&row.darko_prediction.valid_until>now());
+  const darkoMissing=!schedulePreview&&darko&&rows.some(pregameRow)&&!rows.some(row=>selectForecast(row,viewSlate,'darko',now())?.model==='darko');
   $('forecast-model-note').textContent=schedulePreview?'Forecasts appear on game day when player projections are available.':darkoMissing?
     'DARKO forecasts are unavailable. Team forecasts appear where available.':
     darko?'DARKO uses player ratings and expected minutes.':
     'Forecasts use team strength, recent results, rest and available injury reports.';
   $('use-team-forecast').hidden=!darkoMissing;
   if(!viewSlate||!Array.isArray(viewSlate.schedule?.data)) {$('date-label').textContent=viewSlate?.date?dateLabel(viewSlate.date):'';$('today-freshness').textContent='Schedule unavailable.';$('schedule').innerHTML=empty('Games unavailable','Select Refresh to try again.');return;}
-  let rows=slateRows;
   const stale=viewSlate.schedule.stale||now()-Date.parse(viewSlate.schedule.retrieved_at)>1200000;
   $('today-freshness').textContent=[stale?'Showing saved games. Updates unavailable':viewSlate.refreshFailed?'Showing the last loaded games. Updates unavailable':null,(stale||viewSlate.refreshFailed)&&formatTime(viewSlate.schedule.retrieved_at)?`Schedule updated ${formatTime(viewSlate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
-  const filter=$('schedule-team').value;
-  if(filter==='favorites') rows=rows.filter(row=>[row.home_id,row.away_id].some(id=>preferences.favorites.includes(id)));
-  else if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
   $('date-label').textContent=`${dateLabel(viewSlate.date)} · ${rows.length} ${rows.length===1?'game':'games'}`;
   if(!rows.length) {$('schedule').innerHTML=empty(filter==='all'?'No games listed':'No matching games',filter==='all'?'The schedule has no games for this date.':'Choose All teams or another team.');return;}
   const tipoff=row=>Number.isFinite(Date.parse(row.tipoff_utc))?Date.parse(row.tipoff_utc):Infinity;
@@ -405,7 +404,7 @@ async function followRoute() {
   if(anchor&&!PANELS.includes(anchor.id)) {
     const section=anchor.closest('[role=tabpanel]');
     if(section) activate(section.id,false,false);
-    if(anchor.tagName==='DETAILS') anchor.open=true;
+    const disclosure=anchor.closest('details');if(disclosure) disclosure.open=true;
     anchor.scrollIntoView();return;
   }
   const route=readRoute(location.hash);
