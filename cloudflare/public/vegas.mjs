@@ -86,7 +86,7 @@ export function setupVegas({json,escape,dateLabel}) {
       range.innerHTML='<option value="season">Full regular season</option>'+months.map(month=>`<option value="${month}">${escape(new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01')))}</option>`).join('');
       range.value=next.month;range.disabled=false;
       data=next;
-      status.textContent=`${next.games.filter(game=>game.market).length} of ${next.games.length} games with sportsbook prices · Pregame checks every 5 minutes`;
+      status.textContent=`${next.games.filter(game=>game.market).length} of ${next.games.length} games with sportsbook prices`;
       render();
     } catch {if(data) range.value=data.month;status.textContent=data?'Could not refresh. Showing the last loaded comparisons.':'Comparisons are unavailable. Try Refresh.';}
     finally {loading=false;range.disabled=!data;list.removeAttribute('aria-busy');}

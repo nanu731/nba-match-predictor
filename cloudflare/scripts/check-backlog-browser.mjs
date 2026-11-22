@@ -104,13 +104,13 @@ try {
     await page.locator('#tab-today').click();await page.locator('#schedule-tomorrow').click();
     await page.getByRole('heading',{name:'Tomorrow’s games',exact:true}).waitFor();
     assert.match(await page.locator('#schedule').innerText(),/Games unavailable/);
-    assert.equal(await page.locator('#schedule .team-chance').count(),0);
+    assert.equal(await page.locator('#schedule .forecast-table').count(),0);
     await page.locator('#schedule-today').click();scheduleFixture='fixtures';
     await page.locator('#schedule-tomorrow').click();
     await page.waitForFunction(()=>document.querySelector('#schedule-heading').textContent==='Tomorrow’s games');
     assert.doesNotMatch(await page.locator('#schedule').innerText(),/Games unavailable|No games listed/);
-    assert.equal(await page.locator('#schedule .team-chance').count(),0);
-    assert.match(await page.locator('#forecast-model-note').innerText(),/fixtures only/);
+    assert.equal(await page.locator('#schedule .forecast-table').count(),0);
+    assert.match(await page.locator('#forecast-model-note').innerText(),/game day/);
     await page.locator('#schedule-today').click();
   });
   await page.setViewportSize({width:390,height:844});

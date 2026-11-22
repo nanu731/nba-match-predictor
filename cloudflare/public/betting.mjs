@@ -36,10 +36,10 @@ export function setupBetting({json,escape}) {
   function render(next) {
     const phase=next.learning,stats=next.summary;
     const labels={collecting:'Collecting evidence',evaluating:'Testing a candidate',active:'Active simulated picks'};
-    learning.innerHTML=`<h4>${labels[phase.phase]}</h4><p>${phase.phase==='collecting'?`${number(phase.training_games)} / ${number(phase.minimum_training_games)} completed games with usable data collected. Next: a fixed 28-day test before any candidate can become active.`:
-      `${number(phase.training_games)} training games · ${phase.phase==='evaluating'?'Candidate fixed for a 28-day test.':'Active policy fixed while new candidates are tested.'}`}</p>
-      ${phase.phase==='collecting'?`<p class="feed-status">Enough data to train does not prove profitability.</p>`:''}`;
+    learning.innerHTML=`<h4>${labels[phase.phase]}</h4><p>${phase.phase==='collecting'?`${number(phase.training_games)} / ${number(phase.minimum_training_games)} qualifying games collected.`:
+      `${number(phase.training_games)} training games · ${phase.phase==='evaluating'?'Candidate fixed for a 28-day test.':'Active policy fixed while new candidates are tested.'}`}</p>`;
     details.innerHTML=`<p>Updated ${escape(timestamp(next.server_time))}.${phase.model_version?` Policy ${escape(phase.model_version)}${phase.trained_at?` · trained ${escape(timestamp(phase.trained_at))}`:''}.`:''}${phase.trial_ends_at?` Current test ends ${escape(timestamp(phase.trial_ends_at))}.`:''}</p>${phase.reason?`<p>${escape(phase.reason)}</p>`:''}${phase.last_review?.reason?`<p>Last review: ${escape(phase.last_review.reason)}</p>`:''}`;
+    if(phase.phase==='collecting') details.innerHTML+='<p>Enough data to train does not prove profitability.</p>';
     details.innerHTML+=evidenceMarkup(next.evidence,escape);
     const coverage=next.coverage;
     if(coverage) details.innerHTML+=`<h4>Collection coverage · selected date</h4><p>${coverage.known_schedule_games??'Unknown'} scheduled · ${coverage.recorded_games} recorded · ${coverage.on_time_games} captured on time · ${coverage.darko_games} with DARKO · ${coverage.paired_books_games} with two usable books · ${coverage.eligible_games} eligible · ${coverage.settled_eligible_games} eligible with finals.</p><p class="feed-status">Last successful policy check: ${escape(timestamp(coverage.collection_last_success_at))}. Last attempt: ${escape(timestamp(coverage.collection_last_attempt_at))}. These groups overlap. ${Object.entries(coverage.overlapping_failures).map(([key,value])=>`${escape(key.replaceAll('_',' '))}: ${value}`).join(' · ')}.</p>`;

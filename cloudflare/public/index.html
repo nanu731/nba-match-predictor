@@ -20,48 +20,50 @@
       <label class="appearance-control" for="appearance">Appearance
         <select id="appearance"><option value="light" selected>Light</option><option value="dark">Dark</option><option value="system">System</option></select>
       </label>
+      <button id="copy-view-link" type="button">Copy link</button><span id="link-status" class="feed-status" role="status"></span>
       <button id="refresh" class="btn refresh-button" type="button">Refresh</button>
     </div>
   </header>
   <main id="main-content">
     <nav aria-label="Predictor sections"><ul class="nav-tabs" role="tablist">
       <li role="presentation"><button class="nav-link active" id="tab-today" role="tab" aria-selected="true" aria-controls="today" data-panel="today">Today</button></li>
-      <li role="presentation"><button class="nav-link" id="tab-picks" role="tab" aria-selected="false" aria-controls="picks" tabindex="-1" data-panel="picks">Picks of the Day</button></li>
-      <li role="presentation"><button class="nav-link" id="tab-players" role="tab" aria-selected="false" aria-controls="players" tabindex="-1" data-panel="players">Players</button></li>
-      <li role="presentation"><button class="nav-link" id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1" data-panel="compare">Compare</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-picks" role="tab" aria-selected="false" aria-controls="picks" tabindex="-1" data-panel="picks">Simulated bets</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-players" role="tab" aria-selected="false" aria-controls="players" tabindex="-1" data-panel="players">Injuries &amp; news</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1" data-panel="compare">Try a matchup</button></li>
       <li role="presentation"><button class="nav-link" id="tab-archive" role="tab" aria-selected="false" aria-controls="archive" tabindex="-1" data-panel="archive">Archive</button></li>
-      <li role="presentation"><button class="nav-link" id="tab-vegas" role="tab" aria-selected="false" aria-controls="vegas" tabindex="-1" data-panel="vegas">Vegas</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-vegas" role="tab" aria-selected="false" aria-controls="vegas" tabindex="-1" data-panel="vegas">Model vs. sportsbooks</button></li>
       <li role="presentation"><button class="nav-link" id="tab-upsets" role="tab" aria-selected="false" aria-controls="upsets" tabindex="-1" data-panel="upsets">Upset Watch</button></li>
       <li role="presentation"><button class="nav-link" id="tab-guide" role="tab" aria-selected="false" aria-controls="guide" tabindex="-1" data-panel="guide">Guide</button></li>
     </ul></nav>
-    <div class="section-tools"><label class="mobile-sections-label" for="mobile-sections">Section<select id="mobile-sections"><option value="today">Today</option><option value="picks">Picks of the Day</option><option value="players">Players</option><option value="compare">Compare</option><option value="archive">Archive</option><option value="vegas">Vegas</option><option value="upsets">Upset Watch</option><option value="guide">Guide</option></select></label><button id="copy-view-link" type="button">Copy link</button><span id="link-status" class="feed-status" role="status"></span></div>
+    <div class="section-tools"><label class="mobile-sections-label" for="mobile-sections">Section<select id="mobile-sections"><option value="today">Today</option><option value="picks">Simulated bets</option><option value="players">Injuries &amp; news</option><option value="compare">Try a matchup</option><option value="archive">Archive</option><option value="vegas">Model vs. sportsbooks</option><option value="upsets">Upset Watch</option><option value="guide">Guide</option></select></label></div>
     <p id="page-status" role="status" aria-live="polite">Loading games and player reports…</p>
     <section id="today" class="tab-pane" role="tabpanel" aria-labelledby="tab-today">
-      <div class="slate-toolbar"><div class="section-heading"><h2 id="schedule-heading">Today’s games</h2><p id="date-label"></p></div><div class="team-filter"><label for="schedule-team">Find a team’s games</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
-      <div class="schedule-browse"><div role="group" aria-label="Game date"><button type="button" id="schedule-yesterday">Yesterday</button><button type="button" id="schedule-today" aria-pressed="true">Today</button><button type="button" id="schedule-tomorrow" aria-pressed="false">Tomorrow</button></div><details class="team-preferences"><summary>Team preferences</summary><button type="button" id="follow-team" disabled>Follow selected team</button><button type="button" id="reset-preferences">Reset teams &amp; model</button><span id="preferences-status" class="feed-status" role="status"></span></details></div>
-      <p id="today-freshness" class="today-freshness"></p>
-      <fieldset id="forecast-model" class="forecast-model"><legend>Forecast model</legend><div class="model-options">
+      <div class="slate-toolbar"><div class="section-heading"><h2 id="schedule-heading">Today’s games</h2><p id="date-label"></p></div><div class="team-filter"><label for="schedule-team">Team</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
+      <div class="schedule-browse"><div role="group" aria-label="Game date"><button type="button" id="schedule-yesterday">Yesterday</button><button type="button" id="schedule-today" aria-pressed="true">Today</button><button type="button" id="schedule-tomorrow" aria-pressed="false">Tomorrow</button></div>      <fieldset id="forecast-model" class="forecast-model"><legend>Forecast model</legend><div class="model-options">
         <label><input type="radio" name="forecast-model" value="darko" checked><span>DARKO-based</span></label>
         <label><input id="team-model-option" type="radio" name="forecast-model" value="team"><span>Team model</span></label>
-      </div></fieldset>
-      <p id="forecast-model-note" class="feed-status" role="status">Team strength, recent results, rest, and reported injuries when available.</p>
+      </div></fieldset></div>
+      <p id="today-freshness" class="today-freshness"></p>
+
+      <p id="forecast-model-note" class="feed-status" role="status">DARKO uses player ratings and expected minutes.</p>
       <button id="use-team-forecast" class="btn" type="button" hidden>Show Team forecasts</button>
       <div id="schedule" aria-busy="true"><div class="game-list" aria-hidden="true"><div class="forecast-skeleton"></div><div class="forecast-skeleton"></div></div></div>
+      <details class="team-preferences"><summary>Team preferences</summary><button type="button" id="follow-team" disabled>Follow selected team</button><button type="button" id="reset-preferences">Reset teams &amp; model</button><span id="preferences-status" class="feed-status" role="status"></span></details>
       <details class="freshness-details"><summary>Sources</summary><p>Games and news: ESPN. Injury reports: Sleeper for the Team adjustment; ESPN for DARKO.</p></details>
     </section>
     <section id="picks" class="tab-pane" role="tabpanel" aria-labelledby="tab-picks" hidden>
-      <h2>Picks of the Day</h2>
+      <h2>Simulated bets</h2>
       <div class="picks-date-controls"><label for="picks-date">Pick date</label><input id="picks-date" type="date"><button id="picks-today" class="btn" type="button">Today</button></div>
       <p id="picks-status" class="visually-hidden" role="status">Loading today’s picks…</p>
       <section id="profit-picks" class="moneyline-value" aria-labelledby="betting-heading">
-        <h3 id="betting-heading">Betting picks <span class="feed-status">· Simulated</span></h3>
-        <p>Each simulated bet uses one fixed unit at the saved price. No real bets are placed.</p>
-        <p id="betting-status" class="feed-status" role="status">Loading paper policy…</p>
+        <h3 id="betting-heading">Saved decisions</h3>
+
+        <p id="betting-status" class="feed-status" role="status">Loading simulated picks…</p>
+        <div id="betting-games" aria-busy="true"></div>
         <div id="betting-learning" class="betting-learning"></div>
         <details id="betting-record"><summary>Simulated results · all dates</summary>
         <dl id="betting-summary" class="betting-summary" aria-label="All-time simulated results"></dl></details>
-        <div id="betting-games" aria-busy="true"></div>
-        <details class="comparison-assumptions"><summary>How this policy learns</summary>
+        <details class="comparison-assumptions"><summary>How picks are tested</summary><p>Each simulated pick uses one unit at its saved price.</p>
           <div id="betting-policy-details"></div>
           <p>Training uses eligible settled games with saved pregame forecasts and observed prices, including games the policy passed. Initial training requires 200 games; that is an operating threshold, not statistical proof.</p>
           <p>Training is reviewed weekly. New candidates face locked 28-day paper tests using later games before they can replace the active policy. Saved decisions and prices stay fixed; new learning does not rewrite earlier picks.</p>
@@ -71,8 +73,8 @@
       </section>
       <section id="moneyline-value" class="moneyline-value" aria-labelledby="moneyline-heading" hidden>
         <h3 id="moneyline-heading">Moneyline value</h3>
-        <p>Compare DARKO’s win chances with FanDuel, DraftKings and Caesars prices. Positive model value means the offered payout is favorable <em>if DARKO’s probability is accurate</em>; it is not a guarantee of profit.</p>
-        <p class="feed-status">Raw model comparison, not a policy recommendation. Today’s unstarted games only. This comparison updates as prices arrive; it does not change the saved daily picks above.</p>
+        <p>Compare current moneylines with DARKO’s win chances. Estimated returns depend on those chances being accurate.</p>
+        <p class="feed-status">Pregame prices can change. Saved betting decisions appear above.</p>
         <p id="moneyline-status" class="feed-status" role="status">Loading moneylines…</p>
         <div id="moneyline-book-preferences"></div>
         <p id="moneyline-best" class="moneyline-best"></p>
@@ -87,13 +89,12 @@
       </section>
     </section>
     <section id="players" class="tab-pane" role="tabpanel" aria-labelledby="tab-players" hidden>
-      <div class="players-toolbar"><h2>Sleeper player reports</h2><a href="#league-news" class="news-jump">League news</a></div>
-      <p class="players-intro">Check reported injuries by team. A missing report does not confirm that a player is available. DTD means day-to-day; IR is Sleeper’s injured-reserve label.</p>
+      <div class="players-toolbar"><h2>Injury reports</h2><a href="#league-news" class="news-jump">League news</a></div>
       <div class="context-layout"><section class="availability-section" aria-label="Reported injuries"><label for="availability-team">Team</label><select id="availability-team"><option value="today">Playing today</option><option value="all">All teams</option></select><p id="availability-status" class="feed-status"></p><div id="availability"></div></section>
-      <section id="league-news"><h3>Around the league</h3><p class="news-intro">Read the full stories on ESPN.</p><p id="news-status" class="feed-status"></p><div id="news"></div></section></div>
+      <section id="league-news"><h3>Around the league</h3><p id="news-status" class="feed-status"></p><div id="news"></div></section></div>
     </section>
     <section id="compare" class="tab-pane" role="tabpanel" aria-labelledby="tab-compare" hidden>
-      <h2>Compare matchups</h2><p class="compare-intro">Compare any two teams with the Team model using current game results. This comparison does not apply an injury adjustment.</p>
+      <h2>Try a matchup</h2><p class="compare-intro">Choose the home and away teams for a hypothetical game.</p>
       <form id="compare-form" class="matchup-controls"><div><label for="home">Home team</label><select id="home" required></select></div><div><label for="away">Away team</label><select id="away" required></select></div><div class="date-control"><label for="matchup-date">Hypothetical game date</label><input id="matchup-date" type="date" required><p id="date-help" class="feed-status"></p></div><details class="rest-assumptions"><summary>Rest assumptions <span class="feed-status">Optional</span></summary>
         <p>Choose how many days have passed since each team last played. One day means a back-to-back: the team played yesterday and plays again on the chosen date.</p>
         <div class="rest-controls"><div><label for="home-rest"><span id="home-rest-team">Home team</span> · days since last game</label><select id="home-rest" aria-describedby="home-rest-status"><option value="">Use game history</option><option value="1">1 day (played yesterday)</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7+ days</option></select><p id="home-rest-status" class="feed-status">Back-to-back: from game history</p></div><div><label for="away-rest"><span id="away-rest-team">Away team</span> · days since last game</label><select id="away-rest" aria-describedby="away-rest-status"><option value="">Use game history</option><option value="1">1 day (played yesterday)</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7+ days</option></select><p id="away-rest-status" class="feed-status">Back-to-back: from game history</p></div></div>
@@ -101,7 +102,6 @@
         <button id="reset-rest" class="btn" type="button">Use game history</button>
       </details><button class="btn compare-button" type="submit">Compare matchup</button></form>
       <div id="custom-result" aria-live="polite"></div>
-      <details class="comparison-assumptions"><summary>About this comparison</summary><p>The chosen date sets the hypothetical schedule. The Team model uses results available today, without an injury adjustment.</p></details>
     </section>
     <section id="archive" class="tab-pane" role="tabpanel" aria-labelledby="tab-archive" hidden>
       <div class="archive-heading"><h2>Game archive</h2><a href="#archive-games" id="archive-jump">Browse game details</a></div>
@@ -137,7 +137,7 @@
     </section>
     <section id="vegas" class="tab-pane" role="tabpanel" aria-labelledby="tab-vegas" hidden>
       <h2>DARKO vs. sportsbooks</h2>
-      <p>See where DARKO and sportsbooks disagree, then check the results. Sportsbook win chances are calculated from both teams’ moneyline odds (odds of winning outright), with the bookmaker’s built-in markup removed.</p>
+      <p>Compare the chance each gives the same team to win.</p>
       <div class="archive-controls">
         <div><label for="vegas-range">Date range</label><select id="vegas-range" disabled></select></div>
         <div><label for="vegas-search">Find a game</label><input id="vegas-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
@@ -145,7 +145,7 @@
       </div>
       <p id="vegas-status" class="feed-status" role="status">Loading comparisons…</p>
       <div id="vegas-summary" class="vegas-summary"></div>
-      <details class="comparison-assumptions"><summary>How to read the comparison</summary>
+      <details class="comparison-assumptions"><summary>How we compare odds</summary><p>We use both teams’ moneyline prices and remove the sportsbook’s markup to estimate its win chances.</p>
         <p>If DARKO gives a team a 72% chance and the sportsbook gives it 65%, the difference is +7 percentage points. DARKO can give an underdog a better chance than the sportsbook does while still expecting it to lose.</p>
         <p>We check DraftKings moneylines on ESPN every five minutes before tipoff and stop updating the DARKO prediction once the game starts. After the game, we use ESPN’s reported closing odds where available. Those odds may differ from the final price you could have placed a bet at. Games with missing predictions or prices are excluded from the comparison.</p>
         <p>The November 6 odds were collected after the games and appear in a separate retrospective comparison. A labeled FanDuel article price may fill a gap in the primary source. A positive difference, especially over a few games, is not enough to show a betting advantage.</p>
@@ -155,7 +155,7 @@
     </section>
     <section id="upsets" class="tab-pane" role="tabpanel" aria-labelledby="tab-upsets" hidden>
       <h2>Upset Watch</h2>
-      <p>Compare each underdog’s win chance from the sportsbooks, DARKO and the original Team model. Recent results and injury reports add context to those predictions.</p>
+      <p>How often could the underdog win? At 40%, it is still more likely to lose.</p>
       <div class="archive-controls upset-controls">
         <div><label for="upset-range">Date range</label><select id="upset-range" disabled></select></div>
         <div><label for="upset-search">Find a game</label><input id="upset-search" type="search" placeholder="Team, matchup, or date" maxlength="100"></div>
@@ -163,9 +163,13 @@
         <div><label for="upset-view">Show</label><select id="upset-view"><option value="upcoming">Upcoming</option><option value="all">All games</option><option value="completed">Completed</option><option value="saved">Saved comparisons</option><option value="wins">Upset wins</option><option value="close">Close losses</option><option value="other">Other losses</option><option value="unclassified">Losses with overtime unknown</option></select></div>
       </div>
       <p id="upset-status" class="feed-status" role="status">Loading underdog comparisons…</p>
+
+      <div id="upset-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
+      <button id="upset-more" class="btn" type="button" hidden>Show 30 more games</button>
+      <div id="upset-results"></div>
       <details class="comparison-assumptions"><summary>How Upset Watch works</summary>
         <h3>Which games are included</h3>
-        <p>The underdog is the team with a sportsbook win chance below 50%, after removing the bookmaker’s margin. All three percentages refer to that team. At 40%, it is still more likely to lose than win.</p>
+        <p>The underdog is the team with a sportsbook win chance below 50%, after removing the bookmaker’s margin. All three percentages refer to that team.</p>
         <p>DARKO uses player ratings and expected minutes. The original Team model uses team strength, recent results, home court and rest. If the sportsbook gives an underdog 30% and DARKO gives it 40%, DARKO rates its chance 10 percentage points higher.</p>
         <h3>When comparisons are saved</h3>
         <p>We save the first valid comparison between 60 and 50 minutes before scheduled tipoff. Earlier previews can change and do not count in the results. Saved odds and predictions stay fixed, even if the favorite changes. A rescheduled start needs a new comparison.</p>
@@ -176,20 +180,17 @@
         <p>Results separate upset wins, close losses and other losses. A close loss means losing by five or fewer points, or losing in overtime; it still counts as a loss. A larger loss stays unclassified if overtime is unknown. The watch predicts wins, not the chance of a close loss.</p>
         <p>This watch includes sportsbook underdogs below 50%. The study used moneyline odds of +120 or longer, or an adjusted chance of 45% or less, with prices collected closer to tipoff. Its historical results are shown separately from this watch’s saved comparisons.</p>
       </details>
-      <div id="upset-results"></div>
-      <div id="upset-games" aria-busy="true"><div class="forecast-skeleton is-compact" aria-hidden="true"></div></div>
-      <button id="upset-more" class="btn" type="button" hidden>Show 30 more games</button>
     </section>
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
-      <p class="guide-links"><a href="#model-guide">How the models work</a> · <a href="#historical-accuracy-title">Historical tests</a> · <a href="#live-accuracy-title">Current results</a> · <a href="#guide-betting">Betting policy</a></p>
-      <h3>Win chance</h3><p id="guide-win-chance">Win chance estimates how likely a team is to win before tipoff. A reliable 60% estimate would mean about 60 wins in 100 comparable games. The two teams’ chances add up to 100%. Even a strong favorite can lose.</p>
+      <p class="guide-links"><a href="#guide-win-chance">Win chance</a> · <a href="#guide-projected-score">Projected score</a> · <a href="#model-guide">How the models work</a> · <a href="#historical-accuracy-title">Historical tests</a> · <a href="#live-accuracy-title">Current results</a> · <a href="#guide-betting">Simulated bets</a></p>
+      <h3>Win chance</h3><p id="guide-win-chance">A reliable 60% forecast means about 60 wins in 100 similar games. We estimate each team’s chance before tipoff. The two teams’ chances add up to 100%. Even a strong favorite can lose.</p>
 
       <h3>Projected score</h3><p id="guide-projected-score">The projected score estimates each team’s average final points, including overtime. The Team model estimates total points and the gap between the teams separately. DARKO uses player ratings, expected minutes and pace to estimate scores. Scores are rounded estimates; the Team score and win chance can favor different teams.</p>
-      <p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p>
+      <details><summary>How scores are rounded</summary><p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p></details>
       <h3>Factors behind the pick</h3><p id="guide-why-pick">The Team model weighs team strength, recent scoring margins, home court and rest. Each game shows up to two factors supporting either side, ranked by their contribution to its win chance. The learned weights determine how much each factor matters. Recent reports of players out for medical reasons can also adjust the Team win chance, while DARKO uses player ratings and expected minutes.</p>
-      <p><strong>Which model am I seeing?</strong> Today lets you choose DARKO or Team. Betting picks tests a separate moneyline model combining sportsbook consensus with DARKO. Its raw price comparison uses DARKO directly. Compare uses Team. Archive shows both; Vegas compares DARKO with sportsbooks. Upset Watch shows all three win chances for the same underdog.</p>
-      <h3 id="guide-betting">How betting picks learns</h3><p>Betting picks is a separate simulated moneyline strategy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p>
+
+      <details id="guide-betting"><summary>How simulated bets are selected</summary><p>Betting picks is a separate simulated moneyline strategy. It learns from all eligible settled games, not just selected bets, after an initial 200-game collection period. That minimum is a policy choice, not proof of profit. Weekly training produces candidates for locked 28-day tests before promotion. Saved picks keep their original prices and model version. The paper record uses one-unit stakes at observed prices, not actual sportsbook fills.</p></details>
       <section aria-labelledby="historical-accuracy-title">
         <h3 id="historical-accuracy-title">Historical winner accuracy</h3>
         <p>The share of games where each model picked the winning team.</p>
@@ -212,7 +213,7 @@
           <thead><tr><th scope="col">Model</th><th scope="col">Correct picks</th><th scope="col">Accuracy</th></tr></thead>
           <tbody id="guide-live-accuracy" aria-live="polite"></tbody>
         </table></div>
-        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log. Rebuilt DARKO estimates, historical Team replays and even picks are excluded; rebuilt estimates and replays remain available separately in Archive. This table covers all saved game forecasts, not just Picks of the Day. Each model may cover different games, and a small sample cannot establish which is better.</p>
+        <p>These results compare saved pregame predictions with ESPN finals. They include verified earlier Team records recovered from our prediction log. Rebuilt DARKO estimates, historical Team replays and even picks are excluded; rebuilt estimates and replays remain available separately in Archive. This table covers all saved game forecasts, not just simulated bets. Each model may cover different games, and a small sample cannot establish which is better.</p>
       </section>
       <details id="model-guide" class="model-guide">
         <summary>How the model works</summary>

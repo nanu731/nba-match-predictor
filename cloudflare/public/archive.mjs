@@ -340,7 +340,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
           ${drawChart(points,key,false,width,escape,season)}
           <div class="archive-error-title"><h4>${key==='win'?'Pick by game':'Error by game'}</h4><p>${key==='win'?'Each pick is correct, incorrect or 50–50.':key==='margin'?'Actual home margin minus projected home margin. +3 means home’s margin was 3 points higher than projected; zero is an exact match.':'Actual combined points minus projected combined points. +3 means the teams scored 3 more points than projected; zero is an exact match.'}</p></div>
           ${drawChart(points,key,true,width,escape,season)}
-        </div><p class="feed-status archive-chart-hint">Each dot is one game. Select a dot, or use the keyboard-accessible game details below.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
+        </div><p class="feed-status archive-chart-hint">Select a point or browse game details below.${width>availableWidth?' Scroll the chart for more games.':''}</p></figure>`;
       }).join('');
     }).join('');
     const coverageParts=data.coverage_parts??(data.coverage?[data.coverage]:[]);

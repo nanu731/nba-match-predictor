@@ -133,20 +133,15 @@ function logo(row,side) {
   if(!safeLogo(url)) return '<span class="team-logo" aria-hidden="true"></span>';
   return `<span class="team-logo is-loading"><img src="${escape(url)}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>`;
 }
-function score(result,home,away,p) {
-  const value=result.score;
-  if(!value?.available) return `<p class="score-unavailable">${escape(value?.reason??'Score unavailable.')}</p>`;
-  const {home:h,away:a}=roundedScore(value.home_points,value.away_points);
-  return `<div class="score-preview"><p class="score-label">Projected score</p><p class="expected-points">${h===a?'Equal projected scores':`${escape(home)} <strong>${h}</strong> · ${escape(away)} <strong>${a}</strong>`}</p>
-    <details class="score-explanation"><summary>Score calculation</summary><p>${result.model_id?.startsWith('darko_')?'We use projected player contributions, the expected number of possessions and home court to estimate the score.':'We estimate total points from recent scoring and the margin from team strength, home court and rest.'}</p><p>Projected lead: ${escape(value.margin>=0?home:away)} by ${Math.abs(value.margin).toFixed(1)}. Total: ${value.total.toFixed(1)} points.</p><p>These scores are estimated averages, including overtime. Actual scores will vary.</p></details>
-    ${Number.isFinite(p)&&(p-.5)*value.margin<0?'<p class="score-disagreement">We calculate win chance and projected score as separate estimates. In this matchup, they favor different teams.</p>':''}</div>`;
-}
 function estimate(result,row) {
   const p=result?.available?result.probability:null;
   const known=Number.isFinite(p)&&p>=0&&p<=1;
+  const score=result?.score;
+  const points=score?.available?roundedScore(score.home_points,score.away_points):null;
   const side=name=>{
     const home=name==='home',favorite=known&&(home?p>.5:p<.5);
-    return `<div class="team-score-row${favorite?' is-favored':''}">${logo(row,name)}<div class="team-identity"><span class="team-role">${home?'Home':'Away'}${favorite?' · Favored':''}</span><span class="team-name">${escape(row[`${name}_team`])}</span></div>${known?`<strong class="team-chance">${(100*(home?p:1-p)).toFixed(1)}%</strong>`:''}</div>`;
+    const role=(home?'Home':'Away')+(favorite?' · Favored':'');
+    return `<tr><th scope="row"><div class="forecast-team">${logo(row,name)}<span><span class="team-role">${role}</span>${escape(row[name+'_team'])}</span></div></th><td>${known?((home?p:1-p)*100).toFixed(1)+'%':'—'}</td><td>${points?points[name]:'—'}</td></tr>`;
   };
   const drivers=[...(result?.drivers??[])].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution));
   const explanation=[true,false].map(home=>{
@@ -154,10 +149,16 @@ function estimate(result,row) {
     return signals.length?`<p class="driver-summary"><strong>For ${escape(home?row.home_team:row.away_team)}:</strong> ${signals.map(item=>escape(item.signal==='projected players and minutes'?'player ratings and expected playing time':item.signal)).join(', ')}.</p>`:'';
   }).join('');
   const ratingDate=result?.ratings_through?formatDate(`${result.ratings_through}T12:00:00Z`):'';
-  return `${side('home')}${side('away')}${known?`<div class="probability-labels"><span>Home win chance</span><span class="bar-midpoint-label" aria-hidden="true">50%</span><span>Away win chance</span></div><div class="probability-track" aria-hidden="true"><span class="probability-side ${p>.5?'is-favored':''}" style="width:${100*p}%"></span><span class="probability-side ${p<.5?'is-favored':''}" style="width:${100*(1-p)}%"></span></div>${p===.5?'<p class="favorite-label">Equal win chances · 50.0% each</p>':''}`:empty('Win chance unavailable',result?.reason)}
+  return `<table class="forecast-table"><thead><tr><th scope="col">Team</th><th scope="col">Win chance</th><th scope="col">Projected points</th></tr></thead><tbody>${side('away')}${side('home')}</tbody></table>
+    ${known?(p===.5?'<p>Equal win chances</p>':''):empty('Win chance unavailable',result?.reason)}
+    ${points?(points.home===points.away?'<p>Equal projected scores</p>':''):`<p class="feed-status">${escape(score?.reason??'Score unavailable.')}</p>`}
+    ${points&&known&&(p-.5)*score.margin<0?'<p class="score-disagreement">Win chance and projected score favor different teams in this matchup.</p>':''}
     ${result?.injuries? `<p class="injury-context-note">Injury adjustment: ${result.injuries.home} home and ${result.injuries.away} away players reported out for medical reasons. Home win chance before adjustment: ${(100*result.injuries.baseline_probability).toFixed(1)}%.</p>` : ''}
     ${result?.minute_assumptions?.length?`<p class="injury-context-note"><strong>Minutes assumption:</strong> ${result.minute_assumptions.map(player=>`${escape(player.name)} (${escape(player.team)})`).join(', ')} — DARKO supplied no numeric projected minutes; this prediction assumes 0 minutes.</p>`:''}
-    ${score(result??{},row.home_team,row.away_team,p)}${known?`<details class="estimate-details"><summary>${result.model_id?.startsWith('darko_')?'What DARKO uses':'Factors behind the pick'}</summary>${explanation||'<p>We estimate win chance from previous games.</p>'}${ratingDate?`<p class="feed-status">DARKO ratings through ${escape(ratingDate)} · ESPN player reports</p>`:''}</details>`:''}`;
+    <details class="estimate-details"><summary>Why this forecast?</summary>${explanation}
+      ${points?`<p>${result.model_id?.startsWith('darko_')?'Expected minutes weight each player’s contribution. Pace sets how many possessions each team gets.':'Recent scoring sets the total. Team strength, recent margins, home court and rest shape the projected lead.'}</p>`:''}
+      ${points?`<p>Projected margin: ${score.margin===0?'Even':escape(score.margin>0?row.home_team:row.away_team)+' by '+Math.abs(score.margin).toFixed(1)} · Total: ${score.total.toFixed(1)} points, including overtime.</p>`:''}
+      ${ratingDate?`<p class="feed-status">DARKO ratings through ${escape(ratingDate)} · ESPN injury reports</p>`:''}</details>`;
 }
 function renderToday() {
   const viewSlate=schedulePreview??slate;
@@ -170,10 +171,11 @@ function renderToday() {
   const darko=forecastModel==='darko';
   const slateRows=viewSlate?.schedule.data??[];
   const pregameRow=row=>Date.parse(row.tipoff_utc)>now()&&row.status==='STATUS_SCHEDULED';
-  const darkoMissing=darko&&slateRows.some(pregameRow)&&!slateRows.some(row=>
+  $('forecast-model').hidden=!!schedulePreview;
+  const darkoMissing=!schedulePreview&&darko&&slateRows.some(pregameRow)&&!slateRows.some(row=>
     pregameRow(row)&&row.darko_prediction?.available&&row.darko_prediction.valid_until>now());
-  $('forecast-model-note').textContent=schedulePreview?'Tomorrow’s fixtures only. Current-day ratings and rotations are not reused as tomorrow’s forecasts.':darkoMissing?
-    'DARKO is unavailable. Eligible games show a clearly labelled Team model backup.':
+  $('forecast-model-note').textContent=schedulePreview?'Forecasts appear on game day when player projections are available.':darkoMissing?
+    'DARKO forecasts are unavailable. Team forecasts appear where available.':
     darko?'DARKO uses player ratings and expected minutes.':
     'Forecasts use team strength, recent results, rest and available injury reports.';
   $('use-team-forecast').hidden=!darkoMissing;
@@ -181,7 +183,7 @@ function renderToday() {
   let rows=slateRows;
   $('date-label').textContent=`${dateLabel(viewSlate.date)} · ${rows.length} games`;
   const stale=viewSlate.schedule.stale||now()-Date.parse(viewSlate.schedule.retrieved_at)>1200000;
-  $('today-freshness').textContent=[stale?'Showing saved games. Updates unavailable':viewSlate.refreshFailed?'Showing the last loaded games. Updates unavailable':null,formatTime(viewSlate.schedule.retrieved_at)?`Schedule updated ${formatTime(viewSlate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
+  $('today-freshness').textContent=[stale?'Showing saved games. Updates unavailable':viewSlate.refreshFailed?'Showing the last loaded games. Updates unavailable':null,(stale||viewSlate.refreshFailed)&&formatTime(viewSlate.schedule.retrieved_at)?`Schedule updated ${formatTime(viewSlate.schedule.retrieved_at)}`:null].filter(Boolean).join(' · ');
   const filter=$('schedule-team').value;
   if(filter==='favorites') rows=rows.filter(row=>[row.home_id,row.away_id].some(id=>preferences.favorites.includes(id)));
   else if(filter!=='all') rows=rows.filter(row=>[row.home_id,row.away_id].includes(filter));
@@ -197,20 +199,21 @@ function renderToday() {
     const validUntil=choice?.model==='team'?viewSlate.team_valid_until:result?.valid_until;
     const fresh=validUntil==null||now()<validUntil;
     const playable=!!choice;
-    const reports=`<button type="button" class="game-context-button" data-game="${escape(row.game_id)}" aria-label="Player reports for ${escape(row.away_team)} and ${escape(row.home_team)}">Player reports</button>`;
+    const reports=`<button type="button" class="game-context-button" data-game="${escape(row.game_id)}" aria-label="Player reports for ${escape(row.away_team)} and ${escape(row.home_team)}">Injury reports</button>`;
     const label=`${row.away_team} at ${row.home_team}`;
     const heading=`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${escape(row.status.replace('STATUS_','').replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase()))}</span></div>`;
-    if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" data-expires="${Math.min(Date.parse(row.tipoff_utc),Date.parse(viewSlate.schedule.retrieved_at)+1200000,validUntil??Infinity,result?.injuries?.valid_until??Infinity)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4>${heading}${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${choice.fallback?'<p class="withheld-note"><strong>Team model backup</strong> · DARKO inputs are unavailable for this game.</p>':''}${estimate(result,row)}${reports}</article>`);
+    const modelLabel=choice?.fallback?'Team model backup · DARKO unavailable':choice?.model==='darko'?'DARKO-based':'Team model';
+    if(playable) available.push(`<article class="game-row" data-game-card="${escape(row.game_id)}" data-expires="${Math.min(Date.parse(row.tipoff_utc),Date.parse(viewSlate.schedule.retrieved_at)+1200000,validUntil??Infinity,result?.injuries?.valid_until??Infinity)}" aria-label="${escape(label)}"><h4 class="visually-hidden">${escape(label)}</h4><div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${modelLabel}</span></div>${row.neutral_site?'<p class="venue-note">Neutral venue</p>':''}${estimate(result,row)}${reports}</article>`);
     else {
       const hasStarted=row.completed||['STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD','STATUS_FINAL'].includes(row.status)||Date.parse(row.tipoff_utc)<=now();
-      const reason=schedulePreview?'Forecasts will appear on game day when current inputs are available.':darkoMissing&&pregame?'':stale||!fresh?'Updated pregame forecasts unavailable.':result?.reason??'Forecast unavailable.';
+      const reason=schedulePreview?'':darkoMissing&&pregame?'':stale||!fresh?'Updated pregame forecasts unavailable.':result?.reason??'Forecast unavailable.';
       const actual=Number.isFinite(row.home_score)&&Number.isFinite(row.away_score)?`${escape(row.away_team)} <strong>${row.away_score}</strong> · ${escape(row.home_team)} <strong>${row.home_score}</strong>`:'Score not available yet';
       const resultHeading=hasStarted?`<div class="game-heading"><p>${formatTime(row.tipoff_utc)}</p><span class="game-status">${row.completed?'Final':row.status==='STATUS_POSTPONED'?'Postponed':row.status==='STATUS_CANCELED'?'Canceled':row.status==='STATUS_SCHEDULED'?'Awaiting status update':'In progress'}</span></div>`:heading;
-      (hasStarted?started:other).push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${resultHeading}${hasStarted?`<p>${actual}</p><p><a href="${gameLink(row)}">Saved prediction &amp; result</a></p>`:reason?`<p class="withheld-note">${escape(reason)}</p>`:''}${reports}</article>`);
+      (hasStarted?started:other).push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${escape(label)}</h4>${schedulePreview&&row.status==='STATUS_SCHEDULED'?`<p class="feed-status">${formatTime(row.tipoff_utc)}</p>`:resultHeading}${hasStarted?`<p>${actual}</p><p><a href="${gameLink(row)}">Saved prediction &amp; result</a></p>`:reason?`<p class="withheld-note">${escape(reason)}</p>`:''}${reports}</article>`);
     }
   }
   const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
-  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming games</h3><div class="game-list">${available.join('')}</div></section>`:''}${started.length?`<section class="slate-section secondary-slate"><h3>Started and completed games</h3><div class="game-list game-list-secondary">${started.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>Forecasts not available</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
+  $('schedule').innerHTML=`${available.length?`<section class="slate-section"><h3>Upcoming games</h3><div class="game-list">${available.join('')}</div></section>`:''}${started.length?`<section class="slate-section secondary-slate"><h3>Started and completed games</h3><div class="game-list game-list-secondary">${started.join('')}</div></section>`:''}${other.length?`<section class="slate-section secondary-slate"><h3>${schedulePreview?'Scheduled matchups':'Forecasts not available'}</h3><div class="game-list game-list-secondary">${other.join('')}</div></section>`:''}`;
   for(const [id,className] of opened) {if(id) $('schedule').querySelector(`[data-game-card="${CSS.escape(id)}"] details.${className}`)?.setAttribute('open','');}
   for(const button of $('schedule').querySelectorAll('[data-game]')) button.addEventListener('click',()=>{
     selectedMatchup=viewSlate.schedule.data.find(row=>row.game_id===button.dataset.game);setupTeams();$('availability-team').value='matchup';renderPlayers();activate('players');$('availability-team').focus({preventScroll:true});
@@ -254,7 +257,7 @@ function setupTeams() {
   }
   $('compare-form').querySelector('[type="submit"]').disabled=!choices.length;
 }
-function invalidateComparison() {comparisonVersion++;compareRequest?.abort();$('custom-result').removeAttribute('aria-busy');$('custom-result').innerHTML=empty('Select a matchup','Choose two teams and a date, then select Compare matchup.');}
+function invalidateComparison() {comparisonVersion++;compareRequest?.abort();$('custom-result').removeAttribute('aria-busy');$('custom-result').innerHTML='';}
 function updateRestControls(rest=null) {
   for(const side of ['home','away']) {
     $(`${side}-rest-team`).textContent=team($(side).value)?.team??`${side==='home'?'Home':'Away'} team`;
@@ -328,7 +331,7 @@ $('compare-form').addEventListener('submit',async event=>{
   for(const side of ['home','away']) if($(`${side}-rest`).value) params.set(`${side}_rest`,$(`${side}-rest`).value);
   const key=params.toString(),cached=comparisonCache.get(key);
   const row={home_id:home,away_id:away,home_team:team(home)?.team??'Home team',away_team:team(away)?.team??'Away team'};
-  const card=result=>`<section class="comparison-scorecard" aria-label="Hypothetical matchup forecast"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Team model · Hypothetical game date: ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
+  const card=result=>`<section class="comparison-scorecard" aria-label="Hypothetical matchup forecast"><h3>${escape(row.away_team)} at ${escape(row.home_team)}</h3><div class="comparison-metadata"><p>Team model · Current results, no injury adjustment · ${formatDate(`${date}T12:00:00Z`)}</p></div>${restComparison(result,row)}${estimate(result.prediction,row)}</section>`;
   target.setAttribute('aria-busy','true');
   target.innerHTML=`<p class="loading-status" role="status">${cached?'Checking for an updated comparison…':'Calculating forecast…'}</p>${cached?card(cached):skeleton}`;
   try {

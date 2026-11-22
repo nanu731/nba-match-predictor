@@ -22,8 +22,8 @@ function dom(t) {
 test('warmup shows real progress and all-time paper accounting without inventing a selection',async t=>{
   const $=dom(t),ui=setupBetting({json:async()=>snapshot(),escape});
   await ui.refresh();
-  assert.match($('betting-learning').innerHTML,/17 \/ 200 completed games with usable data/);
-  assert.match($('betting-learning').innerHTML,/does not prove profitability/);
+  assert.match($('betting-learning').innerHTML,/17 \/ 200 qualifying games/);
+  assert.match($('betting-policy-details').innerHTML,/does not prove profitability/);
   assert.match($('betting-status').textContent,/No simulated bets/);
   assert.match($('betting-summary').innerHTML,/Not available yet/);
   assert.doesNotMatch($('betting-games').innerHTML,/paper stake/);

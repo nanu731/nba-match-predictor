@@ -49,7 +49,7 @@ try {
   assert.equal(await page.locator('.daily-pick').count(),0,'old forecast cards are replaced');
   assert.match(await page.locator('#betting-status').innerText(),/No simulated bets/);
   assert.match(await page.locator('#profit-picks').innerText(),/No real bets are placed/);
-  assert.match(await page.locator('#betting-learning').innerText(),/does not prove profitability/);
+  assert.match(await page.locator('#betting-policy-details').textContent(),/does not prove profitability/);
   assert.equal(await page.locator('#betting-record').getAttribute('open'),null);
   await page.locator('#betting-record > summary').click();
   assert.match(await page.locator('#betting-summary').innerText(),/Not available yet/);
