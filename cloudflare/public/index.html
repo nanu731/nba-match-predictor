@@ -38,14 +38,13 @@
     <div class="section-tools"><label class="mobile-sections-label" for="mobile-sections">Section<select id="mobile-sections"><option value="today">Today</option><option value="picks">Simulated bets</option><option value="players">Injuries &amp; news</option><option value="compare">Try a matchup</option><option value="archive">Archive</option><option value="vegas">Model vs. sportsbooks</option><option value="upsets">Upset Watch</option><option value="guide">Guide</option></select></label></div>
     <p id="page-status" role="status" aria-live="polite">Loading games and player reports…</p>
     <section id="today" class="tab-pane" role="tabpanel" aria-labelledby="tab-today">
-      <div class="slate-toolbar"><div class="section-heading"><h2 id="schedule-heading">Today’s games</h2><p id="date-label"></p></div><div class="team-filter"><label for="schedule-team">Team</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
+      <div class="slate-toolbar"><div class="section-heading"><h2 id="schedule-heading">Today’s games</h2><p id="date-label"></p><p id="forecast-model-note" class="feed-status" role="status">DARKO uses player ratings and expected minutes.</p></div><div class="team-filter"><label for="schedule-team">Team</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
       <div class="schedule-browse"><div role="group" aria-label="Game date"><button type="button" id="schedule-yesterday">Yesterday</button><button type="button" id="schedule-today" aria-pressed="true">Today</button><button type="button" id="schedule-tomorrow" aria-pressed="false">Tomorrow</button></div>      <fieldset id="forecast-model" class="forecast-model"><legend>Forecast model</legend><div class="model-options">
         <label><input type="radio" name="forecast-model" value="darko" checked><span>DARKO-based</span></label>
         <label><input id="team-model-option" type="radio" name="forecast-model" value="team"><span>Team model</span></label>
       </div></fieldset></div>
       <p id="today-freshness" class="today-freshness"></p>
 
-      <p id="forecast-model-note" class="feed-status" role="status">DARKO uses player ratings and expected minutes.</p>
       <button id="use-team-forecast" class="btn" type="button" hidden>Show Team forecasts</button>
       <div id="schedule" aria-busy="true"><div class="game-list" aria-hidden="true"><div class="forecast-skeleton"></div><div class="forecast-skeleton"></div></div></div>
       <details class="team-preferences"><summary>Team preferences</summary><button type="button" id="follow-team" disabled>Follow selected team</button><button type="button" id="reset-preferences">Reset teams &amp; model</button><span id="preferences-status" class="feed-status" role="status"></span></details>
