@@ -30,6 +30,20 @@ Run the read-only query in `cloudflare/scripts/evaluate-spreads.sql` for interim
 
 The retrospective script `scripts/spread_margin_benchmark.py` reads public monthly Archive snapshots. Original Team and DARKO estimates with identical pregame issue times provide a model-only development comparison. Those earlier records typically came from a different forecast horizon. They do not count toward the prospective comparison.
 
+### Daily spread picks, November 8 through December 4, 2026
+
+Before the all-game trial, Spread Spotlight saved one eligible game on a day when it could make a pick. It chose the largest available disagreement between DARKO and the posted spread at selection time. All 24 saved picks matched a final, and every saved line came from DraftKings. DARKO's side covered 11 times and missed 13 times (45.8%, zero pushes).
+
+| Forecast on those same 24 games | Average margin miss |
+|---|---:|
+| DraftKings at selection time | 12.792 points |
+| Half DraftKings, half DARKO | 13.193 points |
+| DARKO | 13.856 points |
+
+Moving halfway toward DraftKings reduced DARKO's margin error but still missed by more than DraftKings alone. The midpoint picks the same side of the spread as DARKO every time. This small, deliberately selected sample gives no reason to give extra weight to a large disagreement. It cannot measure accuracy across the full schedule.
+
+The read-only query in `cloudflare/scripts/evaluate-archived-spread-picks.sql` checks the saved quote, issue time, teams, tipoff and selected side before grading against the final score.
+
 ### Archived opening and closing lines, 2024–25
 
 We matched 1,151 of the 1,152 eligible Team validation forecasts to ESPN BET's paired opening handicaps. All 1,151 also had paired closing handicaps. One game lacked a verified opening pair. The script requires matching event and team IDs, the named provider, and equal and opposite home and away lines. It reads the archived handicap field separately from the price paid on a winning bet.
