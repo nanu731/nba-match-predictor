@@ -8,7 +8,6 @@ import {setupPicks} from './picks.mjs';
 
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const safeLogo=url=>typeof url==='string'&&/^https:\/\/a\.espncdn\.com\/(i\/teamlogos\/nba\/|guid\/)[A-Za-z0-9/_-]+\.png$/.test(url);
 const safeNews=url=>typeof url==='string'&&/^https:\/\/([A-Za-z0-9-]+\.)*espn\.com\//.test(url)&&!/[\s\\]/.test(url);
 const formatTime=value=>Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(value)):'';
 const formatDate=value=>Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'2-digit',year:'numeric'}).format(new Date(value)):'';
@@ -36,8 +35,8 @@ const team=id=>teams().find(row=>row.team_id===id);
 const option=(value,label)=>`<option value="${escape(value)}">${escape(label)}</option>`;
 const archive=setupArchive({json,team,teams,escape,empty,dateLabel});
 const vegas=setupVegas({json,escape,dateLabel});
-const upsets=setupUpsets({json,escape,dateLabel,team});
-const picks=setupPicks({json,escape,logo,dateLabel});
+const upsets=setupUpsets({json,escape,dateLabel});
+const picks=setupPicks({json,escape});
 
 let accuracyLoading=false;
 async function refreshAccuracy() {
@@ -128,11 +127,6 @@ for(const [index,button] of [...document.querySelectorAll('[role="tab"]')].entri
     if(target!==undefined) {event.preventDefault();activate(tabs[target].dataset.panel,true);}
   });
 }
-function logo(row,side) {
-  const id=row[`${side}_id`],metadata=team(id),url=row[`${side}_logo`]??metadata?.logo;
-  if(!safeLogo(url)) return '<span class="team-logo" aria-hidden="true"></span>';
-  return `<span class="team-logo is-loading"><img src="${escape(url)}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>`;
-}
 function estimate(result,row) {
   const p=result?.available?result.probability:null;
   const known=Number.isFinite(p)&&p>=0&&p<=1;
@@ -141,7 +135,7 @@ function estimate(result,row) {
   const side=name=>{
     const home=name==='home',favorite=known&&(home?p>.5:p<.5);
     const role=(home?'Home':'Away')+(favorite?' · Favored':'');
-    return `<tr><th scope="row"><div class="forecast-team">${logo(row,name)}<span><span class="team-role">${role}</span>${escape(row[name+'_team'])}</span></div></th><td>${known?((home?p:1-p)*100).toFixed(1)+'%':'—'}</td><td>${points?points[name]:'—'}</td></tr>`;
+    return `<tr><th scope="row"><div class="forecast-team"><span><span class="team-role">${role}</span>${escape(row[name+'_team'])}</span></div></th><td>${known?((home?p:1-p)*100).toFixed(1)+'%':'—'}</td><td>${points?points[name]:'—'}</td></tr>`;
   };
   const drivers=[...(result?.drivers??[])].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution));
   const explanation=[true,false].map(home=>{
@@ -393,8 +387,6 @@ async function load({full=false}={}) {
   else {requestedScheduleDate=null;syncTodayRoute();}
 }
 $('refresh').addEventListener('click',()=>{invalidateComparison();load({full:true});if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();});
-document.addEventListener('load',event=>{if(event.target.matches?.('.team-logo img')) event.target.parentElement.classList.remove('is-loading');},true);
-document.addEventListener('error',event=>{if(event.target.matches?.('.team-logo img')) {event.target.hidden=true;event.target.parentElement.classList.remove('is-loading');}},true);
 setInterval(()=>{if(!document.hidden&&slate&&[...$('schedule').querySelectorAll('[data-expires]')].some(card=>Number(card.dataset.expires)<=now())) renderToday();},60000);
 setInterval(()=>{if(!document.hidden) {load();if(!$('archive').hidden) archive.refresh();if(!$('guide').hidden) refreshAccuracy();if(!$('vegas').hidden) vegas.refresh();if(!$('upsets').hidden) upsets.refresh();if(!$('picks').hidden) picks.refresh();}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) {if(slate) renderToday();load();}});

@@ -21,7 +21,7 @@
 .header-actions { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
 .appearance-control { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--muted); }
 .appearance-control select { width: auto; }
-:root[data-theme="dark"] :is(.brand-mark, .team-logo) { background: #e8e9ec; border-radius: 6px; padding: 2px; }
+:root[data-theme="dark"] .brand-mark { background: #e8e9ec; border-radius: 6px; padding: 2px; }
 @media(max-width:700px) {
   .app-header { flex-wrap: wrap; }
   .header-actions { width: 100%; justify-content: space-between; }
@@ -75,9 +75,6 @@ h4 { font-size: 1.1rem; font-weight: 700; }
 .team-badge { --team-color: #15283f; --team-ink: #ffffff; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: 2px; font-size: 1rem; font-weight: 850; letter-spacing: -.04em; color: var(--team-ink); background: var(--team-color); }
 .team-badge.is-long { font-size: .75rem; letter-spacing: -.02em; }
 .team-badge.is-very-long { font-size: .65rem; }
-.team-logo { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; }
-.team-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.team-logo [hidden] { display: none !important; }
 .team-identity { min-width: 0; }
 .team-role { font-size: var(--type-meta); display: block; font-weight: 650; letter-spacing: .04em; }
 .team-name { font-size: 1rem; display: block; font-weight: 550; line-height: 1.2; overflow-wrap: anywhere; }
@@ -354,7 +351,6 @@ h2 { font-weight: 500; }
 /* Underdog comparisons use the same quiet, expandable rows as the archive. */
 .upset-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .upset-game > summary .upset-heading strong { margin: 0; }
-.upset-logo { object-fit: contain; flex: 0 0 32px; }
 .upset-state { font-size: var(--type-meta); color: var(--muted); font-weight: 500; }
 .upset-matchup { display: block; margin-top: .3rem; font-weight: 400; }
 .upset-probabilities, .upset-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; max-width: 44rem; margin: 1rem 0; }
@@ -463,8 +459,6 @@ body { font-variant-numeric: tabular-nums; }
 .forecast-skeleton.is-compact { max-width: 36rem; min-height: 13rem; }
 .forecast-skeleton.is-chart { min-height: 15rem; margin: 1rem 0; }
 @keyframes forecast-wait { from { opacity: .62; } to { opacity: 1; } }
-.team-logo.is-loading::before { content: ''; width: 1.65rem; height: 1.65rem; border-radius: 50%; background: var(--skeleton); filter: blur(3px); position: absolute; }
-.team-logo img { position: relative; }
 @media (prefers-reduced-motion: reduce) {
   :where(button, a[href], summary, select, input):active, .model-options input:active + span { transform: none; }
 }
@@ -477,7 +471,6 @@ body { font-variant-numeric: tabular-nums; }
 .daily-pick h4 { margin: 0; font-size: clamp(1.15rem,2vw,1.45rem); line-height: 1.15; text-wrap: balance; }
 .pick-winner { border-top: 3px solid var(--ink); }
 .pick-team { display: flex; align-items: center; gap: .8rem; }
-.pick-team .team-logo { flex: 0 0 40px; }
 .pick-matchup { margin: .8rem 0; color: var(--muted); font-size: var(--type-meta); }
 .pick-winner-chance { display: flex; align-items: baseline; gap: .5rem; margin: .5rem 0; }
 .pick-winner-chance strong { font-size: 1.8rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
@@ -637,7 +630,6 @@ body { font-variant-numeric: tabular-nums; }
 .forecast-table tbody tr {border-top:1px solid var(--line);}
 .forecast-table tbody td {font-size:1.2rem;font-weight:650;}
 .forecast-team {display:flex;align-items:center;gap:.5rem;line-height:1.25;}
-.forecast-team .team-logo {flex-shrink:0;}
 #today .schedule-browse {justify-content:space-between;margin-block:.4rem;}
 #forecast-model {display:flex;align-items:center;gap:.6rem;margin:.5rem 0;}
 #forecast-model legend {float:left;width:auto;margin:0 .5rem 0 0;}
@@ -646,6 +638,6 @@ body { font-variant-numeric: tabular-nums; }
 .header-actions {flex-wrap:wrap;}
 .section-tools {margin-block:.25rem;}
 @media(min-width:701px) {.section-tools {display:none;} .nav-tabs {overflow-x:auto;} .nav-tabs .nav-link {white-space:nowrap;padding-inline:.65rem;}}
-@media(max-width:700px) {.header-actions {gap:.5rem;} .appearance-control {flex-wrap:wrap;} #forecast-model {flex-wrap:wrap;} .forecast-team .team-logo {width:1.8rem;height:1.8rem;}}
+@media(max-width:700px) {.header-actions {gap:.5rem;} .appearance-control {flex-wrap:wrap;} #forecast-model {flex-wrap:wrap;}}
 
 @media(max-width:700px) { nav[aria-label="Predictor sections"] {display:none;} }

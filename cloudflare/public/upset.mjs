@@ -91,7 +91,7 @@ export function expireUpsetPreviews(games,now) {
   });
 }
 
-export function setupUpsets({json,escape,dateLabel,team}) {
+export function setupUpsets({json,escape,dateLabel}) {
   const $=id=>document.getElementById(id);
   const range=$('upset-range'),view=$('upset-view'),sort=$('upset-sort'),search=$('upset-search');
   const list=$('upset-games'),status=$('upset-status'),results=$('upset-results');
@@ -145,8 +145,6 @@ export function setupUpsets({json,escape,dateLabel,team}) {
       const side=usable?snapshot.underdog_side:null;
       const name=side?label(game,side):null;
       const title=name?`${escape(name)} upset chance`:`${escape(label(game,'away'))} at ${escape(label(game,'home'))}`;
-      const logo=side?team(game[`${side}_id`])?.logo:null;
-      const safeLogo=typeof logo==='string'&&/^https:\/\/a\.espncdn\.com\/(i\/teamlogos\/nba\/|guid\/)[A-Za-z0-9/_-]+\.png$/.test(logo);
       const q=usable?forDog(snapshot,snapshot.market_probability):null,p=usable?forDog(snapshot,snapshot.darko_probability):null;
       const t=usable&&probability(snapshot.team_probability)?forDog(snapshot,snapshot.team_probability):null;
       const evidence=usable?pregameEvidence(snapshot):null,opponent=side?label(game,side==='home'?'away':'home'):null;
@@ -176,7 +174,7 @@ export function setupUpsets({json,escape,dateLabel,team}) {
           <ul>${[...evidence.availability.dog.reports,...evidence.availability.opponent.reports].map(report=>`<li>${escape(report.athlete)} · news updated ${time(report.news_updated_at)}</li>`).join('')}</ul>`:''}
         ${/^https:\/\/www\.espn\.com\/nba\/game\/_\/gameId\/\d+$/.test(snapshot.source_url??'')?`<a href="${escape(snapshot.source_url)}">Odds source via ESPN</a>`:''}</details>`:
         `<p>${escape(readableReason(watch.reason??'No eligible pregame comparison was saved.'))}</p>`;
-      return `<details class="archive-game upset-game" data-upset-game="${escape(game.game_id)}"><summary><span class="upset-heading">${safeLogo?`<img class="upset-logo" src="${escape(logo)}" alt="" width="32" height="32" loading="lazy" decoding="async">`:''}<strong>${title}</strong><span class="upset-state">${watch.state==='preview'?'Preview · not scored':watch.state==='saved'?'Saved pregame':watch.state==='outside'?'Not tracked':'Unavailable'}${usable&&outcomeText?` · ${escape(outcomeText)}`:''}</span></span><span class="archive-game-date">${escape(dateLabel(game.date))} · ${escape(tag)}</span>${name?`<span class="upset-matchup">${escape(label(game,'away'))} at ${escape(label(game,'home'))}</span><span class="vegas-comparison">DARKO ${pct(p)} · Team ${pct(t)} · Sportsbook ${pct(q)}</span>`:''}</summary><div class="archive-game-body"><p><a href="${escape(gameLink(game))}">Saved forecasts, prices and result</a></p>${body}</div></details>`;
+      return `<details class="archive-game upset-game" data-upset-game="${escape(game.game_id)}"><summary><span class="upset-heading"><strong>${title}</strong><span class="upset-state">${watch.state==='preview'?'Preview · not scored':watch.state==='saved'?'Saved pregame':watch.state==='outside'?'Not tracked':'Unavailable'}${usable&&outcomeText?` · ${escape(outcomeText)}`:''}</span></span><span class="archive-game-date">${escape(dateLabel(game.date))} · ${escape(tag)}</span>${name?`<span class="upset-matchup">${escape(label(game,'away'))} at ${escape(label(game,'home'))}</span><span class="vegas-comparison">DARKO ${pct(p)} · Team ${pct(t)} · Sportsbook ${pct(q)}</span>`:''}</summary><div class="archive-game-body"><p><a href="${escape(gameLink(game))}">Saved forecasts, prices and result</a></p>${body}</div></details>`;
     }).join(''):(view.value==='upcoming'&&!search.value.trim()?'<p class="archive-chart-empty">No upcoming games remain in this range.</p><button type="button" id="upset-completed">View completed games</button>':'<p class="archive-chart-empty">No games match. Clear the search or try another date range.</p>');
     $('upset-completed')?.addEventListener('click',()=>{view.value='completed';render();});
     $('upset-more').hidden=games.length<=limit;

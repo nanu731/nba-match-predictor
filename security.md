@@ -123,7 +123,7 @@ headers themselves because static `_headers` does not cover generated responses.
 [Cloudflare header behavior](https://developers.cloudflare.com/workers/static-assets/headers/).
 
 - CSP restricts page scripts and connections to this origin, and images to this
-  origin and ESPN's image CDN; it blocks plugins, base-URL changes, framing and
+  origin; it blocks plugins, base-URL changes, framing and
   HTML form submission. JSON responses use a stricter `default-src 'none'` policy.
 - `frame-ancestors 'none'` and `X-Frame-Options: DENY` prevent framing.
 - HSTS requests HTTPS for one year on the served hostname, without preload or
@@ -131,8 +131,7 @@ headers themselves because static `_headers` does not cover generated responses.
 - `nosniff`, referrer policy, restricted browser permissions, same-origin resource
   policy and same-origin opener policy reduce unintended browser exposure.
 - External text is escaped before HTML insertion. Picks source links now allow
-  only the exact expected HTTPS ESPN/FanDuel paths; other source links and team
-  logos retain their existing allowlists. Blank-tab links use `noopener`.
+  only the exact expected HTTPS ESPN/FanDuel paths; other source links retain their existing allowlists. Blank-tab links use `noopener`.
 
 Inline styles remain allowed because the probability bars use inline widths.
 Inline scripts and `eval` are not allowed. CSP supplements escaping and URL

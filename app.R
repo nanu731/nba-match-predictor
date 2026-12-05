@@ -290,10 +290,9 @@ logistic_drivers <- function(model, result, game = NULL) {
 }
 
 team_badge <- function(game, side, fallback = TRUE) {
-  logo <- if (!is.null(game)) game[[paste0(side, "_logo")]] else NULL
   label <- if (!is.null(game)) game[[paste0(side, "_abbreviation")]] else NULL
   if (length(label) != 1L || is.na(label) || !grepl("^[[:alnum:]]{1,5}$", label)) {
-    if (!fallback && !safe_team_logo(logo)) return(NULL)
+    if (!fallback) return(NULL)
     label <- if (side == "home") "H" else "A"
   }
   color <- if (!is.null(game)) game[[paste0(side, "_color")]] else NULL
@@ -304,13 +303,8 @@ team_badge <- function(game, side, fallback = TRUE) {
     luminance <- sum(linear * c(.2126, .7152, .0722))
     style <- paste0("--team-color:#", color, ";--team-ink:", if (luminance > .179) "#000000" else "#ffffff")
   }
-  badge <- tags$span(class = paste("team-badge", if (nchar(label) > 3L) "is-long", if (nchar(label) > 4L) "is-very-long"),
+  tags$span(class = paste("team-badge", if (nchar(label) > 3L) "is-long", if (nchar(label) > 4L) "is-very-long"),
     style = style, `aria-hidden` = "true", label)
-  if (!safe_team_logo(logo)) return(badge)
-  badge$attribs$hidden <- NA
-  tags$span(class = "team-logo", `aria-hidden` = "true",
-    tags$img(src = logo, alt = "", width = "40", height = "40", loading = "lazy", decoding = "async",
-      referrerpolicy = "no-referrer", onerror = "this.hidden=true; this.nextElementSibling.hidden=false;"), badge)
 }
 team_score_rows <- function(home, away, probability = NULL, game = NULL, fallback_badges = TRUE) {
   row <- function(side, name, chance) {
@@ -324,24 +318,18 @@ team_score_rows <- function(home, away, probability = NULL, game = NULL, fallbac
   tags$div(class = "team-score-rows", row("home", home, probability), row("away", away, if (!is.null(probability)) 1-probability else NULL))
 }
 
-matchup_metadata <- function(schedule, home, away, identity = NULL) {
+matchup_metadata <- function(schedule, home, away) {
   metadata <- list()
   if (is.data.frame(schedule) && nrow(schedule)) for (side in c("home", "away")) {
     id <- if (side == "home") home else away
     source_side <- "home"; index <- match(id, schedule$home_id)
     if (is.na(index)) { source_side <- "away"; index <- match(id, schedule$away_id) }
     if (is.na(index)) next
-    for (field in c("abbreviation", "color", "logo")) {
+    for (field in c("abbreviation", "color")) {
       value <- schedule[[paste0(source_side, "_", field)]]
       if (!is.null(value)) metadata[[paste0(side, "_", field)]] <- value[index]
     }
   }
-  if (is.data.frame(identity) && nrow(identity) && all(c("team_id", "logo") %in% names(identity)))
-    for (side in c("home", "away")) {
-      id <- if (side == "home") home else away
-      logo <- identity$logo[match(id, identity$team_id)]
-      if (safe_team_logo(logo)) metadata[[paste0(side, "_logo")]] <- logo
-    }
   metadata
 }
 
@@ -450,7 +438,6 @@ server <- function(input, output, session) {
   score_error <- reactiveVal("Score draft has not loaded.")
   integrity_error <- reactiveVal("Frozen experiment integrity has not been checked yet. Forecasts are withheld.")
   schedule_feed <- reactiveVal(NULL); news_feed <- reactiveVal(NULL); availability_feed <- reactiveVal(NULL)
-  team_identity_feed <- reactiveVal(NULL)
   clock <- reactiveTimer(60000, session)
   current_day <- reactiveVal(today_ny())
   observe({ clock(); current_day(today_ny()) })
@@ -497,7 +484,6 @@ server <- function(input, output, session) {
     schedule_feed(fetch_feed(load_schedule, current_day(), force = force))
     news_feed(fetch_feed(load_news, force = force))
     availability_feed(fetch_feed(load_availability, force = force))
-    team_identity_feed(fetch_feed(load_team_identity, force = force))
     loaded_day(current_day())
     initial_ready(TRUE)
     incProgress(.75)
@@ -781,7 +767,6 @@ server <- function(input, output, session) {
   output$schedule_status <- renderUI(feed_status(schedule_feed(), "ESPN schedule"))
   output$news_status <- renderUI(feed_status(news_feed(), "ESPN news"))
   output$availability_status <- renderUI(feed_status(availability_feed(), "Sleeper · updated daily"))
-  output$team_identity_status <- renderUI(feed_status(team_identity_feed(), "ESPN team logos"))
   output$history_status <- renderUI({
     h <- history()
     if (is.null(h)) return(tags$p(role = "status", "Historical results unavailable; estimates cannot be calculated."))
@@ -878,7 +863,7 @@ server <- function(input, output, session) {
       onclick = "Shiny.setInputValue('context_game', this.dataset.gameId, {priority: 'event'}); window.scrollTo(0, 0)", "Player reports")
     render_game <- function(i) {
       game <- games[i, , drop = FALSE]; result <- results[[i]]
-      metadata <- matchup_metadata(games, game$home_id, game$away_id, team_identity_feed()$data)
+      metadata <- matchup_metadata(games, game$home_id, game$away_id)
       for (field in names(metadata)) game[[field]] <- metadata[[field]]
       matchup_label <- paste(game$away_team, if (isTRUE(game$neutral_site)) "vs" else "at", game$home_team)
       full_tipoff <- time_label(game$tipoff_utc)
@@ -1007,7 +992,7 @@ server <- function(input, output, session) {
       tags$h3(paste(names(teams())[match(input$away, teams())], "at", names(teams())[match(input$home, teams())])),
       tags$div(class = "comparison-metadata", tags$p(paste("Hypothetical game date:", format(comparison_value$date, "%b %d, %Y")))),
       estimate_ui(comparison_value$result, names(teams())[match(input$home, teams())], names(teams())[match(input$away, teams())],
-        game = matchup_metadata(schedule_feed()$data, input$home, input$away, team_identity_feed()$data), fallback_badges = FALSE))
+        game = matchup_metadata(schedule_feed()$data, input$home, input$away), fallback_badges = FALSE))
   })
   output$model_status <- renderUI({
     m <- model()

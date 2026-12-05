@@ -28,6 +28,11 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   let fail=false;
+  const espnImages=[];
+  await page.route(/^https?:\/\/(?:[^/]+\.)?espn(?:cdn)?\.com\//i,route=>{
+    if(route.request().resourceType()==='image') espnImages.push(route.request().url());
+    return route.abort();
+  });
   await page.route('**/api/upsets*',route=>route.fulfill({status:fail?503:200,contentType:'application/json',body:JSON.stringify(fail?{error:'QA outage'}:fixture)}));
   await page.goto('http://127.0.0.1:3851/#upsets',{waitUntil:'networkidle'});
   await page.locator('#upset-view').selectOption('all');
@@ -60,7 +65,7 @@ try {
   assert.match(await card.innerText(),/Washington Wizards -1.0 · Atlanta Hawks \+6.0/);
   assert.match(await card.innerText(),/zero count cannot confirm a healthy roster/);
   await card.locator('details > summary').click();
-  for(const locator of [card.locator(':scope > summary'),card.locator('a[href]')]) {
+  for(const locator of [card.locator(':scope > summary'),card.locator('a[href^="#archive"]')]) {
     await locator.focus();
     await page.waitForFunction(()=>!document.getElementById('refresh').disabled);
     await Promise.all([
@@ -84,9 +89,11 @@ try {
   await expired.locator(':scope > summary').click();
   assert.match(await expired.innerText(),/preview has expired/);
   assert.equal(await expired.locator('.upset-probabilities').count(),0);
+  await page.setViewportSize({width:1280,height:900});
   await page.locator('#tab-upsets').focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#tab-guide').getAttribute('aria-selected'),'true');
+  assert.deepEqual(espnImages,[],'team views must never attempt an ESPN image request');
   assert.deepEqual(errors,[]);
   console.log('PASS: browser-only QA covers probabilities, three separate outcomes, saved context/missing history, cohorts, displayed-date search, focus/open-state preservation, failed refresh, mobile layout, preview expiry and keyboard tabs.');
 } finally {await browser.close();}

@@ -42,6 +42,7 @@ test('success and error APIs carry browser protections without permissive CORS',
     assert.equal(response.headers.get('Access-Control-Allow-Origin'),null);
     assert.match(response.headers.get('Content-Type'),/^application\/json/);
   }
+  assert.match(staticHeaders,/; img-src 'self';/);
   assert.match(staticHeaders,/script-src 'self'/);assert.match(staticHeaders,/form-action 'none'/);
 });
 

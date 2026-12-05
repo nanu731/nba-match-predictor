@@ -18,6 +18,11 @@ try {
     decision:{action:'paper_candidate',reason:'Synthetic locked-policy selection.',side,bookmaker:'Fixture book',odds:side==='home'?120:-110,
       probability:side==='home'?.55:.6,home_probability:.55,decimal_odds:side==='home'?2.2:21/11,expected_return:side==='home'?.21:.6*(21/11)-1,required_decimal_odds:1.8,stake:1},
     settlement:{status,profit_units:status==='won'?1.2:-1}});
+  const espnImages=[];
+  await page.route(/^https?:\/\/(?:[^/]+\.)?espn(?:cdn)?\.com\//i,route=>{
+    if(route.request().resourceType()==='image') espnImages.push(route.request().url());
+    return route.abort();
+  });
   await page.route('**/api/**',route=>{
     const url=new URL(route.request().url());requests.push(url.pathname);
     let body,status=200;
@@ -108,6 +113,7 @@ try {
   assert.equal(await page.locator('#tab-players').getAttribute('aria-selected'),'true');
   await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('#tab-picks').getAttribute('aria-selected'),'true');
   assert.ok(!requests.includes('/api/picks'),'replacement UI does not request the old three-card endpoint');
+  assert.deepEqual(espnImages,[],'team views must never attempt an ESPN image request');
   assert.deepEqual(errors,[]);
   console.log('PASS: synthetic warmup, fixed won/lost paper prices, all-time accounting, passes, historical dates, Today reset, isolated failures, escaped text, keyboard tabs, and desktop/mobile light/dark layouts without page overflow.');
 } finally {await browser.close();}
