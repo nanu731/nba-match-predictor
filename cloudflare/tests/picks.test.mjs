@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import {dailyPicks,recordDailyPicks,readDailyPicks,gradePick,PICKS_START} from '../src/picks.mjs';
+import {dailyPicks,recordDailyPicks,recordSpreadSnapshots,readDailyPicks,gradePick,PICKS_START} from '../src/picks.mjs';
 import {parseGameLines,nyDate} from '../src/feeds.mjs';
 import {pickCondition} from '../public/picks.mjs';
 import {writeCache} from '../src/store.mjs';
@@ -60,6 +60,40 @@ test('recent matched FanDuel article lines take priority by market; stale or mis
   for(const changed of [{...quote,home_id:'2'},{...quote,tipoff:stamp},{...quote,updated_at:new Date(now-4200001).toISOString()},{...quote,updated_at:new Date(now+1).toISOString()}])
     assert.equal(dailyPicks([row],fd(changed)).total[0].quote.bookmaker,'DraftKings');
   assert.equal(dailyPicks([row],fd({...quote,total:undefined})).total[0].quote.bookmaker,'DraftKings');
+});
+
+test('spread observations freeze synchronized pregame margins and lines, including passes and missing inputs',async t=>{
+  const db=memory(t);
+  const row={...game('tracked',.6,5.5,220,-5.5),tipoff_utc:new Date(now+57*60000).toISOString()};
+  row.prediction.score.margin=4.123456;
+  const unavailable={...row,game_id:'missing',darko_prediction:null,betting_lines:null};
+  const rows=dailyPicks([row,unavailable],options).spreadSnapshots;
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].home_spread,-5.5);
+  assert.equal(rows[0].source_retrieved_at,stamp);
+  assert.equal(rows[0].source_updated_at,null);
+  assert.equal(rows[0].bookmaker,'DraftKings');
+  assert.equal(rows[0].team_margin,4.123456);
+  assert.equal(rows[0].darko_margin,5.5);
+  assert.equal(rows[1].darko_margin,null);
+  assert.equal(rows[1].bookmaker,null);
+  assert.equal(rows[1].home_spread,null);
+  assert.equal(dailyPicks([row],{...options,teamValidUntil:now}).spreadSnapshots[0].team_margin,null);
+  for(const minutes of [54,61]) {
+    const other={...row,tipoff_utc:new Date(now+minutes*60000).toISOString()};
+    assert.equal(dailyPicks([other],options).spreadSnapshots.length,0);
+  }
+  const fd={data:{games:[{game_id:row.game_id,home_id:'1',away_id:'2',tipoff:row.tipoff_utc,
+    kind:'pregame',source_retrieved_at:stamp,updated_at:stamp,home_spread:0,source_url:'https://www.fanduel.com/research/example'}]},retrieved_at:stamp};
+  const alternate=dailyPicks([row],{...options,fanduel:fd}).spreadSnapshots[0];
+  assert.equal(alternate.home_spread,0);
+  assert.equal(alternate.bookmaker,'FanDuel');
+  assert.equal(alternate.source_updated_at,stamp);
+  await recordSpreadSnapshots(db,rows);
+  await recordSpreadSnapshots(db,[alternate,{...rows[0],game_id:'late-write',tipoff:new Date(now+54*60000).toISOString()}]);
+  assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM cache').get().n,2);
+  const key=`spread:v1:${date}:${row.game_id}:${row.tipoff_utc}`;
+  assert.deepEqual(JSON.parse(db.raw.prepare('SELECT payload FROM cache WHERE key=?').get(key).payload),rows[0]);
 });
 
 test('winner refreshes before slate lock while other categories wait then remain permanent',async t=>{

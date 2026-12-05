@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+
+test('spread report grades identical fixtures, preserves handicap sign and separates pushes from no pick',()=>{
+  const db=new DatabaseSync(':memory:');
+  try {
+    const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+    db.exec(read('../migrations/0001_initial.sql'));
+    const date='2026-12-05',tipoff=date+'T23:00:00.000Z',captured=date+'T22:02:00.000Z';
+    const add=(id,margin,overrides={})=>{
+      const final={tipoff_utc:tipoff,home_id:'1',away_id:'2',season_type:2,cup_final:false,
+        completed:true,status:'STATUS_FINAL',home_score:100+margin,away_score:100};
+      const snapshot={tipoff,home_id:'1',away_id:'2',captured_at:captured,team_margin:6,darko_margin:0,
+        home_spread:-4,...overrides};
+      db.prepare('INSERT INTO results VALUES(?,?,?,?)').run(id,date,2026,JSON.stringify(final));
+      db.prepare('INSERT INTO cache(key,payload) VALUES(?,?)').run(`spread:v1:${date}:${id}:${tipoff}`,JSON.stringify(snapshot));
+    };
+    add('1',3);add('2',4);add('3',1,{home_spread:null});add('4',9,{home_id:'3'});
+    add('5',2,{captured_at:tipoff});
+    const rows=db.prepare(read('../scripts/evaluate-spreads.sql')).all();
+    const market=rows.find(row=>row.name==='Sportsbook'),blend=rows.find(row=>row.name==='Market + models');
+    assert.deepEqual([market.regular_season_finals,market.captured_finals,market.matched_finals],[5,3,2]);
+    assert.deepEqual([market.no_side_on_decisive_lines,market.market_pushes,market.mean_absolute_error_points],[1,1,.5]);
+    assert.deepEqual([blend.covers_correct,blend.covers_wrong,blend.market_pushes,blend.home_margin_bias_points],[1,0,1,0]);
+    assert.equal(rows.find(row=>row.name==='Team').covers_wrong,1);
+    assert.equal(rows.find(row=>row.name==='DARKO').covers_correct,1);
+  } finally {db.close();}
+});

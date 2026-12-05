@@ -2,7 +2,7 @@ import {isFresh,readCache} from './store.mjs';
 
 // Line gaps rank disagreement in points; they are not calibrated cover probabilities.
 export function dailyPicks(games,{date,now,schedule,teamValidUntil,fanduel}) {
-  const result={winner:[],total:[],spread:[],games:0,lock_at:null,slate_started:false};
+  const result={winner:[],total:[],spread:[],spreadSnapshots:[],games:0,lock_at:null,slate_started:false};
   if(!isFresh(schedule,600,now)) return result;
   const time=value=>Date.parse(value);
   const slate=games.filter(game=>game.game_date===date&&game.season_type===2&&game.cup_final===false&&
@@ -42,6 +42,17 @@ export function dailyPicks(games,{date,now,schedule,teamValidUntil,fanduel}) {
         direction:delta>0?'Over':'Under',gap:Math.abs(delta),valid_until:Math.min(total.valid_until,teamValidUntil)});
     }
     const spread=quote('home_spread'),margin=darko?.score?.margin;
+    // Freeze all eligible matchups, including exact agreement and games with missing inputs.
+    if(tip-now>=55*60000&&tip-now<=60*60000) {
+      const line=spread&&Math.abs(spread.value)<=60&&Number.isInteger(spread.value*2)&&spread.valid_until>now?spread:null;
+      result.spreadSnapshots.push({game_date:date,game_id:game.game_id,tipoff:game.tipoff_utc,
+        home_id:game.home_id,away_id:game.away_id,captured_at:new Date(now).toISOString(),schedule_retrieved_at:schedule.retrieved_at,
+        home_spread:line?.value??null,bookmaker:line?.bookmaker??null,source_url:line?.source_url??null,
+        source_retrieved_at:line?.retrieved_at??null,source_updated_at:line?.updated_at??null,
+        team_model_id:score?.model_id??null,darko_model_id:darko?.model_id??null,
+        team_margin:score?.available&&teamValidUntil>now&&Number.isFinite(score.margin)?score.margin:null,
+        darko_margin:darkoReady&&darko.score?.available&&Number.isFinite(margin)?margin:null});
+    }
     if(spread&&Math.abs(spread.value)<=60&&darkoReady&&darko.score?.available&&Number.isFinite(margin)) {
       const delta=margin+spread.value;
       if(Math.abs(delta)>1e-9) result.spread.push({...base,quote:spread,side:delta>0?'home':'away',
@@ -52,6 +63,15 @@ export function dailyPicks(games,{date,now,schedule,teamValidUntil,fanduel}) {
   const order=key=>(a,b)=>b[key]-a[key]||a.tipoff.localeCompare(b.tipoff)||a.game_id.localeCompare(b.game_id);
   result.winner.sort(order('probability'));result.total.sort(order('gap'));result.spread.sort(order('gap'));
   return result;
+}
+
+export async function recordSpreadSnapshots(db,snapshots) {
+  for(const row of snapshots) {
+    const key=`spread:v1:${row.game_date}:${row.game_id}:${row.tipoff}`;
+    await db.prepare(`INSERT OR IGNORE INTO cache(key,payload,retrieved_at,attempted_at,error)
+      SELECT ?,?,?,?,NULL WHERE julianday('now') BETWEEN julianday(?,'-60 minutes') AND julianday(?,'-55 minutes')`)
+      .bind(key,JSON.stringify(row),row.captured_at,row.captured_at,row.tipoff,row.tipoff).run();
+  }
 }
 
 export const PICKS_START='2026-11-08';

@@ -7,7 +7,7 @@ import {captureMarket,refreshClosingMarkets,refreshVegas} from './vegas.mjs';
 import {refreshMoneylineFeed} from './moneyline-feed.mjs';
 import {refreshBetting} from './betting.mjs';
 import {recordUpsets} from './upset.mjs';
-import {dailyPicks,recordDailyPicks} from './picks.mjs';
+import {dailyPicks,recordDailyPicks,recordSpreadSnapshots} from './picks.mjs';
 
 export const seasonFor=date=>Number(date.slice(0,4))-(Number(date.slice(5,7))<7?1:0);
 export const addDays=(date,n)=>new Date(Date.parse(`${date}T12:00:00Z`)+n*86400000).toISOString().slice(0,10);
@@ -120,12 +120,15 @@ export async function saveScheduledPredictions(db,bundle,today,now=Date.now()) {
     ratings_retrieved_at:darko.retrieved_at,ratings_as_of:darko.data.ratings_as_of,
     rotation_as_of:darko.data.rotation_as_of,coverage_verified:isFresh(feed,1200,now)},now);
   try {
-    const observed=now+Math.max(0,Date.now()-started);
     const fanduel=await readCache(db,`vegas:${today}`);
+    const observed=now+Math.max(0,Date.now()-started);
     const teamValidUntil=ready?Math.min(...[state.cached.retrieved_at,...Object.values(state.cached.data.source_times)].map(Date.parse))+1200000:null;
     const games=feed.data.map(game=>({...game,prediction:inferGame(bundle,state.cached?.data,game,{now:observed,ready,reason:state.reason}),
       darko_prediction:!blockReason(game,observed)?darkoPrediction(bundle,game,darko,observed):null}));
-    await recordDailyPicks(db,dailyPicks(games,{date:today,now:observed,schedule:feed,teamValidUntil,fanduel}),today,observed);
+    const picks=dailyPicks(games,{date:today,now:observed,schedule:feed,teamValidUntil,fanduel});
+    try {await recordSpreadSnapshots(db,picks.spreadSnapshots);}
+    catch(error) {console.error('Could not save spread observations:',error.message);}
+    await recordDailyPicks(db,picks,today,observed);
   } catch(error) {console.error('Could not save daily picks:',error.message);}
   try {
     await recordUpsets(db,bundle,feed,darko,{state,infer:(game,observed)=>
@@ -152,7 +155,7 @@ export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={
   if (kind==='schedule') {
     await refreshCache(db,`schedule:${today}`,240,()=>fetchSchedule(today,{fetcher}),{now});
     await refreshVegas(db,bundle,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
-    await saveScheduledPredictions(db,bundle,today,now);
+    await saveScheduledPredictions(db,bundle,today,now+Math.max(0,Date.now()-started));
     await captureMarket(db,bundle,today,now+Math.max(0,Date.now()-started));
     try {
       const moneylines=await refreshMoneylineFeed(db,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
@@ -173,7 +176,7 @@ export async function refreshJob(db,bundle,kind,{fetcher=fetch,now=Date.now()}={
     await refreshTomorrowSchedule(db,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
   } else if (kind==='results') {
     await rebuildStates(db,bundle,today,fetcher,now);
-    await saveScheduledPredictions(db,bundle,today,now);
+    await saveScheduledPredictions(db,bundle,today,now+Math.max(0,Date.now()-started));
     await refreshClosingMarkets(db,bundle,today,{fetcher,now:now+Math.max(0,Date.now()-started)});
     try {await refreshBetting(db,bundle,today,now+Math.max(0,Date.now()-started));}
     catch(error) {console.error('Betting paper results refresh failed; saved decisions retained:',error.message);}
