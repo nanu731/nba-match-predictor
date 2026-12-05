@@ -15,7 +15,9 @@ WITH finals AS (
     'spread:v1:' || f.game_date || ':' || f.game_id || ':' || (f.final->>'$.tipoff_utc')
     AND c.payload->>'$.home_id' = f.final->>'$.home_id'
     AND c.payload->>'$.away_id' = f.final->>'$.away_id'
-    AND unixepoch(c.payload->>'$.tipoff') - unixepoch(c.payload->>'$.captured_at') BETWEEN 3300 AND 3600
+    AND c.payload->>'$.tipoff' = f.final->>'$.tipoff_utc'
+    AND julianday(c.payload->>'$.captured_at') BETWEEN julianday(f.final->>'$.tipoff_utc','-60 minutes')
+      AND julianday(f.final->>'$.tipoff_utc','-55 minutes')
 ), matched AS (
   SELECT game_id, game_date,
     (final->>'$.home_score') - (final->>'$.away_score') AS actual,
@@ -34,14 +36,21 @@ WITH finals AS (
     WHEN 'Team + DARKO' THEN (team + darko)/2.0
     ELSE 0.5*market + 0.25*team + 0.25*darko END AS estimate
   FROM methods m LEFT JOIN matched g ON TRUE
+), daily AS (
+  SELECT name, game_date, count(*) AS games, sum(abs(estimate-actual)) AS loss
+  FROM estimates WHERE game_id IS NOT NULL GROUP BY name, game_date
 )
 SELECT name, (SELECT count(*) FROM finals) AS regular_season_finals,
   (SELECT count(snapshot) FROM observations) AS captured_finals,
+  (SELECT count(*) FROM observations WHERE snapshot IS NOT NULL AND snapshot->>'$.home_spread' IS NULL) AS missing_line,
+  (SELECT count(*) FROM observations WHERE snapshot IS NOT NULL AND snapshot->>'$.team_margin' IS NULL) AS missing_team,
+  (SELECT count(*) FROM observations WHERE snapshot IS NOT NULL AND snapshot->>'$.darko_margin' IS NULL) AS missing_darko,
   count(game_id) AS matched_finals,
   round(avg(abs(estimate-actual)),3) AS mean_absolute_error_points,
   round(avg(estimate-actual),3) AS home_margin_bias_points,
   count(CASE WHEN actual=market THEN 1 END) AS market_pushes,
   count(CASE WHEN estimate=market AND actual<>market THEN 1 END) AS no_side_on_decisive_lines,
   count(CASE WHEN (estimate-market)*(actual-market)>0 THEN 1 END) AS covers_correct,
-  count(CASE WHEN (estimate-market)*(actual-market)<0 THEN 1 END) AS covers_wrong
-FROM estimates GROUP BY name ORDER BY name;
+  count(CASE WHEN (estimate-market)*(actual-market)<0 THEN 1 END) AS covers_wrong,
+  (SELECT json_group_object(d.game_date,json_array(d.games,d.loss)) FROM daily d WHERE d.name=e.name) AS day_blocks
+FROM estimates e GROUP BY name ORDER BY name;

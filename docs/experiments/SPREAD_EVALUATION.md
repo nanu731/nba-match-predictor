@@ -24,6 +24,8 @@ Use the first 300 matched finals ordered by NBA game date and game ID. This is a
 
 Run the read-only query in `cloudflare/scripts/evaluate-spreads.sql` for interim tracking. For a promotion review, compare each game's absolute error for the primary challenger with the sportsbook and each standalone model. Resample whole NBA dates with replacement, using the same dates for each method in each replicate. Use 10,000 replicates, seed 20261205, and an upper one-sided 95% bound for each mean paired difference (challenger minus baseline). Require all three upper bounds below zero before promoting the market-adjusted forecast. Review missing-line and missing-model coverage when interpreting the result. A new weighting or cutoff needs fresh evaluation.
 
+`python3 scripts/review_spread_trial.py` runs that comparison against the production database using the project's Wrangler installation. It reports the number of finals with a saved observation and counts missing lines, Team estimates and DARKO estimates within those observations. These counts can overlap. Each date contributes its total absolute error and game count, so games on a busy night carry the same individual weight as games on a short slate. The script reports uncertainty once at least two dates are available and applies the promotion criterion only at 300 matched games.
+
 ## Earlier-season diagnostic
 
 The retrospective script `scripts/spread_margin_benchmark.py` reads public monthly Archive snapshots. Original Team and DARKO estimates with identical pregame issue times provide a model-only development comparison. Those earlier records typically came from a different forecast horizon. They do not count toward the prospective comparison.

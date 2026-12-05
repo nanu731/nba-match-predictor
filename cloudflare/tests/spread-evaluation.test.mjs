@@ -18,10 +18,12 @@ test('spread report grades identical fixtures, preserves handicap sign and separ
       db.prepare('INSERT INTO cache(key,payload) VALUES(?,?)').run(`spread:v1:${date}:${id}:${tipoff}`,JSON.stringify(snapshot));
     };
     add('1',3);add('2',4);add('3',1,{home_spread:null});add('4',9,{home_id:'3'});
-    add('5',2,{captured_at:tipoff});
+    add('5',2,{captured_at:tipoff});add('6',2,{captured_at:date+'T22:05:00.001Z'});
     const rows=db.prepare(read('../scripts/evaluate-spreads.sql')).all();
     const market=rows.find(row=>row.name==='Sportsbook'),blend=rows.find(row=>row.name==='Market + models');
-    assert.deepEqual([market.regular_season_finals,market.captured_finals,market.matched_finals],[5,3,2]);
+    assert.deepEqual([market.regular_season_finals,market.captured_finals,market.matched_finals],[6,3,2]);
+    assert.deepEqual([market.missing_line,market.missing_team,market.missing_darko],[1,0,0]);
+    assert.deepEqual(JSON.parse(market.day_blocks),{[date]:[2,1]});
     assert.deepEqual([market.no_side_on_decisive_lines,market.market_pushes,market.mean_absolute_error_points],[1,1,.5]);
     assert.deepEqual([blend.covers_correct,blend.covers_wrong,blend.market_pushes,blend.home_margin_bias_points],[1,0,1,0]);
     assert.equal(rows.find(row=>row.name==='Team').covers_wrong,1);
