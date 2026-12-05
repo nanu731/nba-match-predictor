@@ -27,3 +27,21 @@ Run the read-only query in `cloudflare/scripts/evaluate-spreads.sql` for interim
 ## Earlier-season diagnostic
 
 The retrospective script `scripts/spread_margin_benchmark.py` reads public monthly Archive snapshots. Original Team and DARKO estimates with identical pregame issue times provide a model-only development comparison. Those earlier records typically came from a different forecast horizon. They do not count toward the prospective comparison.
+
+### Archived opening and closing lines, 2024–25
+
+We matched 1,151 of the 1,152 eligible Team validation forecasts to ESPN BET's paired opening handicaps. All 1,151 also had paired closing handicaps. One game lacked a verified opening pair. The script requires matching event and team IDs, the named provider, and equal and opposite home and away lines. It reads the archived handicap field separately from the price paid on a winning bet.
+
+| Mean absolute margin error in points | First validation window | Second | Third | All games |
+|---|---:|---:|---:|---:|
+| Games | 310 | 405 | 436 | 1,151 |
+| Team model | 10.131 | 11.613 | 10.865 | 10.930 |
+| Sportsbook opening line | 10.758 | 11.428 | 10.617 | 10.940 |
+| Half opening line, half Team | 10.269 | 11.405 | 10.646 | 10.811 |
+| Sportsbook closing line | 9.887 | 11.258 | 10.321 | 10.534 |
+
+The fixed blend beat the opener by 0.129 points per game on average. A paired bootstrap over game dates gave a 95% interval of 0.021 to 0.236 points of improvement. The blend beat the opener in the first two windows. The opener was closer in the third. Team picked the covering side at the opening handicap 604 times out of 1,151 (52.5%). The blend gives the same side because it moves Team halfway toward the same line. Every verified opening line in this archive was a half-point number.
+
+These are retrospective comparisons. The Team specification was selected using this validation season. Opening quotes lack verified wall-clock timestamps, so we cannot establish that each Team forecast was available while its opening price could still be taken. The line moved between open and close in 892 of the 1,151 games. The closing line was the strongest margin reference. These results support testing market information at a fixed pregame time. They do not qualify a forecast for promotion or establish betting profitability.
+
+Reproduce with `python3 scripts/spread_opening_benchmark.py`. It uses the frozen score predictions, historical results, and the existing ESPN odds cache collected for the upset research. The raw odds cache is local and is excluded from Git.
