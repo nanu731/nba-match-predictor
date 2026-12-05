@@ -47,3 +47,14 @@ The fixed blend beat the opener by 0.129 points per game on average. A paired bo
 These are retrospective comparisons. The Team specification was selected using this validation season. Opening quotes lack verified wall-clock timestamps, so we cannot establish that each Team forecast was available while its opening price could still be taken. The line moved between open and close in 892 of the 1,151 games. The closing line was the strongest margin reference. These results support testing market information at a fixed pregame time. They do not qualify a forecast for promotion or establish betting profitability.
 
 Reproduce with `python3 scripts/spread_opening_benchmark.py`. It uses the frozen score predictions, historical results, and the existing ESPN odds cache collected for the upset research. The raw odds cache is local and is excluded from Git.
+
+### Downweighting blowouts in the Team margin fit
+
+We tested the same five Team inputs and the same three chronological windows with one change. The candidate minimized the mean of `sqrt(1 + error²) − 1` in points, so a large miss increases the training loss approximately in proportion to its size. The one-point smoothing scale was fixed before the run. The original fit used squared error. Both methods retrained only on eligible games before each validation window. The script verifies that its original margins reproduce every saved OLS validation prediction before comparing the candidate.
+
+| Average margin miss in points | First window | Second | Third | All 1,152 games |
+|---|---:|---:|---:|---:|
+| Original Team | 10.158 | 11.613 | 10.865 | 10.937 |
+| Robust Team | 10.218 | 11.590 | 10.888 | 10.954 |
+
+On the 1,151 games with verified sportsbook lines, robust Team missed by 10.948 points, original Team by 10.930, the opener by 10.940, and the close by 10.534. The candidate improved one of three windows. Keep the original Team fit in the prospective comparison. Run `Rscript --vanilla scripts/spread_robust_benchmark.R` for the per-game development predictions.
