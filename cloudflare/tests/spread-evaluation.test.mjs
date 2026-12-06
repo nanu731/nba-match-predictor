@@ -34,9 +34,10 @@ test('spread report grades identical fixtures, preserves handicap sign and separ
     const report=db.prepare(read('../scripts/evaluate-spreads.sql')).all().find(row=>row.name==='Sportsbook');
     const pairs=JSON.parse(report.draftkings_half_points).sort((a,b)=>a[0]-b[0]);
     assert.deepEqual(pairs,[[-2.5,1,null,null],[3.5,6,-116,-104]]);
-    const quote={home_spread:2.5,home_moneyline:135,away_moneyline:-150,source_retrieved_at:captured};
+    const quote={home_spread:2.5,home_moneyline:135,away_moneyline:-150,source_retrieved_at:captured,spread_prices:{home:105,away:-130}};
     const shadow={bookmaker:'FanDuel',home_spread:1,schedule_retrieved_at:captured,draftkings_quote:quote};
-    add('12',-1,shadow);add('13',-2,{...shadow,draftkings_quote:null});add('14',-3,{...shadow,darko_margin:null});
+    add('12',-1,shadow);add('13',-2,{...shadow,draftkings_quote:null});
+    add('14',-3,{...shadow,darko_margin:null,home_spread:null,draftkings_quote:{...quote,spread_prices:null}});
     add('15',-4,{...shadow,draftkings_quote:{...quote,source_retrieved_at:tipoff}});
     const after=db.prepare(read('../scripts/evaluate-spreads.sql')).all().find(row=>row.name==='Sportsbook');
     const games=JSON.parse(after.draft_games);
@@ -45,5 +46,10 @@ test('spread report grades identical fixtures, preserves handicap sign and separ
     assert.deepEqual(games.filter(row=>row[3]===1).sort((a,b)=>b[0]-a[0]),[
       [-1,6,0,1,2.5,135,-150],[-2,6,0,1,null,null,null],[-4,6,0,1,null,135,-150]
     ]);
+    const independent=JSON.parse(after.draft_tracking_games);
+    assert.deepEqual(independent.map(row=>row[1]),['12','13','14','15']);
+    assert.deepEqual(independent[0],[date,'12',tipoff,-1,6,2.5,135,-150,105,-130]);
+    assert.deepEqual(independent[2],[date,'14',tipoff,-3,6,2.5,135,-150,null,null]);
+    assert.equal(independent[3][5],null);
   } finally {db.close();}
 });

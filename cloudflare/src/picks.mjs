@@ -48,7 +48,8 @@ export function dailyPicks(games,{date,now,schedule,teamValidUntil,fanduel}) {
       const dk=game.betting_lines;
       const draftkings=dk?.bookmaker==='DraftKings'&&Number.isFinite(dk.home_spread)&&Math.abs(dk.home_spread)<=60&&
         Number.isInteger(dk.home_spread*2)&&until>now?{home_spread:dk.home_spread,home_moneyline:dk.spread_moneylines?.home??null,
-          away_moneyline:dk.spread_moneylines?.away??null,source_retrieved_at:schedule.retrieved_at}:null;
+          away_moneyline:dk.spread_moneylines?.away??null,spread_prices:dk.spread_prices??null,
+          source_retrieved_at:schedule.retrieved_at}:null;
       result.spreadSnapshots.push({game_date:date,game_id:game.game_id,tipoff:game.tipoff_utc,
         home_id:game.home_id,away_id:game.away_id,captured_at:new Date(now).toISOString(),schedule_retrieved_at:schedule.retrieved_at,
         home_spread:line?.value??null,bookmaker:line?.bookmaker??null,source_url:line?.source_url??null,

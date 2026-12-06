@@ -3,8 +3,14 @@ import json
 import math
 import random
 import subprocess
+from collections import defaultdict
 from pathlib import Path
 from statistics import mean
+
+if __package__:
+    from .backtest_spread_draft import Observation, ats, draft_margin, moneyline_margin, score, valid_price
+else:
+    from backtest_spread_draft import Observation, ats, draft_margin, moneyline_margin, score, valid_price
 
 
 CLOUDFLARE = Path(__file__).resolve().parents[1] / "cloudflare"
@@ -14,11 +20,6 @@ CHALLENGER = "Market + models"
 
 def draft_comparison(games):
     """Grade the research draft and its benchmarks on the same DraftKings quotes."""
-    if __package__:
-        from .backtest_spread_draft import ats, draft_margin, valid_price
-    else:
-        from backtest_spread_draft import ats, draft_margin, valid_price
-
     losses = {name: [] for name in ("Equal-thirds draft", "DraftKings", "Team", "DARKO",
                                      "Original trial blend at DraftKings", "Team/DraftKings midpoint")}
     covers = {name: dict(correct=0, wrong=0, no_pick=0, push=0) for name in losses}
@@ -46,6 +47,80 @@ def draft_comparison(games):
                                            for name, errors in losses.items()}}
 
 
+def paired_errors(differences, sizes):
+    """Resample whole game dates, weighting each sampled game equally."""
+    samples = {name: [] for name in differences}
+    rng = random.Random(20261205)
+    for _ in range(10000):
+        draw = rng.choices(range(len(sizes)), k=len(sizes))
+        games = sum(sizes[i] for i in draw)
+        for name, values in differences.items():
+            samples[name].append(sum(values[i] for i in draw) / games)
+    return {name: {"mean_difference": sum(values) / sum(sizes), "upper_95pct": sorted(samples[name])[9499]}
+            for name, values in differences.items()}
+
+
+def prospective_draft(games):
+    """Use the first 300 eligible finals ordered by tipoff then game ID in the query."""
+    names = {"opening": "DraftKings", "team": "Team", "midpoint": "Team/DraftKings midpoint",
+             "market_midpoint": "DraftKings spread/moneyline midpoint", "draft": "Equal-thirds draft"}
+    rows, last_game = [], None
+    eligible = with_team = with_line = with_markets = 0
+    for day, game_id, tipoff, actual, team, handicap, home_ml, away_ml, home_price, away_price in games:
+        has_team = type(team) in (int, float) and math.isfinite(team)
+        with_team += has_team
+        if type(handicap) not in (int, float) or abs(handicap) > 60 or handicap * 2 % 1 != 0:
+            continue
+        with_line += 1
+        if not all(valid_price(p) for p in (home_ml, away_ml)):
+            continue
+        with_markets += 1
+        if not has_team:
+            continue
+        eligible += 1
+        if eligible > 300:
+            continue
+        book = -handicap
+        estimates = dict(opening=book, team=team, midpoint=(team + book) / 2,
+                         market_midpoint=(book + moneyline_margin(home_ml, away_ml)) / 2,
+                         draft=draft_margin(team, book, home_ml, away_ml))
+        prices = (home_price, away_price) if all(valid_price(p) for p in (home_price, away_price)) else None
+        rows.append(Observation(day, "prospective", actual, estimates, None, prices))
+        last_game = {"game_id": game_id, "tipoff_utc": tipoff}
+
+    scores = score(rows)
+    models = {name: {"mae_points": scores["mae_points"].get(key),
+                     "home_bias_points": scores["home_bias_points"].get(key),
+                     "ats_vs_captured_dk": scores["ats_vs_opening"].get(key, dict(correct=0, wrong=0, no_pick=0, push=0)),
+                     "paper_one_unit_per_pick": scores["paper_one_unit_per_pick"].get(key, dict(stakes=0, net_units=0, roi_percent=None))}
+              for key, name in names.items()}
+    sizes, daily = defaultdict(int), defaultdict(lambda: defaultdict(float))
+    for row in rows:
+        sizes[row.day] += 1
+        draft_loss = abs(row.estimates["draft"] - row.actual)
+        for key, estimate in row.estimates.items():
+            if key != "draft":
+                daily[names[key]][row.day] += draft_loss - abs(estimate - row.actual)
+    days = sorted(sizes)
+    differences = {name: [loss[day] for day in days] for name, loss in daily.items()}
+    bounds = paired_errors(differences, [sizes[day] for day in days]) if len(days) >= 2 else {}
+    decision = "Awaiting 300 draft-eligible games"
+    if len(rows) == 300:
+        if len(days) < 2:
+            decision = "Insufficient game dates to measure uncertainty"
+        elif all(b["upper_95pct"] < 0 for b in bounds.values()):
+            decision = "Accuracy criterion met; eligible for manual review only"
+        else:
+            decision = "Keep draft in research"
+    return {"coverage": {"tracked_finals": len(games), "with_team_margin": with_team,
+                         "with_fresh_draftkings_spread": with_line, "with_paired_draftkings_markets": with_markets,
+                         "draft_eligible_finals": eligible, "evaluated_finals": len(rows),
+                         "evaluated_with_paired_spread_payouts": scores["games_with_paired_opening_spread_payouts"]},
+            "last_evaluated_game": last_game, "game_dates": len(days), "models": models,
+            "paired_draft_minus_baseline_mae": bounds, "decision": decision,
+            "paper_basis": "Hypothetical one unit risked at the chosen side's captured DraftKings spread payout."}
+
+
 def review(rows):
     models = {row["name"]: row for row in rows}
     reference = models[CHALLENGER]
@@ -68,6 +143,8 @@ def review(rows):
               "paired_errors": {}, "decision": "Awaiting 300 matched games"}
     if "draft_games" in models["Sportsbook"]:
         report["cross_market_draft"] = draft_comparison(json.loads(models["Sportsbook"]["draft_games"]))
+    if "draft_tracking_games" in models["Sportsbook"]:
+        report["all_draft_eligible"] = prospective_draft(json.loads(models["Sportsbook"]["draft_tracking_games"]))
     if len(dates) < 2:
         if n >= 300:
             report["decision"] = "Insufficient game dates to measure uncertainty"
@@ -75,19 +152,10 @@ def review(rows):
 
     differences = {name: [blocks[CHALLENGER][day][1] - blocks[name][day][1] for day in dates]
                    for name in BASELINES}
-    samples = {name: [] for name in BASELINES}
-    rng = random.Random(20261205)
-    for _ in range(10000):
-        draw = rng.choices(range(len(dates)), k=len(dates))
-        games = sum(sizes[i] for i in draw)
-        for name, values in differences.items():
-            samples[name].append(sum(values[i] for i in draw) / games)
-    bounds = {name: sorted(values)[9499] for name, values in samples.items()}
-    report["paired_errors"] = {name: {"mean_difference": sum(values) / n, "upper_95pct": bounds[name]}
-                               for name, values in differences.items()}
+    report["paired_errors"] = paired_errors(differences, sizes)
     if n == 300:
         report["decision"] = ("Accuracy criterion met; review coverage before promotion"
-                              if all(v < 0 for v in bounds.values()) else "Retain current forecasts")
+                              if all(v["upper_95pct"] < 0 for v in report["paired_errors"].values()) else "Retain current forecasts")
     return report
 
 

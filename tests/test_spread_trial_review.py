@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from scripts.review_spread_trial import BASELINES, CHALLENGER, draft_comparison, review
+from scripts.review_spread_trial import BASELINES, CHALLENGER, draft_comparison, prospective_draft, review
 
 
 def trial(total):
@@ -19,6 +19,37 @@ def trial(total):
 
 
 class SpreadTrialReviewTest(unittest.TestCase):
+    def test_draft_gate_uses_first_300_and_its_own_four_paired_baselines(self):
+        def game(i):
+            day = "2026-12-06" if i < 150 else "2026-12-07"
+            return [day, str(i), day + "T23:00:00Z", 4, 9, -3, -110, -110, 135, -120]
+
+        games = [game(i) for i in range(301)]
+        games[0][4] = None
+        games[1][8] = None
+        games[2][3:6] = [-4, -9, 3]
+        self.assertEqual(prospective_draft(games[:300])["decision"], "Awaiting 300 draft-eligible games")
+        excluded = game(301)
+        excluded[3] = -90
+        result = prospective_draft(games + [excluded])
+        self.assertEqual(result["coverage"], dict(tracked_finals=302, with_team_margin=301,
+                         with_fresh_draftkings_spread=302, with_paired_draftkings_markets=302,
+                         draft_eligible_finals=301, evaluated_finals=300, evaluated_with_paired_spread_payouts=299))
+        self.assertEqual(result["last_evaluated_game"]["game_id"], "300")
+        draft = result["models"]["Equal-thirds draft"]
+        self.assertEqual((draft["mae_points"], draft["home_bias_points"]), (0, 0))
+        self.assertEqual(draft["paper_one_unit_per_pick"]["stakes"], 299)
+        self.assertAlmostEqual(draft["paper_one_unit_per_pick"]["net_units"], 298 * 1.35 + 100/120, places=3)
+        self.assertEqual(result["models"]["DraftKings"]["paper_one_unit_per_pick"]["stakes"], 0)
+        bounds = result["paired_draft_minus_baseline_mae"]
+        self.assertEqual({k: v["upper_95pct"] for k, v in bounds.items()},
+                         {"DraftKings": -1, "Team": -5, "Team/DraftKings midpoint": -2,
+                          "DraftKings spread/moneyline midpoint": -2.5})
+        self.assertIn("manual review only", result["decision"])
+        for g in games:
+            g[3] = 3
+        self.assertEqual(prospective_draft(games)["decision"], "Keep draft in research")
+
     def test_secondary_draft_grades_all_methods_on_one_paired_subset(self):
         rows = trial(300)
         fixtures = [[6, 3, 5, 1, -3, -110, -110], [-3, 0, 2, 1, 3, -110, -110],

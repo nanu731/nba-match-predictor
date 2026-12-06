@@ -85,7 +85,8 @@ test('spread observations freeze synchronized pregame margins and lines, includi
   assert.equal(rows.length,2);
   assert.equal(rows[0].home_spread,-5.5);
   assert.deepEqual(rows[0].spread_prices,{home:-116,away:-104});
-  assert.deepEqual(rows[0].draftkings_quote,{home_spread:-5.5,home_moneyline:-220,away_moneyline:190,source_retrieved_at:stamp});
+  assert.deepEqual(rows[0].draftkings_quote,{home_spread:-5.5,home_moneyline:-220,away_moneyline:190,
+    spread_prices:{home:-116,away:-104},source_retrieved_at:stamp});
   assert.equal(rows[0].source_retrieved_at,stamp);
   assert.equal(rows[0].source_updated_at,null);
   assert.equal(rows[0].bookmaker,'DraftKings');

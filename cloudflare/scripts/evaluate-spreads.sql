@@ -18,20 +18,24 @@ WITH finals AS (
     AND c.payload->>'$.tipoff' = f.final->>'$.tipoff_utc'
     AND julianday(c.payload->>'$.captured_at') BETWEEN julianday(f.final->>'$.tipoff_utc','-60 minutes')
       AND julianday(f.final->>'$.tipoff_utc','-55 minutes')
-), matched AS (
-  SELECT game_id, game_date,
+), inputs AS (
+  SELECT game_id, game_date, final->>'$.tipoff_utc' AS tipoff, snapshot,
     (final->>'$.home_score') - (final->>'$.away_score') AS actual,
     -(snapshot->>'$.home_spread') AS market,
-    snapshot->>'$.team_margin' AS team, snapshot->>'$.darko_margin' AS darko,
+    CASE WHEN json_type(snapshot,'$.team_margin') IN ('integer','real') THEN snapshot->>'$.team_margin' END AS team,
+    snapshot->>'$.darko_margin' AS darko,
     snapshot->>'$.bookmaker' AS book, snapshot->>'$.spread_prices.home' AS home_price,
     snapshot->>'$.spread_prices.away' AS away_price,
     json_type(snapshot,'$.draftkings_quote') IS NOT NULL AS draft_tracked,
     CASE WHEN snapshot->>'$.draftkings_quote.source_retrieved_at' = snapshot->>'$.schedule_retrieved_at'
       AND julianday(snapshot->>'$.schedule_retrieved_at') BETWEEN julianday(snapshot->>'$.captured_at','-10 minutes')
-      AND julianday(snapshot->>'$.captured_at') THEN snapshot->>'$.draftkings_quote.home_spread' END AS dk_handicap,
-    snapshot->>'$.draftkings_quote.home_moneyline' AS dk_home_ml,
-    snapshot->>'$.draftkings_quote.away_moneyline' AS dk_away_ml
+      AND julianday(snapshot->>'$.captured_at') AND json_type(snapshot,'$.draftkings_quote.home_spread') IN ('integer','real')
+      THEN snapshot->>'$.draftkings_quote.home_spread' END AS dk_handicap,
+    snapshot->>'$.draftkings_quote.home_moneyline' AS dk_home_ml, snapshot->>'$.draftkings_quote.away_moneyline' AS dk_away_ml,
+    snapshot->>'$.draftkings_quote.spread_prices.home' AS dk_home_price, snapshot->>'$.draftkings_quote.spread_prices.away' AS dk_away_price
   FROM observations
+), matched AS (
+  SELECT * FROM inputs
   WHERE json_type(snapshot,'$.home_spread') IN ('integer','real')
     AND json_type(snapshot,'$.team_margin') IN ('integer','real')
     AND json_type(snapshot,'$.darko_margin') IN ('integer','real')
@@ -64,5 +68,8 @@ SELECT name, (SELECT count(*) FROM finals) AS regular_season_finals,
     FILTER (WHERE book='DraftKings' AND abs(market)-CAST(abs(market) AS INTEGER)=0.5) END AS draftkings_half_points,
   CASE WHEN name='Sportsbook' THEN json_group_array(json_array(actual,team,darko,draft_tracked,dk_handicap,dk_home_ml,dk_away_ml))
     FILTER (WHERE game_id IS NOT NULL) END AS draft_games,
+  CASE WHEN name='Sportsbook' THEN (SELECT json_group_array(json_array(game_date,game_id,tipoff,actual,team,dk_handicap,
+      dk_home_ml,dk_away_ml,dk_home_price,dk_away_price))
+    FROM (SELECT * FROM inputs WHERE draft_tracked=1 ORDER BY julianday(tipoff), game_id)) END AS draft_tracking_games,
   (SELECT json_group_object(d.game_date,json_array(d.games,d.loss)) FROM daily d WHERE d.name=e.name) AS day_blocks
 FROM estimates e GROUP BY name ORDER BY name;
