@@ -236,7 +236,7 @@ async function requestJson(url, fetcher, timeoutMs = 15000) {
 }
 export async function fetchSchedule(date, {fetcher = fetch} = {}) {
   if (!validDate(date)) throw new Error('Supply one valid schedule date');
-  return parseSchedule(await requestJson(`${ESPN}scoreboard?dates=${date.replaceAll('-', '')}&limit=1000`, fetcher)).filter(row => row.game_date === date);
+  return parseSchedule(await requestJson(`${ESPN}scoreboard?region=us&lang=en&dates=${date.replaceAll('-', '')}&limit=1000`, fetcher)).filter(row => row.game_date === date);
 }
 export async function fetchResults(month, {fetcher = fetch, includeOutsideModel = false} = {}) {
   if (typeof month !== 'string' || !/^\d{6}$/u.test(month) || !validDate(`${month.slice(0, 4)}-${month.slice(4)}-01`)) throw new Error('Supply one valid results month');

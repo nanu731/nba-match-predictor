@@ -1,4 +1,4 @@
-export const PANELS=['today','picks','players','compare','archive','vegas','upsets','guide'];
+export const PANELS=['today','spread','picks','players','compare','archive','vegas','upsets','guide'];
 export function readRoute(hash) {
   const [name,query='']=String(hash).replace(/^#/,'').split('?');
   const panel=PANELS.includes(name)?name:'today',params=new URLSearchParams(query),state={panel};

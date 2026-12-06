@@ -641,3 +641,6 @@ body { font-variant-numeric: tabular-nums; }
 @media(max-width:700px) {.header-actions {gap:.5rem;} .appearance-control {flex-wrap:wrap;} #forecast-model {flex-wrap:wrap;}}
 
 @media(max-width:700px) { nav[aria-label="Predictor sections"] {display:none;} }
+
+.game-spread {margin:.65rem 0;padding-top:.55rem;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.game-spread p {margin:.15rem 0}

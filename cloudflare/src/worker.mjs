@@ -5,6 +5,7 @@ import {verifyRefreshIdentity,publishDarkoRefresh,consumeRefreshToken} from './d
 import {ARCHIVE_START,SAVED_FORECAST_START,REGULAR_SEASON_END,archiveMonth,readArchive} from './archive.mjs';
 import {readArchiveCoverage,readGameEvidence,readArchiveMarketPairs} from './evidence.mjs';
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
+import {coverSpread} from './spread-cover.mjs';
 import {readMoneylines} from './moneyline.mjs';
 import {readBetting} from './betting.mjs';
 import {readUpsets} from './upset.mjs';
@@ -88,7 +89,11 @@ export default {
         const games=(schedule?.data??[]).map(game=>{
           const prediction=inferGame(bundle,state.cached?.data,game,{now,ready,reason:state.reason});
           const lineup=isFresh(schedule,1200,now)&&!blockReason(game,now)?darkoPrediction(bundle,game,darko,now):null;
-          return {...game,prediction,injury_prediction:withReportedInjuries(prediction,game,availability,now),darko_prediction:lineup};
+          const expires=Math.min(validUntil,Date.parse(schedule.retrieved_at)+600000,Date.parse(game.tipoff_utc));
+          const spread=ready&&expires>now&&game.game_date===today&&nyDate(game.tipoff_utc)===today&&
+            game.home_id&&game.away_id&&game.home_id!==game.away_id&&prediction.score?.available?
+            coverSpread(prediction.score.margin,game.betting_lines,expires):null;
+          return {...game,prediction,spread,injury_prediction:withReportedInjuries(prediction,game,availability,now),darko_prediction:lineup};
         });
         return response({date:today,inputs_updated_at:state.cached?.retrieved_at??null,team_valid_until:validUntil,server_time:new Date(now).toISOString(),schedule:{...publicFeed(schedule,1200,now),data:Array.isArray(schedule?.data)?games:null},predictions_ready:ready});
       }

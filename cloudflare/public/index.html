@@ -27,6 +27,7 @@
   <main id="main-content">
     <nav aria-label="Predictor sections"><ul class="nav-tabs" role="tablist">
       <li role="presentation"><button class="nav-link active" id="tab-today" role="tab" aria-selected="true" aria-controls="today" data-panel="today">Today</button></li>
+      <li role="presentation"><button class="nav-link" id="tab-spread" role="tab" aria-selected="false" aria-controls="spread" tabindex="-1" data-panel="spread">Spread</button></li>
       <li role="presentation"><button class="nav-link" id="tab-picks" role="tab" aria-selected="false" aria-controls="picks" tabindex="-1" data-panel="picks">Simulated bets</button></li>
       <li role="presentation"><button class="nav-link" id="tab-players" role="tab" aria-selected="false" aria-controls="players" tabindex="-1" data-panel="players">Injuries &amp; news</button></li>
       <li role="presentation"><button class="nav-link" id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1" data-panel="compare">Try a matchup</button></li>
@@ -35,7 +36,7 @@
       <li role="presentation"><button class="nav-link" id="tab-upsets" role="tab" aria-selected="false" aria-controls="upsets" tabindex="-1" data-panel="upsets">Upset Watch</button></li>
       <li role="presentation"><button class="nav-link" id="tab-guide" role="tab" aria-selected="false" aria-controls="guide" tabindex="-1" data-panel="guide">Guide</button></li>
     </ul></nav>
-    <div class="section-tools"><label class="mobile-sections-label" for="mobile-sections">Section<select id="mobile-sections"><option value="today">Today</option><option value="picks">Simulated bets</option><option value="players">Injuries &amp; news</option><option value="compare">Try a matchup</option><option value="archive">Archive</option><option value="vegas">Model vs. sportsbooks</option><option value="upsets">Upset Watch</option><option value="guide">Guide</option></select></label></div>
+    <div class="section-tools"><label class="mobile-sections-label" for="mobile-sections">Section<select id="mobile-sections"><option value="today">Today</option><option value="spread">Spread</option><option value="picks">Simulated bets</option><option value="players">Injuries &amp; news</option><option value="compare">Try a matchup</option><option value="archive">Archive</option><option value="vegas">Model vs. sportsbooks</option><option value="upsets">Upset Watch</option><option value="guide">Guide</option></select></label></div>
     <p id="page-status" role="status" aria-live="polite">Loading games and player reports…</p>
     <section id="today" class="tab-pane" role="tabpanel" aria-labelledby="tab-today">
       <div class="slate-toolbar"><div class="section-heading"><h2 id="schedule-heading">Today’s games</h2><p id="date-label"></p><p id="forecast-model-note" class="feed-status" role="status">DARKO uses player ratings and expected minutes.</p></div><div class="team-filter"><label for="schedule-team">Team</label><select id="schedule-team"><option value="all">All teams</option></select></div></div>
@@ -49,6 +50,18 @@
       <div id="schedule" aria-busy="true"><div class="game-list" aria-hidden="true"><div class="forecast-skeleton"></div><div class="forecast-skeleton"></div></div></div>
       <details class="team-preferences"><summary>Team preferences</summary><button type="button" id="follow-team" disabled>Follow selected team</button><button type="button" id="reset-preferences">Reset teams &amp; model</button><span id="preferences-status" class="feed-status" role="status"></span></details>
       <details class="freshness-details"><summary>Sources</summary><p>Games and news: ESPN. Injury reports: Sleeper for the Team adjustment; ESPN for DARKO.</p></details>
+    </section>
+    <section id="spread" class="tab-pane" role="tabpanel" aria-labelledby="tab-spread" hidden>
+      <h2>Spread</h2>
+      <p>Compare our line with DraftKings before tipoff. A negative line means that team gives points.</p>
+      <div id="spread-slate" aria-live="polite"><p>Loading today’s spreads…</p></div>
+      <h3>How we set the spread</h3>
+      <p>About 35% of our line comes from the Team model’s projected margin. The other 65% comes from DraftKings’ two moneyline prices. We remove the bookmaker’s markup and convert its win chance into points using historical NBA margins.</p>
+      <p>A logistic regression learned those weights from 1,151 games in 2024–25, using whether the home team covered. It estimates how often the selected side covers at the posted line among games that finish with a win or loss on the bet. A tie against a whole-number spread refunds the stake.</p>
+      <h3>How to read the gap</h3>
+      <p>If DraftKings has Team A at −6.5 and our model has A at −8.3, the lean is A −6.5 with 1.8 points of cushion. If our line is A −4.6, the lean switches to Team B +6.5 with 1.9 points of cushion.</p>
+      <p>The spread sets the points to cover. The separate price sets the payout. At −120, a side needs to cover 54.55% of decided bets to break even.</p>
+      <details class="comparison-assumptions"><summary>How it performed</summary><p>On 204 recent games, 99 of 204 leans covered. Taking only sides whose estimated chance beat the break-even rate at the archived price went 52–52 and lost 4.53 simulated units at one unit per bet. The archived price may have moved before the forecast. A profitable edge is unproven.</p></details>
     </section>
     <section id="picks" class="tab-pane" role="tabpanel" aria-labelledby="tab-picks" hidden>
       <h2>Simulated bets</h2>
@@ -185,6 +198,7 @@
     <section id="guide" class="tab-pane visitor-guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
       <h2>Reading the predictions</h2>
       <h3>Who’s favored?</h3><p id="guide-win-chance">On Today, look for “Favored” beside the team with the higher win chance. A 60% chance means about 60 wins in 100 similar games if the estimate is accurate. At 50–50, neither team is favored. In the Archive, a check beside a pick means that team won.</p>
+      <h3>How is the game spread calculated?</h3><p>The spread combines the Team model’s least-squares scoring margin (about 35%) with a margin derived from DraftKings’ moneylines (about 65%). A logistic regression trained on past covers estimates the chance of beating the posted line. The spread is the same whichever score forecast you select. <a href="#spread">See spreads and worked examples</a>.</p>
       <h3>What does the projected score mean?</h3><p id="guide-projected-score">It estimates each team’s final points, including overtime. DARKO uses the players expected to play and the pace of the game. The Team model estimates total points and the gap between the teams separately. Its projected score and win chance can sometimes favor different teams.</p>
       <details><summary>How scores are rounded</summary><p>If rounding would create a tie, we add one point to the team with the higher unrounded score. An exactly level estimate is labeled “Equal projected scores.” Margin, total and error calculations use the precise estimates.</p></details>
       <section aria-labelledby="live-accuracy-title">
