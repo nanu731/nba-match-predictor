@@ -48,12 +48,12 @@ export function safeEspnLink(value) {
   } catch { return null; }
 }
 const color = value => typeof value === 'string' && /^[A-Fa-f0-9]{6}$/u.test(value) ? value : null;
+function americanOdds(value) {
+  const n=typeof value==='number'?value:typeof value==='string'&&/^[+−-]?\d+$/.test(value)?Number(value.replace('−','-')):NaN;
+  return Number.isInteger(n)&&Math.abs(n)>=100&&Math.abs(n)<=100000?n:null;
+}
 export function parseMarketOdds(rows,home,away,closingOnly=false) {
   if(!Array.isArray(rows)) return null;
-  const money=value=>{
-    const n=typeof value==='number'?value:typeof value==='string'&&/^[+−-]?\d+$/.test(value)?Number(value.replace('−','-')):NaN;
-    return Number.isInteger(n)&&Math.abs(n)>=100&&Math.abs(n)<=100000?n:null;
-  };
   const matches=rows.filter(row=>row?.provider?.id==='100'&&row.provider.name==='DraftKings');
   if(matches.length!==1) return null;
   const row=matches[0];
@@ -61,7 +61,7 @@ export function parseMarketOdds(rows,home,away,closingOnly=false) {
     const supplied=row[side+'TeamOdds']?.teamId??row[side+'TeamOdds']?.team?.id;
     if(supplied!==undefined&&String(supplied)!==id) return null;
   }
-  const price=side=>money(row.moneyline?.[side]?.close?.odds??(!closingOnly?
+  const price=side=>americanOdds(row.moneyline?.[side]?.close?.odds??(!closingOnly?
     row[side+'TeamOdds']?.current?.moneyLine?.american??row[side+'TeamOdds']?.moneyLine:undefined));
   const h=price('home'),a=price('away');
   return h===null||a===null?null:{bookmaker:'DraftKings',home_moneyline:h,away_moneyline:a};
@@ -84,7 +84,11 @@ export function parseGameLines(rows,home,away) {
     typeof over==='string'&&typeof under==='string'&&/^o\d+(?:\.\d+)?$/.test(over)&&/^u\d+(?:\.\d+)?$/.test(under)&&over.slice(1)===under.slice(1)?Number(over.slice(1)):null:
     number(row.overUnder);
   const validTotal=total!==null&&total>=100&&total<=400&&Number.isInteger(total*2)?total:null;
-  return spread===null&&validTotal===null?null:{bookmaker:'DraftKings',home_spread:spread,total:validTotal};
+  if(spread===null&&validTotal===null) return null;
+  const lines={bookmaker:'DraftKings',home_spread:spread,total:validTotal};
+  const homePrice=americanOdds(row.pointSpread?.home?.close?.odds),awayPrice=americanOdds(row.pointSpread?.away?.close?.odds);
+  if(spread!==null&&homePrice!==null&&awayPrice!==null) lines.spread_prices={home:homePrice,away:awayPrice};
+  return lines;
 }
 
 function points(value) {

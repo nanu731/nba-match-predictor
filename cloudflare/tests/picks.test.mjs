@@ -24,6 +24,10 @@ test('line parsing uses paired home/away signs, ignores mismatched identities an
   const row={provider:{id:'100',name:'DraftKings'},homeTeamOdds:{team:{id:'1'}},awayTeamOdds:{team:{id:'2'}},
     pointSpread:{home:{close:{line:'-5.5'}},away:{close:{line:'+5.5'}}},total:{over:{close:{line:'o220.5'}},under:{close:{line:'u220.5'}}}};
   assert.deepEqual(parseGameLines([row],'1','2'),{bookmaker:'DraftKings',home_spread:-5.5,total:220.5});
+  row.pointSpread.home.close.odds='-116';row.pointSpread.away.close.odds='-104';
+  assert.deepEqual(parseGameLines([row],'1','2').spread_prices,{home:-116,away:-104});
+  row.pointSpread.away.close.odds='-3.5';
+  assert.equal(parseGameLines([row],'1','2').spread_prices,undefined);
   assert.equal(parseGameLines([row],'2','1'),null);
   const inconsistent=structuredClone(row);inconsistent.pointSpread.away.close.line='-5.5';inconsistent.total.under.close.line='u221.5';
   assert.equal(parseGameLines([inconsistent],'1','2'),null);
@@ -66,10 +70,12 @@ test('spread observations freeze synchronized pregame margins and lines, includi
   const db=memory(t);
   const row={...game('tracked',.6,5.5,220,-5.5),tipoff_utc:new Date(now+57*60000).toISOString()};
   row.prediction.score.margin=4.123456;
+  row.betting_lines.spread_prices={home:-116,away:-104};
   const unavailable={...row,game_id:'missing',darko_prediction:null,betting_lines:null};
   const rows=dailyPicks([row,unavailable],options).spreadSnapshots;
   assert.equal(rows.length,2);
   assert.equal(rows[0].home_spread,-5.5);
+  assert.deepEqual(rows[0].spread_prices,{home:-116,away:-104});
   assert.equal(rows[0].source_retrieved_at,stamp);
   assert.equal(rows[0].source_updated_at,null);
   assert.equal(rows[0].bookmaker,'DraftKings');
@@ -88,6 +94,7 @@ test('spread observations freeze synchronized pregame margins and lines, includi
   const alternate=dailyPicks([row],{...options,fanduel:fd}).spreadSnapshots[0];
   assert.equal(alternate.home_spread,0);
   assert.equal(alternate.bookmaker,'FanDuel');
+  assert.equal(alternate.spread_prices,null);
   assert.equal(alternate.source_updated_at,stamp);
   await recordSpreadSnapshots(db,rows);
   await recordSpreadSnapshots(db,[alternate,{...rows[0],game_id:'late-write',tipoff:new Date(now+54*60000).toISOString()}]);

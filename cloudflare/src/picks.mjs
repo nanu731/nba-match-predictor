@@ -48,6 +48,7 @@ export function dailyPicks(games,{date,now,schedule,teamValidUntil,fanduel}) {
       result.spreadSnapshots.push({game_date:date,game_id:game.game_id,tipoff:game.tipoff_utc,
         home_id:game.home_id,away_id:game.away_id,captured_at:new Date(now).toISOString(),schedule_retrieved_at:schedule.retrieved_at,
         home_spread:line?.value??null,bookmaker:line?.bookmaker??null,source_url:line?.source_url??null,
+        spread_prices:line?.bookmaker==='DraftKings'&&!line.article?(game.betting_lines?.spread_prices??null):null,
         source_retrieved_at:line?.retrieved_at??null,source_updated_at:line?.updated_at??null,
         team_model_id:score?.model_id??null,darko_model_id:darko?.model_id??null,
         team_margin:score?.available&&teamValidUntil>now&&Number.isFinite(score.margin)?score.margin:null,
