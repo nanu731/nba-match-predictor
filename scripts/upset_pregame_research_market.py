@@ -5,9 +5,6 @@ import math
 import sys
 from collections import Counter
 
-sys.dont_write_bytecode = True
-import upset_pregame_research_collect as source
-
 
 def implied_probability(price):
     assert math.isfinite(price) and abs(price) >= 100, "Invalid American moneyline"
@@ -37,6 +34,9 @@ def self_check():
 
 
 def main():
+    sys.dont_write_bytecode = True
+    import upset_pregame_research_collect as source
+
     self_check()
     games = list(csv.DictReader((source.CACHE / "games_odds.csv").open()))
     rows = []
