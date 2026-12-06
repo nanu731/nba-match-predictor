@@ -10,17 +10,17 @@ from statistics import mean
 from urllib.parse import urlsplit
 
 
-def book_sides(payload, game):
+def book_sides(payload, game, provider_id="58", provider_name="ESPN BET"):
     items = payload["items"]
     if payload["count"] != len(items):
         raise ValueError("Incomplete odds response")
-    book = [i for i in items if str(i["provider"]["id"]) == "58"
-            and i["provider"]["name"].lower() == "espn bet"]
+    book = [i for i in items if str(i["provider"]["id"]) == provider_id
+            and i["provider"]["name"].casefold() == provider_name.casefold()]
     if len(book) != 1:
         return None
     item = book[0]
     game_id = game["game_id"]
-    if not urlsplit(item.get("$ref", "")).path.endswith(f"/events/{game_id}/competitions/{game_id}/odds/58"):
+    if not urlsplit(item.get("$ref", "")).path.endswith(f"/events/{game_id}/competitions/{game_id}/odds/{provider_id}"):
         raise ValueError("Odds belong to a different game")
     sides = [item.get(side + "TeamOdds", {}) for side in ("home", "away")]
     for side, odds in zip(("home", "away"), sides):
