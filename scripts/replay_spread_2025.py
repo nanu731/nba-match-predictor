@@ -6,9 +6,11 @@ from collections import defaultdict
 from io import StringIO
 from pathlib import Path
 
-from backtest_spread_draft import Observation, moneyline_margin, opening_moneylines, opening_prices, score
+from backtest_spread_draft import SIGMA, Observation, moneyline_margin, opening_moneylines, opening_prices, score
 from spread_cover import coefficients, fair_margin
-from spread_opening_benchmark import book_sides, phase_margin
+from spread_opening_benchmark import book_sides, date_interval, phase_margin
+from spread_price_benchmark import margin_shift
+from statistics import mean
 
 ROOT = Path(__file__).resolve().parents[1]
 TEAM_REPLAY = """
@@ -22,6 +24,25 @@ stopifnot(max(train$game_date) < min(test$game_date))
 points <- predict_score_candidate(fit_score_candidate("ols", train), test)
 write.csv(data.frame(game_id=test$game_id, margin=points[,1]-points[,2]), row.names=FALSE)
 """
+
+
+def price_adjustment(rows):
+    groups = defaultdict(list)
+    for r in rows:
+        opening = r.estimates["opening"]
+        if not r.spread_prices or opening.is_integer():
+            continue
+        adjusted = opening + margin_shift(*r.spread_prices, SIGMA)
+        errors = (r.day, abs(opening-r.actual), abs(adjusted-r.actual))
+        groups["all"].append(errors)
+        groups["plus-money" if max(r.spread_prices) > 100 else "even-or-shorter"].append(errors)
+    for label, games in groups.items():
+        daily = defaultdict(list)
+        for day, original, adjusted in games:
+            daily[day].append(adjusted-original)
+        print(label, len(games), "opening / price-adjusted MAE:",
+              *(round(mean(col), 3) for col in list(zip(*games))[1:]),
+              "paired difference 95% interval:", date_interval(daily))
 
 
 def main():
@@ -49,6 +70,7 @@ def main():
     for book, rows in scores.items():
         report = score(rows)
         print(book, len(rows), "MAE:", report["mae_points"])
+        price_adjustment(rows)
         for gap in (0, 1, 2, 3):
             priced = [r for r in rows if r.spread_prices and abs(r.estimates["blend"] - r.estimates["opening"]) >= gap]
             if priced:
