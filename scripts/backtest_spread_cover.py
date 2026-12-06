@@ -32,7 +32,7 @@ def fit_weights(rows):
     return {"team": team, "moneyline": ml}
 
 
-def evaluate(rows_and_fits):
+def evaluate(rows_and_fits, minimum_gap=0):
     records = {"every_lean": [], "above_break_even": [], "original_draft": []}
     paired_brier = []
     for row, fit in rows_and_fits:
@@ -47,6 +47,8 @@ def evaluate(rows_and_fits):
         original = spread_selection((team + ml + book) / 3, -book, fit, prices)
         for name, choice in (("every_lean", pick), ("above_break_even", pick), ("original_draft", original)):
             if not choice["side"] or (name == "above_break_even" and choice["decision"] != "Paper pick"):
+                continue
+            if choice["edge_points"] < minimum_gap:
                 continue
             covered_by = (actual - book) * (1 if choice["side"] == "home" else -1)
             outcome = "win" if covered_by > 0 else "loss" if covered_by < 0 else "push"
@@ -98,7 +100,15 @@ def prospective():
     return {"tracked_finals": len(captures), **evaluate(eligible)}
 
 
-def main():
+def gap_comparison(rows_and_fits):
+    results = {}
+    for gap in (0, 1, 2, 3):
+        scores = evaluate(rows_and_fits, minimum_gap=gap)
+        results[gap] = {name: scores[name] for name in ("every_lean", "above_break_even")}
+    return {"eligible_games": len(rows_and_fits), "minimum_gap_points": results}
+
+
+def main(gap_test=False):
     data = ROOT / "data"
     odds, replay = data / "cache/spread_draft_inputs/odds", data / "cache/spread_draft_replay"
     manifest = verify(odds, replay)
@@ -119,16 +129,24 @@ def main():
     recent = [(day, actual, e["opening"], e["team"], 2 * midpoint - e["opening"], prices)
               for _, day, actual, e, midpoint, prices, _ in replay_games]
     assert max(r[0] for r in past) < min(r[0] for r in recent)
+    recent_fits = [(r, frozen) for r in recent]
+    if gap_test:
+        print(json.dumps({"manifest_sha256": manifest["manifest_sha256"], "development_forward": gap_comparison(forward),
+                          "recent_replay": gap_comparison(recent_fits)}, indent=2, allow_nan=False))
+        return
     print(json.dumps({"manifest_sha256": manifest["manifest_sha256"], "training_games": len(past),
                       "training_decisions": sum(r[1] != r[2] for r in past), "coefficients": frozen,
-                      "development_forward": evaluate(forward), "recent_replay": evaluate([(r, frozen) for r in recent])},
+                      "development_forward": evaluate(forward), "recent_replay": evaluate(recent_fits)},
                      indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prospective", action="store_true", help="Grade frozen pregame captures read-only")
-    if parser.parse_args().prospective:
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--gap-test", action="store_true", help="Compare 0, 1, 2 and 3 point cutoffs offline")
+    mode.add_argument("--prospective", action="store_true", help="Grade frozen pregame captures read-only")
+    args = parser.parse_args()
+    if args.prospective:
         print(json.dumps(prospective(), indent=2, allow_nan=False))
     else:
-        main()
+        main(args.gap_test)

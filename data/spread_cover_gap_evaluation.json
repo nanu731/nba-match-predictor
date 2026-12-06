@@ -1,0 +1,269 @@
+{
+  "manifest_sha256": "35937ff33812d9e184505fcacc35786fcb17b68887ebb75e2ae9130ed2e08cdf",
+  "development_forward": {
+    "eligible_games": 841,
+    "minimum_gap_points": {
+      "0": {
+        "every_lean": {
+          "wins": 426,
+          "losses": 415,
+          "pushes": 0,
+          "passes": 0,
+          "cover_pct": 50.65,
+          "mean_points_above_handicap": 0.402,
+          "priced_stakes": 841,
+          "net_units": -29.759,
+          "roi_pct": -3.54,
+          "unit_return_date_95pct": [
+            -0.095,
+            0.025
+          ]
+        },
+        "above_break_even": {
+          "wins": 303,
+          "losses": 279,
+          "pushes": 0,
+          "passes": 259,
+          "cover_pct": 52.06,
+          "mean_points_above_handicap": 0.634,
+          "priced_stakes": 582,
+          "net_units": -1.041,
+          "roi_pct": -0.18,
+          "unit_return_date_95pct": [
+            -0.076,
+            0.072
+          ]
+        }
+      },
+      "1": {
+        "every_lean": {
+          "wins": 269,
+          "losses": 233,
+          "pushes": 0,
+          "passes": 339,
+          "cover_pct": 53.59,
+          "mean_points_above_handicap": 1.098,
+          "priced_stakes": 502,
+          "net_units": 9.7,
+          "roi_pct": 1.93,
+          "unit_return_date_95pct": [
+            -0.061,
+            0.103
+          ]
+        },
+        "above_break_even": {
+          "wins": 251,
+          "losses": 222,
+          "pushes": 0,
+          "passes": 368,
+          "cover_pct": 53.07,
+          "mean_points_above_handicap": 1.02,
+          "priced_stakes": 473,
+          "net_units": 5.761,
+          "roi_pct": 1.22,
+          "unit_return_date_95pct": [
+            -0.075,
+            0.103
+          ]
+        }
+      },
+      "2": {
+        "every_lean": {
+          "wins": 132,
+          "losses": 122,
+          "pushes": 0,
+          "passes": 587,
+          "cover_pct": 51.97,
+          "mean_points_above_handicap": 1.051,
+          "priced_stakes": 254,
+          "net_units": -3.595,
+          "roi_pct": -1.42,
+          "unit_return_date_95pct": [
+            -0.126,
+            0.102
+          ]
+        },
+        "above_break_even": {
+          "wins": 131,
+          "losses": 122,
+          "pushes": 0,
+          "passes": 588,
+          "cover_pct": 51.78,
+          "mean_points_above_handicap": 0.994,
+          "priced_stakes": 253,
+          "net_units": -4.151,
+          "roi_pct": -1.64,
+          "unit_return_date_95pct": [
+            -0.13,
+            0.101
+          ]
+        }
+      },
+      "3": {
+        "every_lean": {
+          "wins": 40,
+          "losses": 42,
+          "pushes": 0,
+          "passes": 759,
+          "cover_pct": 48.78,
+          "mean_points_above_handicap": 1.756,
+          "priced_stakes": 82,
+          "net_units": -6.166,
+          "roi_pct": -7.52,
+          "unit_return_date_95pct": [
+            -0.273,
+            0.159
+          ]
+        },
+        "above_break_even": {
+          "wins": 39,
+          "losses": 42,
+          "pushes": 0,
+          "passes": 760,
+          "cover_pct": 48.15,
+          "mean_points_above_handicap": 1.586,
+          "priced_stakes": 81,
+          "net_units": -6.722,
+          "roi_pct": -8.3,
+          "unit_return_date_95pct": [
+            -0.286,
+            0.157
+          ]
+        }
+      }
+    }
+  },
+  "recent_replay": {
+    "eligible_games": 204,
+    "minimum_gap_points": {
+      "0": {
+        "every_lean": {
+          "wins": 99,
+          "losses": 105,
+          "pushes": 0,
+          "passes": 0,
+          "cover_pct": 48.53,
+          "mean_points_above_handicap": 0.559,
+          "priced_stakes": 204,
+          "net_units": -15.029,
+          "roi_pct": -7.37,
+          "unit_return_date_95pct": [
+            -0.214,
+            0.072
+          ]
+        },
+        "above_break_even": {
+          "wins": 52,
+          "losses": 52,
+          "pushes": 0,
+          "passes": 100,
+          "cover_pct": 50.0,
+          "mean_points_above_handicap": 0.827,
+          "priced_stakes": 104,
+          "net_units": -4.525,
+          "roi_pct": -4.35,
+          "unit_return_date_95pct": [
+            -0.246,
+            0.142
+          ]
+        }
+      },
+      "1": {
+        "every_lean": {
+          "wins": 46,
+          "losses": 48,
+          "pushes": 0,
+          "passes": 110,
+          "cover_pct": 48.94,
+          "mean_points_above_handicap": 0.234,
+          "priced_stakes": 94,
+          "net_units": -6.112,
+          "roi_pct": -6.5,
+          "unit_return_date_95pct": [
+            -0.278,
+            0.121
+          ]
+        },
+        "above_break_even": {
+          "wins": 45,
+          "losses": 42,
+          "pushes": 0,
+          "passes": 117,
+          "cover_pct": 51.72,
+          "mean_points_above_handicap": 0.73,
+          "priced_stakes": 87,
+          "net_units": -0.967,
+          "roi_pct": -1.11,
+          "unit_return_date_95pct": [
+            -0.235,
+            0.178
+          ]
+        }
+      },
+      "2": {
+        "every_lean": {
+          "wins": 15,
+          "losses": 10,
+          "pushes": 0,
+          "passes": 179,
+          "cover_pct": 60.0,
+          "mean_points_above_handicap": 2.1,
+          "priced_stakes": 25,
+          "net_units": 3.607,
+          "roi_pct": 14.43,
+          "unit_return_date_95pct": [
+            -0.206,
+            0.467
+          ]
+        },
+        "above_break_even": {
+          "wins": 15,
+          "losses": 10,
+          "pushes": 0,
+          "passes": 179,
+          "cover_pct": 60.0,
+          "mean_points_above_handicap": 2.1,
+          "priced_stakes": 25,
+          "net_units": 3.607,
+          "roi_pct": 14.43,
+          "unit_return_date_95pct": [
+            -0.206,
+            0.467
+          ]
+        }
+      },
+      "3": {
+        "every_lean": {
+          "wins": 5,
+          "losses": 2,
+          "pushes": 0,
+          "passes": 197,
+          "cover_pct": 71.43,
+          "mean_points_above_handicap": 2.786,
+          "priced_stakes": 7,
+          "net_units": 2.559,
+          "roi_pct": 36.56,
+          "unit_return_date_95pct": [
+            -0.363,
+            0.926
+          ]
+        },
+        "above_break_even": {
+          "wins": 5,
+          "losses": 2,
+          "pushes": 0,
+          "passes": 197,
+          "cover_pct": 71.43,
+          "mean_points_above_handicap": 2.786,
+          "priced_stakes": 7,
+          "net_units": 2.559,
+          "roi_pct": 36.56,
+          "unit_return_date_95pct": [
+            -0.363,
+            0.926
+          ]
+        }
+      }
+    }
+  }
+}

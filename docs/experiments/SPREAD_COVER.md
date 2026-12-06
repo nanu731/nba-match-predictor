@@ -30,6 +30,25 @@ All selections in these samples had a spread payout and none pushed. Each priced
 
 The model’s Brier score on the 204 games was 0.24915 versus 0.25052 for the de-vigged spread prices. On the 841 earlier games it was worse, 0.25132 versus 0.25009. Lower is better. The recent price-filtered return had a date-bootstrap 95% interval of approximately −24.6% to +14.2% per stake. The opener has no verified timestamp shared with the Team forecast. The backtest represents hypothetical fills and does not demonstrate profitable execution.
 
+## Minimum disagreement in points
+
+Each cutoff uses the absolute difference between the unrounded model margin and the sportsbook’s opening margin. Exactly one, two or three points qualifies for the corresponding cutoff. An exact agreement produces no selection. The three groups overlap because a three-point gap also qualifies at one and two. All 1,045 games used archived side-specific payouts, with one simulated unit risked per qualifying bet and no pushes.
+
+| Sample | Minimum gap | All leans: bets | Cover rate | Net units | ROI | Price-filtered: bets | Cover rate | Net units | ROI |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2024–25 forward (841) | Any lean | 841 | 50.65% | -29.76 | -3.54% | 582 | 52.06% | -1.04 | -0.18% |
+| 2024–25 forward (841) | 1 pts | 502 | 53.59% | +9.70 | +1.93% | 473 | 53.07% | +5.76 | +1.22% |
+| 2024–25 forward (841) | 2 pts | 254 | 51.97% | -3.60 | -1.42% | 253 | 51.78% | -4.15 | -1.64% |
+| 2024–25 forward (841) | 3 pts | 82 | 48.78% | -6.17 | -7.52% | 81 | 48.15% | -6.72 | -8.30% |
+| 2026–27 replay (204) | Any lean | 204 | 48.53% | -15.03 | -7.37% | 104 | 50.00% | -4.53 | -4.35% |
+| 2026–27 replay (204) | 1 pts | 94 | 48.94% | -6.11 | -6.50% | 87 | 51.72% | -0.97 | -1.11% |
+| 2026–27 replay (204) | 2 pts | 25 | 60.00% | +3.61 | +14.43% | 25 | 60.00% | +3.61 | +14.43% |
+| 2026–27 replay (204) | 3 pts | 7 | 71.43% | +2.56 | +36.56% | 7 | 71.43% | +2.56 | +36.56% |
+
+Among the existing paper picks, the one-point cutoff improved both cover rate and ROI in both samples. It still lost 0.97 simulated units on the recent games. At two points and above, all 25 recent bets already passed the price filter. Seven of those 25 also qualified at three points. The profitable cutoffs differed between samples, and all date-bootstrap intervals for ROI include zero.
+
+Reproduce with `python3 scripts/backtest_spread_cover.py --gap-test`. The 841-game evaluation uses only earlier training blocks for each prediction. The 204-game replay uses the frozen coefficients. The zero-cutoff rows match the original evaluation exactly. [Detailed counts and intervals](../../data/spread_cover_gap_evaluation.json)
+
 ## Reproduce and follow the test
 
 `python3 scripts/backtest_spread_cover.py` verifies the frozen source manifest, fits the model with base R, and reproduces the [saved coefficients and evaluation](../../data/spread_cover_evaluation.json). `python3 scripts/backtest_spread_cover.py --prospective` grades the frozen betting rule against completed games with eligible one-hour quotes already collected by the live trial. This is a separate read-only report. No wager is placed.
