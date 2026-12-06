@@ -104,3 +104,5 @@ The price adjustment improved the opener by 0.145 points per game (paired date-b
 Reproduce with `python3 scripts/spread_price_benchmark.py`. The optional `--data` directory contains the historical fixtures, frozen score predictions and ESPN odds cache in the same layout as `data/`.
 
 Starting after the December 5 slate's two captures, each new one-hour observation can also retain the home and away DraftKings spread prices from the same schedule response and point line. Omit the pair when either price is missing or the selected line is from FanDuel. At the first 300-game main review, report coverage and compare the unadjusted and price-adjusted margins on eligible half-point pairs, using the frozen historical scale of 13.898734942708304. This exploratory comparison has no effect on the primary decision rule. Earlier observations remain as recorded.
+
+The live review script includes this comparison under `spread_price_comparison`. It counts DraftKings half-point games in the main matched cohort, then counts how many have both valid prices. Both mean errors use that smaller set. An empty set reports no estimate.

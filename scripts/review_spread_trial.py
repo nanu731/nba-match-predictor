@@ -55,6 +55,8 @@ def review(rows):
 
 
 if __name__ == "__main__":
+    from spread_price_benchmark import trial_price_errors
+
     sql = (CLOUDFLARE / "scripts/evaluate-spreads.sql").read_text()
     query = "\n".join(line for line in sql.splitlines() if not line.startswith("--"))
     response = subprocess.check_output([CLOUDFLARE / "node_modules/.bin/wrangler", "d1", "execute",
@@ -62,4 +64,8 @@ if __name__ == "__main__":
     result, = json.loads(response)
     if not result["success"]:
         raise RuntimeError("Spread trial query failed")
-    print(json.dumps(review(result["results"]), indent=2, allow_nan=False))
+    rows = result["results"]
+    report = review(rows)
+    market = next(row for row in rows if row["name"] == "Sportsbook")
+    report["spread_price_comparison"] = trial_price_errors(json.loads(market["draftkings_half_points"]))
+    print(json.dumps(report, indent=2, allow_nan=False))

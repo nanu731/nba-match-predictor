@@ -28,5 +28,11 @@ test('spread report grades identical fixtures, preserves handicap sign and separ
     assert.deepEqual([blend.covers_correct,blend.covers_wrong,blend.market_pushes,blend.home_margin_bias_points],[1,0,1,0]);
     assert.equal(rows.find(row=>row.name==='Team').covers_wrong,1);
     assert.equal(rows.find(row=>row.name==='DARKO').covers_correct,1);
+    const priced={bookmaker:'DraftKings',home_spread:-3.5,spread_prices:{home:-116,away:-104}};
+    add('7',6,priced);add('8',2,{...priced,bookmaker:'FanDuel'});add('9',3,{...priced,home_spread:-4});
+    add('10',1,{...priced,home_spread:2.5,spread_prices:null});add('11',8,{...priced,darko_margin:null});
+    const report=db.prepare(read('../scripts/evaluate-spreads.sql')).all().find(row=>row.name==='Sportsbook');
+    const pairs=JSON.parse(report.draftkings_half_points).sort((a,b)=>a[0]-b[0]);
+    assert.deepEqual(pairs,[[-2.5,1,null,null],[3.5,6,-116,-104]]);
   } finally {db.close();}
 });

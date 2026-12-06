@@ -22,7 +22,9 @@ WITH finals AS (
   SELECT game_id, game_date,
     (final->>'$.home_score') - (final->>'$.away_score') AS actual,
     -(snapshot->>'$.home_spread') AS market,
-    snapshot->>'$.team_margin' AS team, snapshot->>'$.darko_margin' AS darko
+    snapshot->>'$.team_margin' AS team, snapshot->>'$.darko_margin' AS darko,
+    snapshot->>'$.bookmaker' AS book, snapshot->>'$.spread_prices.home' AS home_price,
+    snapshot->>'$.spread_prices.away' AS away_price
   FROM observations
   WHERE json_type(snapshot,'$.home_spread') IN ('integer','real')
     AND json_type(snapshot,'$.team_margin') IN ('integer','real')
@@ -52,5 +54,7 @@ SELECT name, (SELECT count(*) FROM finals) AS regular_season_finals,
   count(CASE WHEN estimate=market AND actual<>market THEN 1 END) AS no_side_on_decisive_lines,
   count(CASE WHEN (estimate-market)*(actual-market)>0 THEN 1 END) AS covers_correct,
   count(CASE WHEN (estimate-market)*(actual-market)<0 THEN 1 END) AS covers_wrong,
+  CASE WHEN name='Sportsbook' THEN json_group_array(json_array(market,actual,home_price,away_price))
+    FILTER (WHERE book='DraftKings' AND abs(market)-CAST(abs(market) AS INTEGER)=0.5) END AS draftkings_half_points,
   (SELECT json_group_object(d.game_date,json_array(d.games,d.loss)) FROM daily d WHERE d.name=e.name) AS day_blocks
 FROM estimates e GROUP BY name ORDER BY name;

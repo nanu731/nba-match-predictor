@@ -11,6 +11,10 @@ from spread_opening_benchmark import book_sides, date_interval, phase_margin
 from upset_pregame_research_market import home_probability
 
 
+def margin_shift(home, away, sigma):
+    return sigma * NormalDist().inv_cdf(home_probability(home, away))
+
+
 def price_shift(sides, sigma):
     prices = []
     for side in sides:
@@ -24,7 +28,21 @@ def price_shift(sides, sigma):
         if not math.isfinite(price) or abs(price) < 100:
             return None
         prices.append(price)
-    return sigma * NormalDist().inv_cdf(home_probability(*prices))
+    return margin_shift(*prices, sigma)
+
+
+def trial_price_errors(games):
+    # Scale fixed from 2023–24 opening errors before the first live price capture.
+    sigma = 13.898734942708304
+    original, adjusted = [], []
+    for market, actual, home, away in games:
+        if not all(type(p) is int and 100 <= abs(p) <= 100000 for p in (home, away)):
+            continue
+        original.append(abs(market - actual))
+        adjusted.append(abs(market + margin_shift(home, away, sigma) - actual))
+    return {"draftkings_half_point_games": len(games), "paired_price_games": len(adjusted),
+            "sportsbook_mae_points": round(mean(original), 3) if original else None,
+            "adjusted_mae_points": round(mean(adjusted), 3) if adjusted else None}
 
 
 def evaluate(data):
@@ -84,6 +102,9 @@ if __name__ == "__main__":
     assert price_shift([home, away], 13) > 0
     assert math.isclose(price_shift([home, away], 13), -price_shift([away, home], 13))
     assert price_shift([home, {}], 13) is None
+    sample = trial_price_errors([(4.5, 6, -116, -104), (-2.5, -3, -110, -110), (5.5, 10, None, -110)])
+    assert sample["paired_price_games"] == 2 and sample["sportsbook_mae_points"] == 1
+    assert sample["adjusted_mae_points"] < 1 and trial_price_errors([])["adjusted_mae_points"] is None
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("data"))
     print(json.dumps(evaluate(parser.parse_args().data), indent=2))
