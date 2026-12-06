@@ -278,7 +278,7 @@ test('previews are read-only and unscored; no previews or backfills appear after
 
 test('a changed tipoff retains old issuance history and needs its own capture; cancellation cannot grade a saved row',async t=>{
   const db=memory(t),f=fixture();await prepare(db,f);await recordUpsets(db,bundle,f.schedule,f.darko,f.team,f.now);
-  const original=savedRows(db)[0],revised=fixture(Date.now(),{...f.game,tipoff_utc:new Date(Date.now()+85*minute).toISOString()});
+  const original=savedRows(db)[0],revised=fixture(f.now,{tipoff_utc:new Date(f.now+85*minute).toISOString()});
   await prepare(db,revised);await recordUpsets(db,bundle,revised.schedule,revised.darko,revised.team,revised.now);
   const preview=(await read(db,revised)).games[0];assert.equal(preview.watch.state,'preview');
   assert.notEqual(preview.watch.snapshot.tipoff,original.tipoff);assert.deepEqual(savedRows(db),[original]);
