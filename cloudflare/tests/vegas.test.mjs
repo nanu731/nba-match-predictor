@@ -200,7 +200,10 @@ test('reported closing lines require a matching completed game and do not replac
   const before=(await readVegas(db,date.slice(0,7),date,bundle,now)).games[0];
   const summary={header:{id:'123',competitions:[{date:game.tipoff_utc,status:{type:{name:'STATUS_FINAL',completed:true}},
     competitors:[{homeAway:'home',team:{id:'1'}},{homeAway:'away',team:{id:'27'}}]}]},pickcenter:[bookRow('-250','+210')]};
+  assert.equal(parseClosingMarket(summary,{...game,tipoff:game.tipoff_utc},now).closing_home_handicap,null);
+  summary.pickcenter[0].pointSpread={home:{close:{line:'-5.5'}},away:{close:{line:'+5.5'}}};
   const closing=parseClosingMarket(summary,{...game,tipoff:game.tipoff_utc},now);
+  assert.equal(closing.closing_home_handicap,-5.5);
   const after=Date.parse(game.tipoff_utc)+1000;
   await writeCache(db,`schedule:${date}`,[{...game,status:'STATUS_FINAL',completed:true,home_score:110,away_score:100}],new Date(after).toISOString());
   await writeCache(db,`market-close:${date}:123`,closing,new Date(after).toISOString());

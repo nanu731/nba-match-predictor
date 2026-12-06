@@ -1,4 +1,4 @@
-import {nyDate,timestamp,validDate,parseMarketOdds} from './feeds.mjs';
+import {nyDate,timestamp,validDate,parseMarketOdds,parseGameLines} from './feeds.mjs';
 import {readCache,writeCache,refreshCache,isFresh} from './store.mjs';
 import {SAVED_FORECAST_START as ARCHIVE_START,readArchive} from './archive.mjs';
 import {darkoPrediction} from './lineup.mjs';
@@ -177,7 +177,8 @@ export function parseClosingMarket(payload,game,now=Date.now()) {
     throw new Error('Closing-line game identity does not match.');
   const quote=parseMarketOdds(payload.pickcenter,game.home_id,game.away_id,true);
   if(!quote) throw new Error('No supported paired closing moneyline.');
-  return {...quote,game_id:game.game_id,home_id:game.home_id,away_id:game.away_id,tipoff:game.tipoff,
+  const closingHandicap=parseGameLines(payload.pickcenter,game.home_id,game.away_id)?.home_spread??null;
+  return {...quote,closing_home_handicap:closingHandicap,game_id:game.game_id,home_id:game.home_id,away_id:game.away_id,tipoff:game.tipoff,
     home_probability:fairProbability(quote.home_moneyline,quote.away_moneyline),closing:true,
     source_url:`https://www.espn.com/nba/game/_/gameId/${game.game_id}`,source_retrieved_at:new Date(now).toISOString()};
 }
