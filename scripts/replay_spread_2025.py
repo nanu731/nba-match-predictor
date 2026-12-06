@@ -5,9 +5,8 @@ import subprocess
 from collections import defaultdict
 from io import StringIO
 from pathlib import Path
-from statistics import mean
 
-from backtest_spread_draft import moneyline_margin, opening_moneylines
+from backtest_spread_draft import Observation, moneyline_margin, opening_moneylines, opening_prices, score
 from spread_cover import coefficients, fair_margin
 from spread_opening_benchmark import book_sides, phase_margin
 
@@ -45,11 +44,16 @@ def main():
                     continue
                 ml = moneyline_margin(*prices)
                 actual = int(game["home_score"]) - int(game["away_score"])
-                forecasts = (opening, team[gid], ml, fair_margin(team[gid], ml, coefficients()))
-                scores[provider["name"]].append([abs(actual-x) for x in forecasts])
+                forecasts = dict(opening=opening, team=team[gid], moneyline=ml, blend=fair_margin(team[gid], ml, coefficients()))
+                scores[provider["name"]].append(Observation(game["game_date"], "2025", actual, forecasts, None, opening_prices(sides, "spread")))
     for book, rows in scores.items():
-        print(book, len(rows), "opener / Team / moneyline / cover blend MAE:",
-              *(round(mean(col), 3) for col in zip(*rows)))
+        report = score(rows)
+        print(book, len(rows), "MAE:", report["mae_points"])
+        for gap in (0, 1, 2, 3):
+            priced = [r for r in rows if r.spread_prices and abs(r.estimates["blend"] - r.estimates["opening"]) >= gap]
+            if priced:
+                grouped = score(priced)
+                print("Minimum gap", gap, grouped["ats_vs_opening"]["blend"], grouped["paper_one_unit_per_pick"]["blend"])
 
 
 if __name__ == "__main__":
