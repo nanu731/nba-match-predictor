@@ -177,7 +177,7 @@ def compare_prior_ratings(fixtures, validation):
                         for fold in sorted({r[1] for r in paired})}}
 
 
-def evaluate(data, odds_dir, prior_ratings=False):
+def development_inputs(data, odds_dir, prior_ratings=False):
     with (data / "history.csv").open() as history:
         games = {}
         for g in csv.DictReader(history):
@@ -245,6 +245,11 @@ def evaluate(data, odds_dir, prior_ratings=False):
         if opening * ml >= 0:
             no_conflict.append(row)
 
+    return validation, residuals, fixtures, forecasts, missing, no_conflict
+
+
+def evaluate(data, odds_dir, prior_ratings=False):
+    validation, residuals, fixtures, forecasts, missing, no_conflict = development_inputs(data, odds_dir, prior_ratings)
     if prior_ratings:
         return compare_prior_ratings(fixtures, validation)
     rows = validation.values()

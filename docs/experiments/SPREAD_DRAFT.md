@@ -41,6 +41,24 @@ Mean absolute error is the average distance between projected and final home mar
 
 The basketball forecasts in the common replay came 119.06–119.75 minutes before tip. The live benchmark uses 55–60 minutes. Opening quotes have a phase label and no verified wall-clock time. The archive and the fixed one-hour test answer different comparisons. We exclude closing quotes from all predictor inputs and require them only for paired closing-benchmark results.
 
+## What changes when Team gets less weight?
+
+The market estimate averages the opener and the margin implied by both moneylines from that book. We varied only the Team share and kept the two market inputs equally weighted. We specified five weights before computing the sensitivity table. The 204-game market-only advantage was already known when the question was asked, so this is an exploratory comparison.
+
+| Team share | 2024–25 ESPN BET, 1,151 games | Nov 6–Dec 4, 2026 DraftKings, 204 games |
+|---|---:|---:|
+| 0% | 10.847 | 10.419 |
+| 10% | 10.819 | 10.438 |
+| 16⅔% | 10.803 | 10.452 |
+| 25% | 10.787 | 10.480 |
+| 33⅓%, current draft | 10.776 | 10.510 |
+
+Entries are average absolute misses in points, including overtime. Halving the Team weight improved the recent margin error by 0.058 points per game (paired 95% date-bootstrap interval for improvement, 0.001 to 0.115). In the older period it **added** 0.027 points of error (95% interval for the added error, −0.008 to +0.062). Removing Team improved the recent average by 0.091, with an interval for improvement of −0.029 to +0.209. These are individual comparisons across 28 recent game dates and 153 older dates. They share games and do not account for selecting a weight after seeing the results.
+
+**Where the recent difference came from.** At one-third weight, Team shifted the market margin by an average of 0.734 points in either direction. The shift helped on 95 games, saving 63.05 points of absolute error, and hurt on 109, adding 81.55. The net cost was 18.50 points across 204 games. A shift toward the team favored by the market midpoint accounted for 16.26 of those points across 89 games, compared with 2.23 across the 115 shifts toward the underdog. Both homeward and awayward adjustments contributed about nine points. In the older sample, adjustments toward the market favorite **saved** 26.75 points across 399 games. The data identify where errors arose. They cannot establish which basketball news or lineup assumptions caused them.
+
+The older period favors the current weight within the tested range. The recent period favors market-only. Neither period establishes a transferable lower weight. The live one-hour test already compares the current draft with market-only under the same capture rules. Reproduce this offline analysis with `python3 scripts/spread_team_weight.py`. [Full sensitivity results](../../data/spread_team_weight_evaluation.json)
+
 ## Why use the linear Team forecast?
 
 The original score experiment already saved out-of-sample margins from ten methods, including ridge regression, random forest, boosted trees, and a small neural network. On the 1,152 eligible 2024–25 games, Team least squares missed by 10.937 points, the forest by 11.082, boosting by 11.053, and the neural network by 10.952. This gives the draft a simple basketball input with existing chronology checks. DARKO provides an independent player-rating baseline where genuine pregame rotations exist. [Saved candidate metrics](../../data/score_benchmark.json)

@@ -11,7 +11,7 @@ from spread_opening_benchmark import book_sides, phase_margin
 from upset_pregame_research_collect import get_json, odds_valid
 
 
-def run(cache, fetch):
+def replay_inputs(cache, fetch):
     from backtest_spread_draft import draft_margin, moneyline_margin, opening_moneylines, opening_prices
 
     games = {}
@@ -77,7 +77,12 @@ def run(cache, fetch):
         rows = list(pool.map(load, sorted(paired, key=lambda r: r[0]["game_id"])))
     excludes["no_verified_draftkings_open_pair"] += rows.count(None)
     eligible = [r for r in rows if r is not None]
-    return {"archive_games": len(games), "exclusions": dict(excludes),
+    return len(games), dict(excludes), eligible
+
+
+def run(cache, fetch):
+    count, excludes, eligible = replay_inputs(cache, fetch)
+    return {"archive_games": count, "exclusions": excludes,
             "common": summarize([r for r in eligible if "darko" in r[3]], include_darko=True),
             "all_draft_eligible": summarize(eligible)}
 

@@ -1,0 +1,185 @@
+{
+  "manifest_sha256": "35937ff33812d9e184505fcacc35786fcb17b68887ebb75e2ae9130ed2e08cdf",
+  "development": {
+    "games": 1151,
+    "dates": 153,
+    "team_weights": {
+      "0": {
+        "mae": 10.8466,
+        "difference_from_draft": 0.0708,
+        "paired_date_95pct": [
+          0.001,
+          0.14
+        ]
+      },
+      "0.1": {
+        "mae": 10.8186,
+        "difference_from_draft": 0.0428,
+        "paired_date_95pct": [
+          -0.007,
+          0.091
+        ]
+      },
+      "0.166667": {
+        "mae": 10.8029,
+        "difference_from_draft": 0.0271,
+        "paired_date_95pct": [
+          -0.008,
+          0.062
+        ]
+      },
+      "0.25": {
+        "mae": 10.7872,
+        "difference_from_draft": 0.0114,
+        "paired_date_95pct": [
+          -0.006,
+          0.029
+        ]
+      },
+      "0.333333": {
+        "mae": 10.7758,
+        "difference_from_draft": 0.0,
+        "paired_date_95pct": [
+          0,
+          0
+        ]
+      }
+    },
+    "mean_absolute_draft_shift": 0.9556,
+    "adding_team_at_one_third": {
+      "hurt": {
+        "games": 553,
+        "total_change_in_absolute_error": 499.673
+      },
+      "helped": {
+        "games": 598,
+        "total_change_in_absolute_error": -581.114
+      }
+    },
+    "by_direction_of_draft_shift": {
+      "toward_away": {
+        "games": 565,
+        "total_change_in_absolute_error": -47.437
+      },
+      "toward_home": {
+        "games": 586,
+        "total_change_in_absolute_error": -34.004
+      }
+    },
+    "by_market_favorite": {
+      "toward_underdog": {
+        "games": 752,
+        "total_change_in_absolute_error": -54.687
+      },
+      "toward_favorite": {
+        "games": 399,
+        "total_change_in_absolute_error": -26.754
+      }
+    },
+    "by_absolute_team_market_gap": {
+      "under_3": {
+        "games": 700,
+        "total_change_in_absolute_error": 6.193
+      },
+      "3_to_under_6": {
+        "games": 351,
+        "total_change_in_absolute_error": -40.677
+      },
+      "at_least_6": {
+        "games": 100,
+        "total_change_in_absolute_error": -46.957
+      }
+    }
+  },
+  "recent": {
+    "games": 204,
+    "dates": 28,
+    "team_weights": {
+      "0": {
+        "mae": 10.4193,
+        "difference_from_draft": -0.0907,
+        "paired_date_95pct": [
+          -0.209,
+          0.029
+        ]
+      },
+      "0.1": {
+        "mae": 10.438,
+        "difference_from_draft": -0.072,
+        "paired_date_95pct": [
+          -0.154,
+          0.01
+        ]
+      },
+      "0.166667": {
+        "mae": 10.4521,
+        "difference_from_draft": -0.0578,
+        "paired_date_95pct": [
+          -0.115,
+          -0.001
+        ]
+      },
+      "0.25": {
+        "mae": 10.4799,
+        "difference_from_draft": -0.0301,
+        "paired_date_95pct": [
+          -0.058,
+          -0.002
+        ]
+      },
+      "0.333333": {
+        "mae": 10.5099,
+        "difference_from_draft": 0.0,
+        "paired_date_95pct": [
+          0,
+          0
+        ]
+      }
+    },
+    "mean_absolute_draft_shift": 0.7338,
+    "adding_team_at_one_third": {
+      "helped": {
+        "games": 95,
+        "total_change_in_absolute_error": -63.053
+      },
+      "hurt": {
+        "games": 109,
+        "total_change_in_absolute_error": 81.548
+      }
+    },
+    "by_direction_of_draft_shift": {
+      "toward_home": {
+        "games": 101,
+        "total_change_in_absolute_error": 9.183
+      },
+      "toward_away": {
+        "games": 103,
+        "total_change_in_absolute_error": 9.312
+      }
+    },
+    "by_market_favorite": {
+      "toward_favorite": {
+        "games": 89,
+        "total_change_in_absolute_error": 16.261
+      },
+      "toward_underdog": {
+        "games": 115,
+        "total_change_in_absolute_error": 2.234
+      }
+    },
+    "by_absolute_team_market_gap": {
+      "under_3": {
+        "games": 147,
+        "total_change_in_absolute_error": 3.74
+      },
+      "3_to_under_6": {
+        "games": 50,
+        "total_change_in_absolute_error": 11.408
+      },
+      "at_least_6": {
+        "games": 7,
+        "total_change_in_absolute_error": 3.347
+      }
+    }
+  }
+}
