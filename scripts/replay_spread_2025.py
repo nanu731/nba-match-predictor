@@ -6,11 +6,11 @@ from collections import defaultdict
 from io import StringIO
 from pathlib import Path
 
-from backtest_spread_draft import SIGMA, Observation, moneyline_margin, opening_moneylines, opening_prices, score
+from backtest_spread_draft import SIGMA, Observation, development_inputs, moneyline_margin, opening_moneylines, opening_prices, score
 from spread_cover import coefficients, fair_margin
 from spread_opening_benchmark import book_sides, date_interval, phase_margin
 from spread_price_benchmark import margin_shift
-from statistics import mean
+from statistics import mean, median
 
 ROOT = Path(__file__).resolve().parents[1]
 TEAM_REPLAY = """
@@ -48,6 +48,12 @@ def price_adjustment(rows):
 def main():
     replay = subprocess.check_output(["Rscript", "-"], cwd=ROOT, input=TEAM_REPLAY, text=True)
     team = {r["game_id"]: float(r["margin"]) for r in csv.DictReader(StringIO(replay))}
+    data = ROOT / "data"
+    earlier, *_ = development_inputs(data, data / "cache/spread_draft_inputs/odds")
+    assert max(r.day for r in earlier.values()) < "2025-07-01"
+    offset = median(r.actual - fair_margin(r.estimates["team"], r.estimates["moneyline"], coefficients())
+                    for r in earlier.values())
+    print("Earlier games and frozen home-margin offset:", len(earlier), offset)
     scores = defaultdict(list)
     with (ROOT / "data/history.csv").open() as history:
         for game in csv.DictReader(history):
@@ -66,10 +72,15 @@ def main():
                 ml = moneyline_margin(*prices)
                 actual = int(game["home_score"]) - int(game["away_score"])
                 forecasts = dict(opening=opening, team=team[gid], moneyline=ml, blend=fair_margin(team[gid], ml, coefficients()))
+                forecasts["corrected_blend"] = forecasts["blend"] + offset
                 scores[provider["name"]].append(Observation(game["game_date"], "2025", actual, forecasts, phase_margin(sides, "close"), opening_prices(sides, "spread")))
     for book, rows in scores.items():
         report = score(rows)
         print(book, len(rows), "MAE:", report["mae_points"])
+        differences = defaultdict(list)
+        for r in rows:
+            differences[r.day].append(abs(r.estimates["corrected_blend"]-r.actual)-abs(r.estimates["blend"]-r.actual))
+        print("Corrected minus original MAE, paired 95% interval:", date_interval(differences))
         matched = [r for r in rows if r.closing is not None]
         if matched:
             daily = defaultdict(list)
