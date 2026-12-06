@@ -6,8 +6,10 @@ import json
 import math
 import subprocess
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import NormalDist, mean, stdev
+from typing import Optional
 
 if __package__:
     from .spread_opening_benchmark import book_sides, date_interval, phase_margin
@@ -38,12 +40,12 @@ def draft_margin(team_margin, opening_margin, home_moneyline, away_moneyline):
     return (team_margin + opening_margin + moneyline_margin(home_moneyline, away_moneyline)) / 3
 
 
-def opening_moneylines(sides):
+def opening_prices(sides, market):
     if not sides or len(sides) != 2:
         return None
     prices = []
     for side in sides:
-        field = side.get("open", {}).get("moneyLine", {})
+        field = side.get("open", {}).get(market, {})
         try:
             price = float(field["american"])
             if not valid_price(price) or float(field.get("alternateDisplayValue", price)) != price:
@@ -52,6 +54,20 @@ def opening_moneylines(sides):
             return None
         prices.append(int(price))
     return tuple(prices)
+
+
+def opening_moneylines(sides):
+    return opening_prices(sides, "moneyLine")
+
+
+@dataclass
+class Observation:
+    day: str
+    fold: str
+    actual: int
+    estimates: dict
+    closing: Optional[float]
+    spread_prices: Optional[tuple]
 
 
 def ats(estimate, opening, actual):
@@ -63,25 +79,49 @@ def ats(estimate, opening, actual):
 
 
 def score(rows, intervals=False):
-    errors, picks, daily = defaultdict(list), defaultdict(Counter), defaultdict(lambda: defaultdict(list))
-    for day, fold, actual, estimates in rows:
-        for name, estimate in estimates.items():
-            errors[name].append(abs(estimate - actual))
-            picks[name][ats(estimate, estimates["opening"], actual)] += 1
-        for baseline in ("opening", "midpoint"):
-            daily[baseline][day].append(errors["draft"][-1] - errors[baseline][-1])
+    errors, picks = defaultdict(list), defaultdict(Counter)
+    paper, paired = defaultdict(list), defaultdict(list)
+    daily = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        opening = row.estimates["opening"]
+        for name, estimate in row.estimates.items():
+            errors[name].append(estimate - row.actual)
+            outcome = ats(estimate, opening, row.actual)
+            picks[name][outcome] += 1
+            if row.closing is not None:
+                paired[name].append(estimate - row.actual)
+            if row.spread_prices is not None and estimate != opening:
+                price = row.spread_prices[0 if estimate > opening else 1]
+                win_profit = price / 100 if price > 0 else 100 / abs(price)
+                paper[name].append({"correct": win_profit, "wrong": -1, "push": 0}[outcome])
+        if row.closing is not None:
+            paired["closing"].append(row.closing - row.actual)
+        if intervals:
+            for baseline in ("opening", "midpoint", "market_midpoint"):
+                daily[baseline][row.day].append(abs(errors["draft"][-1]) - abs(errors[baseline][-1]))
     report = {
         "games": len(rows),
-        "mae_points": {name: round(mean(loss), 3) for name, loss in errors.items()},
+        "mae_points": {name: round(mean(map(abs, v)), 3) for name, v in errors.items()},
+        "home_bias_points": {name: round(mean(v), 3) for name, v in errors.items()},
         "ats_vs_opening": {name: {k: counter[k] for k in ("correct", "wrong", "no_pick", "push")}
                            for name, counter in picks.items()},
+        "paired_closing_reference": {
+            "games": len(paired["closing"]),
+            "mae_points": {k: round(mean(map(abs, v)), 3) for k, v in paired.items() if v},
+            "home_bias_points": {k: round(mean(v), 3) for k, v in paired.items() if v}},
+        "games_with_paired_opening_spread_payouts": sum(r.spread_prices is not None for r in rows),
+        "paper_one_unit_per_pick": {
+            name: {"stakes": len(paper[name]), "net_units": round(sum(paper[name]), 3),
+                   "roi_percent": round(100 * mean(paper[name]), 3) if paper[name] else None}
+            for name in errors},
     }
     if intervals:
-        report["draft_minus_baseline_mae"] = {
-            baseline: {"difference": round(mean(x for slate in days.values() for x in slate), 3),
-                       "paired_date_95pct": date_interval(days)}
-            for baseline, days in daily.items()
-        }
+        report["draft_minus_baseline_mae"] = {}
+        for name, days in daily.items():
+            total = sum(sum(v) for v in days.values())
+            report["draft_minus_baseline_mae"][name] = {
+                "difference": round(total / len(rows), 3), "sum_error_difference_points": round(total, 3),
+                "paired_date_95pct": date_interval(days)}
     return report
 
 
@@ -100,10 +140,10 @@ def compare_prior_ratings(fixtures, validation):
     if set(ratings) != {row[0] for row in fixtures}:
         raise ValueError("Missing or repeated rating predictions")
     paired = []
-    for gid, (day, fold, actual, estimates) in validation.items():
-        models = {name: estimates[name] for name in ("opening", "team", "draft")}
+    for gid, row in validation.items():
+        models = {name: row.estimates[name] for name in ("opening", "team", "draft")}
         models.update({name: float(ratings[gid][name]) for name in ("prior_closes", "prior_scores")})
-        paired.append((day, fold, actual, models))
+        paired.append((row.day, row.fold, row.actual, models))
 
     def summarize(rows, intervals=False):
         errors, daily = defaultdict(list), defaultdict(lambda: defaultdict(list))
@@ -184,15 +224,13 @@ def evaluate(data, odds_dir, prior_ratings=False):
         if prices is None:
             missing[group]["no_opening_moneyline_pair"] += 1
             continue
-        if closing is None:
-            missing[group]["no_closing_comparison"] += 1
-            continue
         p = forecasts[gid]
         team = float(p["home_points"]) - float(p["away_points"])
         ml = moneyline_margin(*prices)
         estimates = dict(team=team, opening=opening, midpoint=(team + opening) / 2,
-                         moneyline=ml, draft=draft_margin(team, opening, *prices), closing=closing)
-        row = (g["game_date"], p["fold"], actual, estimates)
+                         moneyline=ml, market_midpoint=(ml + opening) / 2,
+                         draft=draft_margin(team, opening, *prices))
+        row = Observation(g["game_date"], p["fold"], actual, estimates, closing, opening_prices(sides, "spread"))
         validation[gid] = row
         if opening * ml >= 0:
             no_conflict.append(row)
@@ -200,6 +238,13 @@ def evaluate(data, odds_dir, prior_ratings=False):
     if prior_ratings:
         return compare_prior_ratings(fixtures, validation)
     rows = validation.values()
+    price_groups = defaultdict(list)
+    for row in rows:
+        if row.spread_prices is None:
+            group = "missing_paired_payouts"
+        else:
+            group = "one_side_above_plus_100" if max(row.spread_prices) > 100 else "both_at_most_even"
+        price_groups[group].append(row)
     measured_sigma = stdev(residuals) if len(residuals) > 1 else None
     return {
         "training": {"verified_half_point_openers": len(residuals), "measured_sigma": measured_sigma,
@@ -207,7 +252,12 @@ def evaluate(data, odds_dir, prior_ratings=False):
         "eligible_2024_team_forecasts": len(forecasts),
         "exclusions": dict(missing),
         "all": score(rows, intervals=True),
-        "by_fold": {fold: score([r for r in rows if r[1] == fold]) for fold in sorted({p["fold"] for p in forecasts.values()})},
+        "by_fold": {fold: score([r for r in rows if r.fold == fold])
+                    for fold in sorted({p["fold"] for p in forecasts.values()})},
+        "later_two_folds": score([r for r in rows if r.fold in ("2", "3")], intervals=True),
+        "opening_spread_payout_sensitivity": {
+            k: {"fold_counts": dict(Counter(r.fold for r in v)), **score(v, intervals=True)}
+            for k, v in price_groups.items()},
         "sensitivity_excluding_opposite_market_favorites": score(no_conflict, intervals=True),
     }
 

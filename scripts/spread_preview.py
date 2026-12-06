@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 
-from predict_spread import forecast, from_game, read_today
+from predict_spread import NY, forecast, from_game, read_today, timestamp
 
 LABELS = {"home": "Home team", "away": "Away team", "team": "Team model home margin",
           "handicap": "Sportsbook home handicap", "home_ml": "Home moneyline", "away_ml": "Away moneyline"}
@@ -61,7 +61,16 @@ def result_card(result, home, away):
               ("Moneyline-implied margin", "Moneyline estimate")]
     rows = "".join(f"<div><dt>{label}</dt><dd>{margin_text(margins[k], home, away)}</dd></div>"
                    for k, label in rivals if margins.get(k) is not None)
-    return f'<section><div class="teams">{escape(away)} at {escape(home)}</div><p class="result">{headline}</p><p>{details}</p><dl>{rows}</dl></section>'
+    times = []
+    quote = result.get("quote") or {}
+    for label, value in (("Tipoff", result.get("tipoff_utc")), ("ESPN quote checked", quote.get("schedule_retrieved_at"))):
+        stamp = timestamp(value)
+        if stamp is not None:
+            times.append(f'{label} {datetime.fromtimestamp(stamp, NY):%b %d, %I:%M %p %Z}')
+    if quote.get("source"):
+        times.append("Sportsbook update time unknown")
+    timing = '<p><small>' + ' · '.join(times) + '</small></p>' if times else ''
+    return f'<section><div class="teams">{escape(away)} at {escape(home)}</div><p class="result">{headline}</p><p>{details}</p><dl>{rows}</dl>{timing}</section>'
 
 
 def calculator(query):
@@ -83,7 +92,9 @@ def calculator(query):
                 f'<button>Calculate spread</button></form>{card}</div><details><summary>How the draft works</summary>'
                 '<p>The Team margin, sportsbook margin and margin implied by the moneylines each get one-third of the weight. '
                 'A lean is the difference from the line in points. It does not give a probability of covering.</p></details>'
-                '<p><small>Research draft. On 170 recent replay games it missed by 10.55 points on average. The DraftKings opener missed by 10.52.</small></p>')
+                '<details><summary>How accurate was it?</summary><p>On 1,151 games in 2024–25, the draft missed by 10.78 points on average and the opener by 10.94. '
+                'On all 204 eligible games in the later replay, the draft missed by 10.51 points and DraftKings by 10.44. The draft picked 95 covering sides and missed 109. '
+                'At the archived payouts, risking one simulated unit per game lost 22.56 units. The opener may have moved before the Team forecast was issued.</p></details>')
 
 
 def today():

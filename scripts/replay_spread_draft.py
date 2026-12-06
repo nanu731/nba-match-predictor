@@ -2,18 +2,17 @@
 import argparse
 import hashlib
 import json
-from collections import Counter, defaultdict
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from statistics import mean
 
-from spread_margin_benchmark import saved_score
-from spread_opening_benchmark import book_sides, date_interval, phase_margin
+from spread_margin_benchmark import saved_score, timestamp
+from spread_opening_benchmark import book_sides, phase_margin
 from upset_pregame_research_collect import get_json, odds_valid
 
 
 def run(cache, fetch):
-    from backtest_spread_draft import draft_margin, opening_moneylines
+    from backtest_spread_draft import draft_margin, moneyline_margin, opening_moneylines, opening_prices
 
     games = {}
     excludes = Counter()
@@ -42,13 +41,16 @@ def run(cache, fetch):
             continue
         team = saved_score(g.get("score"), g)
         darko = saved_score((g.get("darko") or {}).get("score"), g)
-        if not team or not darko or team[1] != darko[1]:
-            excludes["no_same_time_saved_team_and_darko"] += 1
+        if not team:
+            excludes["no_pregame_team"] += 1
             continue
-        paired.append((g, team[0], darko[0]))
+        if not darko or darko[1] != team[1]:
+            excludes["darko_missing" if not darko else "different_issue_times"] += 1
+            darko = None
+        paired.append((g, team, darko))
 
     def load(row):
-        g, team, darko = row
+        g, (team, issued), darko = row
         gid = g["game_id"]
         url = f"https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events/{gid}/competitions/{gid}/odds?limit=100"
         data = get_json(url, cache / "odds" / (gid + ".json"), fetch, odds_valid)
@@ -59,38 +61,43 @@ def run(cache, fetch):
         ml = opening_moneylines(sides)
         if opening is None or ml is None:
             return None
-        estimates = {"draft": draft_margin(team, opening, *ml), "opening": opening, "team": team, "darko": darko,
-                     "team_open_midpoint": (team + opening)/2, "trial_at_open": (team + darko + 2*opening)/4}
+        estimates = {"draft": draft_margin(team, opening, *ml), "opening": opening, "team": team,
+                     "team_open_midpoint": (team + opening)/2}
+        if darko is not None:
+            estimates["darko"] = darko[0]
+            estimates["trial_at_open"] = (team + darko[0] + 2*opening)/4
         if close is not None:
             estimates["close"] = close
-        return (gid, g["date"], g["final"]["home"] - g["final"]["away"], estimates)
+        market_midpoint = (opening + moneyline_margin(*ml))/2
+        return (gid, g["date"], g["final"]["home"] - g["final"]["away"], estimates,
+                market_midpoint, opening_prices(sides, "spread"),
+                (timestamp(g["tipoff"]) - issued).total_seconds()/60)
 
-    errors, bias, ats, daily = defaultdict(list), defaultdict(list), defaultdict(Counter), defaultdict(list)
-    digest = hashlib.sha256()
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for row in pool.map(load, sorted(paired, key=lambda r: r[0]["game_id"])):
-            if row is None:
-                excludes["no_verified_draftkings_open_pair"] += 1
-                continue
-            gid, day, actual, estimates = row
-            digest.update((json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode())
-            opening = estimates["opening"]
-            for k, estimate in estimates.items():
-                error = estimate - actual
-                errors[k].append(abs(error))
-                bias[k].append(error)
-                if k == "close":
-                    continue
-                delta = estimate - opening
-                outcome = ("push" if actual == opening else "no_pick" if abs(delta) < 1e-9 else
-                           "correct" if delta * (actual-opening) > 0 else "wrong")
-                ats[k][outcome] += 1
-            daily[day].append(abs(estimates["draft"]-actual) - abs(opening-actual))
+        rows = list(pool.map(load, sorted(paired, key=lambda r: r[0]["game_id"])))
+    excludes["no_verified_draftkings_open_pair"] += rows.count(None)
+    eligible = [r for r in rows if r is not None]
     return {"archive_games": len(games), "exclusions": dict(excludes),
-            "matched": len(errors["draft"]), "paired_values_sha256": digest.hexdigest(),
-            "models": {k: {"n": len(v), "mae": round(mean(v), 3), "home_bias": round(mean(bias[k]), 3),
-                           "ats_vs_opener": dict(ats[k])} for k, v in errors.items() if v},
-            "paired_95pct_draft_minus_open": date_interval(daily)}
+            "common": summarize([r for r in eligible if "darko" in r[3]], include_darko=True),
+            "all_draft_eligible": summarize(eligible)}
+
+
+def summarize(rows, include_darko=False):
+    from backtest_spread_draft import Observation, score
+
+    digest = hashlib.sha256()
+    observations, horizons = [], []
+    for gid, day, actual, estimates, market_midpoint, prices, horizon in rows:
+        digest.update((json.dumps((gid, day, actual, estimates), sort_keys=True, separators=(",", ":")) + "\n").encode())
+        horizons.append(horizon)
+        methods = {k: v for k, v in estimates.items() if k not in ("close", "team_open_midpoint")}
+        if not include_darko:
+            methods.pop("darko", None)
+            methods.pop("trial_at_open", None)
+        methods.update(midpoint=estimates["team_open_midpoint"], market_midpoint=market_midpoint)
+        observations.append(Observation(day, "replay", actual, methods, estimates.get("close"), prices))
+    return {**score(observations, intervals=True), "preregistered_values_sha256": digest.hexdigest(),
+            "team_minutes_before_tip": [round(min(horizons), 2), round(max(horizons), 2)] if horizons else None}
 
 
 if __name__ == "__main__":

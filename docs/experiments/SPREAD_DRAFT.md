@@ -20,25 +20,36 @@ Open the [local calculator](http://127.0.0.1:3852/) or start it with `python3 sc
 
 Mean absolute error is the average distance between projected and final home margin. Lower is better.
 
-| Forecast | 2024–25 development, 1,151 games | 2026–27 replay, 170 games |
-|---|---:|---:|
-| Equal-thirds draft | 10.776 | 10.554 |
-| Team | 10.930 | 10.842 |
-| DARKO | Unavailable | 10.742 |
-| Sportsbook opener | 10.940 | 10.518 |
-| Team/opener midpoint | 10.811 | 10.583 |
-| Original trial formula using the opener | Unavailable | 10.529 |
-| Later sportsbook close | 10.534 | 10.600 |
+| Forecast | 2024–25 development (1,151) | 2026–27 all eligible (204) | 2026–27 common with DARKO (170) |
+|---|---:|---:|---:|
+| Equal-thirds draft | 10.776 | 10.510 | 10.554 |
+| Team | 10.930 | 10.879 | 10.842 |
+| DARKO | — | — | 10.742 |
+| Sportsbook opener | 10.940 | 10.436 | 10.518 |
+| Team/opener midpoint | 10.811 | 10.560 | 10.583 |
+| Market only (handicap/moneyline midpoint) | 10.847 | 10.419 | 10.487 |
+| Original trial formula using the opener | — | — | 10.529 |
+| Later sportsbook close | 10.534 | 10.534 | 10.600 |
 
-The development set used ESPN BET. One of the 1,152 eligible forecasts lacked a verified opener. The draft improved on the opener by 0.165 points using full precision (paired 95% date-bootstrap interval for improvement, 0.071 to 0.258). Its 0.036-point improvement over the simpler midpoint had an interval from 0.012 worse to 0.084 better. It picked the side that covered the opener 615 times in 1,151 games. Opening spreads and moneylines favored opposite teams in 19 games. Excluding them kept the direction of the result; that check was exploratory.
+**The development gain was concentrated.** ESPN BET supplied a verified opener for 1,151 of 1,152 eligible Team forecasts. The draft improved on that opener by 0.165 points per game (paired 95% date-bootstrap interval for improvement, 0.071 to 0.258). The first 310 games contributed 93% of the total reduction in error. Across the later 841 the gain was 0.015, with an interval spanning zero. In a separate, overlapping sensitivity analysis, 65 games with a spread payout above even money on one side contributed 74% of the improvement. These breakdowns were examined after the aggregate result and did not change the model.
 
-For the separate DraftKings replay, 34 of 204 archived games lacked Team and DARKO projections saved at the same time. On the remaining 170 games the draft was 0.036 points worse than the opener (paired 95% interval for draft minus opener, −0.166 to +0.224). It picked the covering side 80 times and missed 90. The data cannot establish a betting return or show that the archived opener was still available when the basketball forecasts were issued.
+**The gain did not carry into the later season.** Every one of the 204 regular-season finals in the specified period had a saved pregame Team forecast and an eligible DraftKings opener. The draft missed by 0.074 points more than the opener (paired 95% interval, −0.087 to +0.235). The market-only midpoint was 0.091 points closer than the draft (interval for draft minus midpoint, −0.029 to +0.209). The original comparison across all methods included 170 games. Twenty-six had no valid saved DARKO score and eight had a different issue time. On the common 170, the draft missed by 0.036 more points than the opener (interval −0.166 to +0.224).
 
-**Decision.** Keep the equal-thirds rule as a separately labeled research draft. There is evidence that it can improve an opening forecast, and insufficient evidence of a repeatable advantage over the book or the simpler midpoint. A change to the public model requires fresh, same-time evidence.
+**Margin accuracy and betting results differed.** The draft chose the covering side in 615 of 1,151 development games. Risking one simulated unit on every lean at the selected side’s archived spread payout lost 4.984 units (−0.43%). The full later replay went 95–109 and lost 22.557 simulated units (−11.06%). The 170-game subset went 80–90 and lost 17.245 units. These prices are historical references. Availability at forecast issue, execution and stake limits are unverified.
+
+**Decision.** Keep the fixed rule as a research draft. Its addition of moneyline information to Team and the opener gained 0.036 points over the simpler midpoint in development (interval from 0.012 worse to 0.084 better). In the later games a market-only estimate did better. The draft has shown no repeatable advantage over the book.
+
+The basketball forecasts in the common replay came 119.06–119.75 minutes before tip. The live benchmark uses 55–60 minutes. Opening quotes have a phase label and no verified wall-clock time. The archive and the fixed one-hour test answer different comparisons. We exclude closing quotes from all predictor inputs and require them only for paired closing-benchmark results.
 
 ## Why use the linear Team forecast?
 
 The original score experiment already saved out-of-sample margins from ten methods, including ridge regression, random forest, boosted trees, and a small neural network. On the 1,152 eligible 2024–25 games, Team least squares missed by 10.937 points, the forest by 11.082, boosting by 11.053, and the neural network by 10.952. This gives the draft a simple basketball input with existing chronology checks. DARKO provides an independent player-rating baseline where genuine pregame rotations exist. [Saved candidate metrics](../../data/score_benchmark.json)
+
+## An alternative learned from prior sportsbook lines
+
+We also tested neutral-court team power ratings trained on *previous games’* closing handicaps, an approach motivated by how books incorporate news and informed wagers. Each date’s home and away ratings were estimated before incorporating any result or line from that day. Team effects used a ridge penalty of ten, the home-court term a penalty of one. The fit weighted prior games equally across the two development seasons. The control used the identical model and games with final margins as its training target.
+
+Across 1,151 validation games the market-trained ratings missed by 11.652 points; final-score-trained ratings missed by 11.466. The former did worse in each window. This rules out this specific implementation as a draft upgrade. Run `python3 scripts/backtest_spread_draft.py --prior-ratings` to repeat it. The target game’s closing line is excluded from training for that game.
 
 ## Reproduce the comparisons
 
