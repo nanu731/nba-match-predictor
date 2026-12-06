@@ -46,7 +46,7 @@ export function moneylineComparisons(games,{date,now,schedule,fanduel,multiBook}
           away:available?moneylineValue(1-p,quote.away_moneyline):{odds:quote.away_moneyline}};
       } catch { /* Invalid source prices never become a value claim. */ }
     }
-    return {game_id:game.game_id,home:game.home_team,away:game.away_team,tipoff:game.tipoff_utc,
+    return {game_id:game.game_id,home_id:game.home_id,away_id:game.away_id,home:game.home_team,away:game.away_team,tipoff:game.tipoff_utc,
       probability:available?p:null,input_source:available?prediction.input_source??null:null,minute_assumptions:available?prediction.minute_assumptions??[]:[],valid_until,quotes};
   });
 }

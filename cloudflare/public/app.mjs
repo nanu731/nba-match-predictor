@@ -1,3 +1,4 @@
+import {teamLogo} from './team-logo.mjs';
 import {readPreferences,savePreferences} from './preferences.mjs';
 import {PANELS,readRoute,gameLink,replaceView} from './navigation.mjs';
 import {selectForecast} from './forecast.mjs';
@@ -136,7 +137,7 @@ function estimate(result,row) {
   const side=name=>{
     const home=name==='home',favorite=known&&(home?p>.5:p<.5);
     const role=(home?'Home':'Away')+(favorite?' · Favored':'');
-    return `<tr><th scope="row"><div class="forecast-team"><span><span class="team-role">${role}</span>${escape(row[name+'_team'])}</span></div></th><td>${known?((home?p:1-p)*100).toFixed(1)+'%':'—'}</td><td>${points?points[name]:'—'}</td></tr>`;
+    return `<tr><th scope="row"><div class="forecast-team">${teamLogo(row[name+'_id'])}<span><span class="team-role">${role}</span>${escape(row[name+'_team'])}</span></div></th><td>${known?((home?p:1-p)*100).toFixed(1)+'%':'—'}</td><td>${points?points[name]:'—'}</td></tr>`;
   };
   const drivers=[...(result?.drivers??[])].sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution));
   const explanation=[true,false].map(home=>{
@@ -179,7 +180,7 @@ function renderSpreads() {
   const games=rows.filter(row=>row.status==='STATUS_SCHEDULED'&&row.completed===false&&row.season_type===2&&row.cup_final===false&&Date.parse(row.tipoff_utc)>now())
     .sort((a,b)=>Date.parse(a.tipoff_utc)-Date.parse(b.tipoff_utc));
   $('spread-slate').innerHTML=games.length?`<h3>Pregame lines · ${dateLabel(slate.date)}</h3><div class="game-list">${games.map(row=>
-    `<article class="game-row"><h4>${escape(row.away_team)} at ${escape(row.home_team)}</h4><p class="feed-status">${formatTime(row.tipoff_utc)}</p>${spreadLine(row,true)}</article>`).join('')}</div>`:
+    `<article class="game-row"><h4>${teamLogo(row.away_id)}${escape(row.away_team)} at ${teamLogo(row.home_id)}${escape(row.home_team)}</h4><p class="feed-status">${formatTime(row.tipoff_utc)}</p>${spreadLine(row,true)}</article>`).join('')}</div>`:
     '<p>No upcoming regular-season games on today’s schedule.</p>';
 }
 function renderToday() {
@@ -231,7 +232,8 @@ function renderToday() {
       const underway=['STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD'].includes(row.status)||Date.parse(row.tipoff_utc)<=now();
       const group=changed?scheduleChanges:final?finals:underway?started:upcoming;
       const hasScores=(final||underway)&&!changed&&Number.isFinite(row.home_score)&&Number.isFinite(row.away_score);
-      const matchup=hasScores?`${escape(row.away_team)} <strong>${row.away_score}</strong> · ${escape(row.home_team)} <strong>${row.home_score}</strong>`:escape(label);
+      const teamLabel=side=>teamLogo(row[side+'_id'])+escape(row[side+'_team'])+(hasScores?` <strong>${row[side+'_score']}</strong>`:'');
+      const matchup=teamLabel('away')+(hasScores?' · ':' at ')+teamLabel('home');
       const status=changed?row.status==='STATUS_POSTPONED'?'Postponed':'Canceled':final?'Final':underway?row.status==='STATUS_SCHEDULED'?'Awaiting status update':'In progress':'';
       const timing=Number.isFinite(Date.parse(row.tipoff_utc))?formatTime(row.tipoff_utc):'Tipoff TBD';
       const reason=stale||!fresh?'Updated forecast unavailable.':result?.reason??'Forecast unavailable.';
@@ -262,7 +264,7 @@ function renderPlayers() {
   else if(filter==='matchup'&&selectedMatchup) rows=rows.filter(row=>[selectedMatchup.home_id,selectedMatchup.away_id].includes(row.team_id));
   else if(filter!=='all') rows=rows.filter(row=>row.team_id===filter);
   const total=rows.length;if(!showReports) rows=rows.slice(0,8);
-  $('availability').innerHTML=total?`${total>8?`<label class="show-all"><input id="reports-all" type="checkbox" ${showReports?'checked':''}> Show all ${total} reports</label>`:''}<p class="feed-status">Showing ${rows.length} of ${total} matching reports.</p><div class="player-reports">${rows.map(row=>`<article class="player-report"><div class="player-heading"><h3>${escape(row.athlete)}</h3><span class="source-status">${escape(({DTD:'Day-to-day (DTD)',IR:'Injured reserve (IR)'})[row.reported_status]||row.reported_status||'Availability unknown')}</span></div><p class="report-metadata">${escape(team(row.team_id)?.team??row.team)}${formatDate(row.reported_at)?` · Reported ${formatDate(row.reported_at)}`:''}</p>${row.detail?`<p class="source-comment"><span class="comment-label">Report details</span>${escape(row.detail)}</p>`:''}${row.conflict?'<p>The reported status and injury details conflict. Player availability is unclear.</p>':''}</article>`).join('')}</div>`:empty('No matching player reports','Try another team. A missing report leaves player availability unknown.');
+  $('availability').innerHTML=total?`${total>8?`<label class="show-all"><input id="reports-all" type="checkbox" ${showReports?'checked':''}> Show all ${total} reports</label>`:''}<p class="feed-status">Showing ${rows.length} of ${total} matching reports.</p><div class="player-reports">${rows.map(row=>`<article class="player-report"><div class="player-heading"><h3>${escape(row.athlete)}</h3><span class="source-status">${escape(({DTD:'Day-to-day (DTD)',IR:'Injured reserve (IR)'})[row.reported_status]||row.reported_status||'Availability unknown')}</span></div><p class="report-metadata">${teamLogo(row.team_id)}${escape(team(row.team_id)?.team??row.team)}${formatDate(row.reported_at)?` · Reported ${formatDate(row.reported_at)}`:''}</p>${row.detail?`<p class="source-comment"><span class="comment-label">Report details</span>${escape(row.detail)}</p>`:''}${row.conflict?'<p>The reported status and injury details conflict. Player availability is unclear.</p>':''}</article>`).join('')}</div>`:empty('No matching player reports','Try another team. A missing report leaves player availability unknown.');
   $('reports-all')?.addEventListener('change',event=>{showReports=event.target.checked;renderPlayers();});
   const news=context?.news,items=news?.data??[],shown=showNews?items:items.slice(0,6);
   $('news-status').textContent=feedLabel(news,'ESPN news');

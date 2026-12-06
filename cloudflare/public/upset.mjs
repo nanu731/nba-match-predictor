@@ -1,3 +1,4 @@
+import {teamLogo} from './team-logo.mjs';
 import {gameLink} from './navigation.mjs';
 import {loadArchiveSeason} from './archive.mjs';
 
@@ -144,7 +145,7 @@ export function setupUpsets({json,escape,dateLabel}) {
       const usable=snapshot&&['saved','preview'].includes(watch.state);
       const side=usable?snapshot.underdog_side:null;
       const name=side?label(game,side):null;
-      const title=name?`${escape(name)} upset chance`:`${escape(label(game,'away'))} at ${escape(label(game,'home'))}`;
+      const title=name?`${teamLogo(game[side+'_id'])}${escape(name)} upset chance`:`${teamLogo(game.away_id)}${escape(label(game,'away'))} at ${teamLogo(game.home_id)}${escape(label(game,'home'))}`;
       const q=usable?forDog(snapshot,snapshot.market_probability):null,p=usable?forDog(snapshot,snapshot.darko_probability):null;
       const t=usable&&probability(snapshot.team_probability)?forDog(snapshot,snapshot.team_probability):null;
       const evidence=usable?pregameEvidence(snapshot):null,opponent=side?label(game,side==='home'?'away':'home'):null;

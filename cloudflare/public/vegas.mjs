@@ -1,3 +1,4 @@
+import {teamLogo} from './team-logo.mjs';
 import {gameLink} from './navigation.mjs';
 import {loadArchiveSeason,pickResult} from './archive.mjs';
 
@@ -70,7 +71,7 @@ export function setupVegas({json,escape,dateLabel}) {
         ${/^https:\/\/(www\.fanduel\.com\/research\/nba-predictions-odds-\d+-\d+-\d{4}|www\.espn\.com\/nba\/game\/_\/gameId\/\d+)$/.test(quote.source_url)?`<a href="${escape(quote.source_url)}">${book} source${quote.bookmaker==='DraftKings'?' via ESPN':''}</a>`:''}
         ${game.darko?.reconstructed&&quote.kind==='retrospective'?'<p>DARKO estimate recalculated using inputs saved before tipoff.</p>':''}</details>`:
         '<p>No sportsbook odds for an outright win are available for this game yet.</p>';
-      return `<details class="archive-game vegas-game"><summary><span class="archive-game-date">${escape(dateLabel(game.date))}</span><strong>${away} at ${home}</strong><span class="archive-game-status">${game.final?`Final · ${game.final.away}–${game.final.home}`:escape(time(game.tipoff))}</span>${lean}${tag?`<span class="vegas-tag">${tag}</span>`:''}</summary><div class="archive-game-body"><p><a href="${escape(gameLink(game))}">Saved forecasts, prices and result</a></p>${details}</div></details>`;
+      return `<details class="archive-game vegas-game"><summary><span class="archive-game-date">${escape(dateLabel(game.date))}</span><strong>${teamLogo(game.away_id)}${away} at ${teamLogo(game.home_id)}${home}</strong><span class="archive-game-status">${game.final?`Final · ${game.final.away}–${game.final.home}`:escape(time(game.tipoff))}</span>${lean}${tag?`<span class="vegas-tag">${tag}</span>`:''}</summary><div class="archive-game-body"><p><a href="${escape(gameLink(game))}">Saved forecasts, prices and result</a></p>${details}</div></details>`;
     }).join(''):'<p class="archive-chart-empty">No games match this view.</p>';
     more.hidden=games.length<=limit;
   }

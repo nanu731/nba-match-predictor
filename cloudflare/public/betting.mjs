@@ -1,3 +1,4 @@
+import {teamLogo} from './team-logo.mjs';
 import {gameLink} from './navigation.mjs';
 const validDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
 const number=(value,digits=0)=>Number.isFinite(value)?value.toFixed(digits):'Unavailable';
@@ -64,7 +65,7 @@ export function setupBetting({json,escape}) {
       const team=['home','away'].includes(decision.side)?game[decision.side]:'Team unavailable';
       const sensitivity=returnSensitivity(decision.probability,decision.decimal_odds),close=game.closing_comparison;
       const price=Number.isFinite(decision.odds)?`${decision.odds>0?'+':''}${decision.odds}`:'Unavailable';
-      return `<article class="betting-game"><h4>${escape(game.away)} at ${escape(game.home)}</h4><p><strong>${picked?`${escape(team)} · saved ${price} at ${escape(decision.bookmaker)}`:'Pass'}</strong></p>
+      return `<article class="betting-game"><h4>${teamLogo(game.away_id)}${escape(game.away)} at ${teamLogo(game.home_id)}${escape(game.home)}</h4><p><strong>${picked?`${escape(team)} · saved ${price} at ${escape(decision.bookmaker)}`:'Pass'}</strong></p>
         ${picked?`<p class="pick-compact">1-unit paper stake · ${result}${Number.isFinite(settlement.profit_units)?` · ${units(settlement.profit_units)}`:''}</p>`:''}
         <p>${escape(reasons[decision.reason]??decision.reason??'No decision details available.')}</p>
         <details class="pick-details"><summary>${picked?'See the numbers':'Decision record'}</summary><p>Tipoff ${escape(timestamp(game.tipoff))}. Captured ${escape(timestamp(game.captured_at))}${game.model_version?` · policy ${escape(game.model_version)}`:''}. This is a saved observation; the price may no longer be available.</p>

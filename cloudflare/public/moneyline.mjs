@@ -1,3 +1,4 @@
+import {teamLogo} from './team-logo.mjs';
 const signed=value=>`${value<0?'−':'+'}$${Math.abs(value).toFixed(2)}`;
 const odds=value=>`${value>0?'+':'−'}${Math.abs(value)}`;
 const time=value=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(value));
@@ -58,7 +59,7 @@ export function setupMoneylines({json,escape,safeSource}) {
       return `<article class="moneyline-game"><h4>${escape(game.away)} at ${escape(game.home)}</h4><p class="feed-status">${escape(time(game.tipoff))} · Full game, including overtime</p>
         <div class="moneyline-table" role="region" aria-label="${escape(game.away)} at ${escape(game.home)} moneyline comparison" tabindex="0"><table><caption>Estimated net profit or loss per $100 wagered</caption>
         <thead><tr><th scope="col">Team</th><th scope="col">DARKO win chance</th>${books.map(book=>`<th scope="col">${escape(book)}</th>`).join('')}</tr></thead><tbody>
-        ${['home','away'].map(side=>`<tr><th scope="row">${escape(game[side])}</th><td>${Number.isFinite(game.probability)?((side==='home'?game.probability:1-game.probability)*100).toFixed(1)+'%':'Unavailable'}</td>${books.map(book=>price(side,book)).join('')}</tr>`).join('')}</tbody></table></div>
+        ${['home','away'].map(side=>`<tr><th scope="row">${teamLogo(game[side+'_id'])}${escape(game[side])}</th><td>${Number.isFinite(game.probability)?((side==='home'?game.probability:1-game.probability)*100).toFixed(1)+'%':'Unavailable'}</td>${books.map(book=>price(side,book)).join('')}</tr>`).join('')}</tbody></table></div>
         ${game.minute_assumptions?.length?`<p class="feed-status">DARKO assumes 0 minutes for ${game.minute_assumptions.map(player=>escape(player.name)).join(', ')} because projected minutes were missing.</p>`:''}
         ${sources?`<details class="pick-source"><summary>Price sources and times</summary>${sources}<p>Collection time is when we read the source. It does not confirm the price is still offered. Check the sportsbook before placing a bet.</p></details>`:''}</article>`;
     }).join('')||'<p>No upcoming games with current data. Completed games are excluded from this comparison.</p>';

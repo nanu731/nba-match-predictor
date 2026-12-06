@@ -1,3 +1,4 @@
+import {teamLogo} from './team-logo.mjs';
 import {readRoute,replaceView,gameLink} from './navigation.mjs';
 import {recapHTML,comparisonHTML} from './evaluation.mjs';
 import {loadGameEvidence} from './game-evidence.mjs';
@@ -278,7 +279,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       return `Win chance: ${chance}<br>Projected score: ${projected}`;
     };
     const source = /^\d+$/.test(game.game_id) ? `<a href="https://www.espn.com/nba/game/_/gameId/${game.game_id}">View on ESPN</a>` : '';
-    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${escape(game.label)}</strong><span class="archive-game-status">${final?`${escape(winner)} won ${Math.max(final.home,final.away)}–${Math.min(final.home,final.away)}`:escape(gameStatus(game))}</span>${final?`<span class="archive-picks">${verdict('DARKO',game.darko?.win)}<br>${verdict('Team',game.win)}</span>`:''}</summary>
+    return `<details class="archive-game" id="archive-game-${index}"><summary><span class="archive-game-date">${escape(date)}</span><strong>${teamLogo(game.away_id)}${escape(away)} at ${teamLogo(game.home_id)}${escape(home)}</strong><span class="archive-game-status">${final?`${escape(winner)} won ${Math.max(final.home,final.away)}–${Math.min(final.home,final.away)}`:escape(gameStatus(game))}</span>${final?`<span class="archive-picks">${verdict('DARKO',game.darko?.win)}<br>${verdict('Team',game.win)}</span>`:''}</summary>
       <div class="archive-game-body"><dl>
         <div><dt>DARKO</dt><dd>${modelSummary(game.darko,game.darko?.unavailable)}</dd></div>
         <div><dt>Team model</dt><dd>${modelSummary(game,game.team_unavailable)}</dd></div>
@@ -323,7 +324,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     const rows=picks.map(game=>{
       const p=game.spread_pick,home=escape(game.home_abbr||game.home),away=escape(game.away_abbr||game.away);
       const side=p.side==='home'?home:away,posted=p.side==='home'?p.book_home_handicap:-p.book_home_handicap;
-      return `<tr><th scope="row"><a href="${escape(gameLink(game))}">${away} at ${home}</a><br><small>${escape(dateLabel(game.date))}</small></th><td>${home} ${handicap(p.model_home_handicap)}</td><td>${home} ${handicap(p.book_home_handicap)}</td><td>${p.gap.toFixed(2)}</td><td>${side} ${handicap(posted)}</td><td>${p.price==null?'—':signedNumber(p.price)}</td><td>${escape(p.result)}</td></tr>`;
+      return `<tr><th scope="row"><a href="${escape(gameLink(game))}">${teamLogo(game.away_id)}${away} at ${teamLogo(game.home_id)}${home}</a><br><small>${escape(dateLabel(game.date))}</small></th><td>${home} ${handicap(p.model_home_handicap)}</td><td>${home} ${handicap(p.book_home_handicap)}</td><td>${p.gap.toFixed(2)}</td><td>${side} ${handicap(posted)}</td><td>${p.price==null?'—':signedNumber(p.price)}</td><td>${escape(p.result)}</td></tr>`;
     });
     $('spread-history-table').innerHTML=`<p class="feed-status">${note}</p>`+(rows.length?
       `<div class="table-scroll" tabindex="0" role="region" aria-label="Spread picks by game"><table class="table"><thead><tr>${['Game','Model line','DraftKings line','Gap (pts)','Our side','Odds','Result'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:
