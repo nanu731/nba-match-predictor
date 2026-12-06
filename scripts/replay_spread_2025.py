@@ -66,10 +66,18 @@ def main():
                 ml = moneyline_margin(*prices)
                 actual = int(game["home_score"]) - int(game["away_score"])
                 forecasts = dict(opening=opening, team=team[gid], moneyline=ml, blend=fair_margin(team[gid], ml, coefficients()))
-                scores[provider["name"]].append(Observation(game["game_date"], "2025", actual, forecasts, None, opening_prices(sides, "spread")))
+                scores[provider["name"]].append(Observation(game["game_date"], "2025", actual, forecasts, phase_margin(sides, "close"), opening_prices(sides, "spread")))
     for book, rows in scores.items():
         report = score(rows)
         print(book, len(rows), "MAE:", report["mae_points"])
+        matched = [r for r in rows if r.closing is not None]
+        if matched:
+            daily = defaultdict(list)
+            for r in matched:
+                daily[r.day].append(abs(r.closing-r.actual)-abs(r.estimates["opening"]-r.actual))
+            print("Matched closing comparison:", report["paired_closing_reference"],
+                  "mean absolute line movement:", round(mean(abs(r.closing-r.estimates["opening"]) for r in matched), 3),
+                  "close minus open error 95% interval:", date_interval(daily))
         price_adjustment(rows)
         for gap in (0, 1, 2, 3):
             priced = [r for r in rows if r.spread_prices and abs(r.estimates["blend"] - r.estimates["opening"]) >= gap]
