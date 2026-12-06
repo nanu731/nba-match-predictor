@@ -63,6 +63,9 @@ def result_card(result, home, away):
                    for k, label in rivals if margins.get(k) is not None)
     times = []
     quote = result.get("quote") or {}
+    if quote.get("source") and result.get("cover_side") in ("home", "away"):
+        price = quote.get("lean_spread_price")
+        details += f" Spread price {price:+.0f}." if price is not None else " Spread price unavailable."
     for label, value in (("Tipoff", result.get("tipoff_utc")), ("ESPN quote checked", quote.get("schedule_retrieved_at"))):
         stamp = timestamp(value)
         if stamp is not None:

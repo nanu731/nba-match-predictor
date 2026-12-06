@@ -57,7 +57,7 @@ The draft gets its own fixed comparison. At 55–60 minutes before tipoff, the w
 
 Evaluate the first 300 eligible finals in tipoff and game-ID order. On the same games, compare absolute errors with DraftKings, Team, the Team/DraftKings midpoint and the DraftKings handicap/moneyline midpoint. For manual promotion review, the upper one-sided 95% bound on each paired difference in error must be below zero, resampling whole game dates. The report includes sample coverage, signed home bias, cover records and hypothetical returns. Accuracy alone cannot establish betting profitability.
 
-**Where the margin conversion struggled.** In the 204-game replay the draft and opener missed by 10.77 and 10.44 points on lines of three or fewer points (36 games), 10.55 and 10.51 between three and ten (124 games), and 10.17 and 10.23 on double-digit lines (44 games). These exploratory groups are small. They motivate testing the fixed probability-to-margin conversion prospectively and were not used to change its weights.
+**How the complete draft performed by handicap.** In the 204-game replay the draft and opener missed by 10.77 and 10.44 points on lines of three or fewer points (36 games), 10.55 and 10.51 between three and ten (124 games), and 10.17 and 10.23 on double-digit lines (44 games). The full blend and its components can behave differently. On the 36 shortest lines, the moneyline-implied margin alone missed by 10.30 and Team missed by 11.56. These exploratory groups did not change the weights. The date bootstrap preserves dependence within each game date. An effect lasting several dates could make these intervals too narrow.
 
 ## Reproduce the comparisons
 

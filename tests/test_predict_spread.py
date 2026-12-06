@@ -18,7 +18,7 @@ class SpreadDraftTest(unittest.TestCase):
                      "season_type": 2, "cup_final": False,
                      "market": {"bookmaker": "DraftKings", "home_moneyline": -110, "away_moneyline": -110},
                      "betting_lines": {"bookmaker": "DraftKings", "home_spread": -4.5,
-                                      "spread_moneylines": {"home": -110, "away": -110}},
+                                      "spread_moneylines": {"home": -110, "away": -110}, "spread_prices": {"home": -105, "away": -115}},
                      "prediction": {"available": True, "score": {"available": True, "margin": 1.23456}},
                      "darko_prediction": {"available": True, "valid_until": self.expires,
                                           "score": {"available": True, "margin": 2.25}}}
@@ -34,6 +34,9 @@ class SpreadDraftTest(unittest.TestCase):
         self.assertAlmostEqual(margins["Existing trial formula at this quote"], 4.5 / 2 + (1.23456 + 2.25) / 4)
         self.assertEqual(result["cover_side"], "away")
         self.assertIsNone(result["quote"]["book_quote_time"])
+        self.assertEqual(result["quote"]["lean_spread_price"], -115)
+        del self.game["betting_lines"]["spread_prices"]
+        self.assertIsNone(self.run_game()["quote"]["lean_spread_price"])
 
     def test_missing_moneyline_or_other_book_uses_named_midpoint_fallback(self):
         del self.game["betting_lines"]["spread_moneylines"]["home"]

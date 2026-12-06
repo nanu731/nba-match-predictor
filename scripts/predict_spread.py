@@ -8,9 +8,9 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 if __package__:
-    from .backtest_spread_draft import draft_margin, moneyline_margin
+    from .backtest_spread_draft import draft_margin, moneyline_margin, valid_price
 else:
-    from backtest_spread_draft import draft_margin, moneyline_margin
+    from backtest_spread_draft import draft_margin, moneyline_margin, valid_price
 
 
 TODAY = "https://nbapredictions.happybuddha1008.workers.dev/api/today"
@@ -113,10 +113,14 @@ def from_game(payload, game, now):
     if (isinstance(player, dict) and player.get("available") is True and number(player.get("valid_until"))
             and player["valid_until"] > now_s * 1000):
         darko = score_margin(player)
+    prediction = forecast(team, handicap, home_ml, away_ml, darko)
+    payouts = lines.get("spread_prices") if handicap is not None else None
+    side_price = payouts.get(prediction["cover_side"]) if isinstance(payouts, dict) else None
     return {**result, "quote": {"source": "DraftKings via ESPN" if handicap is not None else None,
             "phase": "current pregame", "schedule_retrieved_at": schedule["retrieved_at"],
-            "book_quote_time": None, "home_handicap": handicap, "home_moneyline": home_ml, "away_moneyline": away_ml},
-            **forecast(team, handicap, home_ml, away_ml, darko)}
+            "book_quote_time": None, "lean_spread_price": side_price if valid_price(side_price) else None,
+            "home_handicap": handicap, "home_moneyline": home_ml, "away_moneyline": away_ml},
+            **prediction}
 
 
 def read_today():
