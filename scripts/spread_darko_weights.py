@@ -18,7 +18,7 @@ def record(bets):
     if not bets:
         return '—'
     rate = f'{100*wins/(wins+losses):.1f}%' if wins+losses else '—'
-    return f'{wins}–{losses}–{len(bets)-wins-losses} / {rate} / {100*net/len(bets):+.2f}%'
+    return f'{wins}–{losses}–{len(bets)-wins-losses} / {rate} / {100*net/len(bets):+.2f}% / {net:+.3f} units'
 
 
 def main():
@@ -30,6 +30,7 @@ def main():
     print(f'{len(matched)} matched games out of {len(rows)} replay games')
     print('| Model | All sides | Opposite sides | Team on those games |')
     print('|---|---|---|---|')
+    bands = [([], []) for _ in range(4)]
     cutoffs = {gap: [] for gap in (1, 2, 3)}
     for weight in [None, 0, .25, .35, .5, .75, 1]:
         bets, opposite, baseline = [], [], []
@@ -44,6 +45,10 @@ def main():
             bet = (pick*(actual-line), prices[0 if pick==1 else 1])
             bets.append(bet)
             if weight == .25:
+                darko_bets, team_bets = bands[min(3, int(abs(model-line)))]
+                darko_bets.append(bet)
+                if reference:
+                    team_bets.append((reference*(actual-line), prices[0 if reference==1 else 1]))
                 for gap, eligible in cutoffs.items():
                     if abs(model-line) >= gap:
                         eligible.append(bet)
@@ -56,6 +61,10 @@ def main():
     print('25% DARKO / 75% moneyline by minimum gap:')
     for gap, eligible in cutoffs.items():
         print(f'{gap} points: {len(eligible)} bets; {record(eligible)}')
+
+    assert sum(len(darko) for darko, _ in bands) == len(matched)
+    for lower, (darko, team) in enumerate(bands):
+        print(f'Band {lower}: DARKO {len(darko)} bets, {record(darko)}; Team {len(team)} bets, {record(team)}')
 
 
 if __name__ == '__main__':
