@@ -1,5 +1,7 @@
 # NBA spread betting model
 
+Today shows the cover model alongside the posted DraftKings spread on eligible pregame matchups. The Spread section lists the slate and explains the model. [Public spreads](https://nbapredictions.happybuddha1008.workers.dev/#spread)
+
 [Compare a model spread with a posted line](http://127.0.0.1:3852/cover) or [see pregame sides](http://127.0.0.1:3852/today) in the local preview. Start it with `python3 scripts/spread_preview.py`. The existing margin trial continues to run separately.
 
 ## Read a pick
