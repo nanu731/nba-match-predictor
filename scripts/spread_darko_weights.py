@@ -30,6 +30,7 @@ def main():
     print(f'{len(matched)} matched games out of {len(rows)} replay games')
     print('| Model | All sides | Opposite sides | Team on those games |')
     print('|---|---|---|---|')
+    cutoffs = {gap: [] for gap in (1, 2, 3)}
     for weight in [None, 0, .25, .35, .5, .75, 1]:
         bets, opposite, baseline = [], [], []
         for _, _, actual, estimates, midpoint, prices, _ in matched:
@@ -42,11 +43,19 @@ def main():
                 continue
             bet = (pick*(actual-line), prices[0 if pick==1 else 1])
             bets.append(bet)
+            if weight == .25:
+                for gap, eligible in cutoffs.items():
+                    if abs(model-line) >= gap:
+                        eligible.append(bet)
             if pick*reference == -1:
                 opposite.append(bet)
                 baseline.append((-bet[0], prices[0 if reference==1 else 1]))
         label = 'Current Team blend' if weight is None else f'{weight:.0%} DARKO'
         print(f'| {label} | {record(bets)} | {record(opposite)} | {record(baseline)} |')
+
+    print('25% DARKO / 75% moneyline by minimum gap:')
+    for gap, eligible in cutoffs.items():
+        print(f'{gap} points: {len(eligible)} bets; {record(eligible)}')
 
 
 if __name__ == '__main__':

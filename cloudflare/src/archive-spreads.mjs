@@ -3,7 +3,7 @@ import {coverSpread} from './spread-cover.mjs';
 
 const keyFor=game=>'spread:v1:'+game.date+':'+game.game_id+':'+game.tipoff;
 
-export function archivedSpread(game,snapshot) {
+export function archivedSpread(game,snapshot,challenger=false) {
   if(game.season_type!==2||game.cup_final!==false||['STATUS_POSTPONED','STATUS_CANCELED'].includes(game.status)) return null;
   const historical=replay[game.game_id];
   let line,source,captured=null;
@@ -14,11 +14,11 @@ export function archivedSpread(game,snapshot) {
       snapshot.home_id!==game.home_id||snapshot.away_id!==game.away_id||
       !quote||quote.source_retrieved_at!==snapshot.schedule_retrieved_at||
       !(lead>=55*60000&&lead<=60*60000&&age>=0&&age<=600000)) return null;
-    line=coverSpread(snapshot.team_margin,{bookmaker:'DraftKings',home_spread:quote.home_spread,
-      spread_moneylines:{home:quote.home_moneyline,away:quote.away_moneyline},spread_prices:quote.spread_prices},issue);
+    line=coverSpread(challenger?snapshot.darko_margin:snapshot.team_margin,{bookmaker:'DraftKings',home_spread:quote.home_spread,
+      spread_moneylines:{home:quote.home_moneyline,away:quote.away_moneyline},spread_prices:quote.spread_prices},issue,challenger);
     captured=snapshot.captured_at;
-    source='pregame';
-  } else if(historical&&game.final&&historical.date===game.date&&Date.parse(historical.tipoff)===Date.parse(game.tipoff)&&
+    source=challenger?'challenger':'pregame';
+  } else if(!challenger&&historical&&game.final&&historical.date===game.date&&Date.parse(historical.tipoff)===Date.parse(game.tipoff)&&
     historical.home_id===game.home_id&&historical.away_id===game.away_id) {
     line=historical;
     source='replay';
@@ -41,5 +41,9 @@ export async function attachArchiveSpreads(db,games) {
       .bind(JSON.stringify(keys)).all();
     for(const row of rows.results) snapshots.set(row.key,JSON.parse(row.payload));
   }
-  for(const game of games) game.spread_pick=archivedSpread(game,snapshots.get(keyFor(game)));
+  for(const game of games) {
+    const snapshot=snapshots.get(keyFor(game));
+    game.spread_pick=archivedSpread(game,snapshot);
+    if(snapshot && game.date>='2026-12-06') game.challenger_spread=archivedSpread(game,snapshot,true);
+  }
 }

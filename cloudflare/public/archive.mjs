@@ -313,14 +313,16 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   }
 
   function renderSpreads(games) {
-    const {picks,results,units,staked}=spreadRecord(games,spreadSource.value,Number(spreadGap.value));
+    const challenger=spreadSource.value==='challenger';
+    const history=challenger?games.map(game=>({...game,spread_pick:game.challenger_spread})):games;
+    const {picks,results,units,staked}=spreadRecord(history,spreadSource.value,Number(spreadGap.value));
     const signedNumber=(n,digits=0)=>(n>0?'+':'')+n.toFixed(digits);
     const handicap=n=>n===0?'PK':signedNumber(n,Number.isInteger(n)?0:2);
     const roi=staked?signedNumber(100*units/staked,2)+'%':'—';
     $('spread-history-summary').textContent=`${picks.length} picks · ${results.Covered} wins, ${results.Missed} losses, ${results.Push} pushes · ${results.Pending} pending · ROI ${roi}`+
       (staked?` (${signedNumber(units,2)} units on ${staked} settled stakes)`:'');
     const replay=spreadSource.value==='replay';
-    const note=replay?'Historical replay uses DraftKings opening lines. These picks were reconstructed after the games.':'Pregame picks use the Team projection and DraftKings lines saved 55–60 minutes before tipoff.';
+    const note=challenger?'25% DARKO and 75% DraftKings moneyline-implied margin. Tracking starts December 6 using inputs saved 55–60 minutes before tipoff.':replay?'Historical replay uses DraftKings opening lines. These picks were reconstructed after the games.':'Pregame picks use the Team projection and DraftKings lines saved 55–60 minutes before tipoff.';
     const rows=picks.map(game=>{
       const p=game.spread_pick,home=escape(game.home_abbr||game.home),away=escape(game.away_abbr||game.away);
       const side=p.side==='home'?home:away,posted=p.side==='home'?p.book_home_handicap:-p.book_home_handicap;

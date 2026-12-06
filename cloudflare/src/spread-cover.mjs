@@ -15,17 +15,17 @@ function normalQuantile(probability) {
   return z;
 }
 
-export function coverSpread(teamMargin,line,validUntil) {
-  if(!Number.isFinite(teamMargin)||line?.bookmaker!=='DraftKings'||!Number.isFinite(line.home_spread)||
+export function coverSpread(modelMargin,line,validUntil,challenger=false) {
+  if(!Number.isFinite(modelMargin)||line?.bookmaker!=='DraftKings'||!Number.isFinite(line.home_spread)||
     Math.abs(line.home_spread)>60||!Number.isInteger(2*line.home_spread)) return null;
   let fairWin;
   try {fairWin=fairProbability(line.spread_moneylines?.home,line.spread_moneylines?.away);} catch {return null;}
   const {team,moneyline}=evaluation.coefficients;
   const mlMargin=13.898734942708304*normalQuantile(fairWin);
-  const margin=(team*teamMargin+moneyline*mlMargin)/(team+moneyline);
+  const margin=challenger ? 0.25*modelMargin+.75*mlMargin:(team*modelMargin+moneyline*mlMargin)/(team+moneyline);
   const gap=margin+line.home_spread;
   const side=Math.abs(gap)<1e-9?null:gap>0?'home':'away';
-  const probability=side?1/(1+Math.exp(-(team+moneyline)*Math.abs(gap))):0.5;
+  const probability=challenger?null:side?1/(1+Math.exp(-(team+moneyline)*Math.abs(gap))):0.5;
   const price=side?line.spread_prices?.[side]:null;
   let breakEven=null;
   if(price!=null) {try {breakEven=impliedProbability(price);} catch { /* Unpriced side still has a forecast. */ }}

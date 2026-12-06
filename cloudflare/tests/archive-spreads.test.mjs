@@ -34,3 +34,11 @@ test('frozen replay preserves eligibility at all four cutoffs',()=>{
   const games=Object.entries(replay).map(([game_id,row])=>({spread_pick:archivedSpread({...game,...row,game_id,final:{home:99,away:100}})}));
   assert.deepEqual([0,1,2,3].map(gap=>spreadRecord(games,'replay',gap).picks.length),[204,94,25,7]);
 });
+test('DARKO challenger uses its fixed quarter weight and the selected side payout',()=>{
+  const quote={...snapshot.draftkings_quote,home_moneyline:-110,away_moneyline:-110};
+  const inputs={...snapshot,darko_margin:4,draftkings_quote:quote};
+  const pick=archivedSpread({...game,final:{home:101,away:100}},inputs,true);
+  assert.equal(pick.source,'challenger');assert.equal(pick.model_home_handicap,-1);
+  assert.equal(pick.gap,2);assert.equal(pick.side,'away');assert.equal(pick.units,1.1);
+  assert.equal(archivedSpread(game,snapshot,true),null);
+});

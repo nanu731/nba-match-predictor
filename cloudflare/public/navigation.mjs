@@ -11,7 +11,7 @@ export function readRoute(hash) {
   for(const key of ['home_rest','away_rest']) if(/^[1-7]$/.test(params.get(key)??'')) state[key]=params.get(key);
   if(['win','margin','total','spread'].includes(params.get('metric'))) state.metric=params.get('metric');
   if(['1','2','3'].includes(params.get('gap'))) state.gap=params.get('gap');
-  if(params.get('source')==='replay') state.source='replay';
+  if(['replay','challenger'].includes(params.get('source'))) state.source=params.get('source');
   if(/^[0-9,]{1,119}$/.test(params.get('teams')??'')) state.teams=params.get('teams').split(',').filter(id=>/^\d{1,3}$/.test(id)).slice(0,30);
   return state;
 }
