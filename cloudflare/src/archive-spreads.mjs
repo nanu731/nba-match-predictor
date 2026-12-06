@@ -3,7 +3,7 @@ import {coverSpread} from './spread-cover.mjs';
 
 const keyFor=game=>'spread:v1:'+game.date+':'+game.game_id+':'+game.tipoff;
 
-export function archivedSpread(game,snapshot,challenger=false) {
+function archiveLine(game,snapshot,challenger) {
   if(game.season_type!==2||game.cup_final!==false||['STATUS_POSTPONED','STATUS_CANCELED'].includes(game.status)) return null;
   const historical=replay[game.game_id];
   let line,source,captured=null;
@@ -23,7 +23,12 @@ export function archivedSpread(game,snapshot,challenger=false) {
     line=historical;
     source='replay';
   }
-  if(!line?.side) return null;
+  return line?{line,source,captured}:null;
+}
+
+function gradeLine(game,entry) {
+  if(!entry?.line.side) return null;
+  const {line,source,captured}=entry;
   const {model_home_handicap,book_home_handicap,side,price}=line;
   const final=game.final;
   const margin=final?(final.home-final.away+book_home_handicap)*(side==='home'?1:-1):null;
@@ -31,6 +36,10 @@ export function archivedSpread(game,snapshot,challenger=false) {
   const units=margin===null||price==null?null:margin<0?-1:margin===0?0:price>0?price/100:100/-price;
   return {source,captured,model_home_handicap,book_home_handicap,gap:Math.abs(model_home_handicap-book_home_handicap),
     side,price,result,units};
+}
+
+export function archivedSpread(game,snapshot,challenger=false) {
+  return gradeLine(game,archiveLine(game,snapshot,challenger));
 }
 
 export async function attachArchiveSpreads(db,games) {
@@ -43,7 +52,13 @@ export async function attachArchiveSpreads(db,games) {
   }
   for(const game of games) {
     const snapshot=snapshots.get(keyFor(game));
-    game.spread_pick=archivedSpread(game,snapshot);
-    if(snapshot && game.date>='2026-12-06') game.challenger_spread=archivedSpread(game,snapshot,true);
+    const team=archiveLine(game,snapshot,false);
+    game.spread_pick=gradeLine(game,team);
+    if(snapshot && game.date>='2026-12-06') {
+      const darko=archiveLine(game,snapshot,true);
+      game.challenger_spread=gradeLine(game,darko);
+      if(game.final && team && darko) game.pregame_margins={
+        darko:-darko.line.model_home_handicap,team:-team.line.model_home_handicap,book:-team.line.book_home_handicap};
+    }
   }
 }

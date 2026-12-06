@@ -42,3 +42,23 @@ test('DARKO challenger uses its fixed quarter weight and the selected side payou
   assert.equal(pick.gap,2);assert.equal(pick.side,'away');assert.equal(pick.units,1.1);
   assert.equal(archivedSpread(game,snapshot,true),null);
 });
+test('accuracy uses the paired final margin and keeps extreme games in both statistics',async()=>{
+  const {spreadAccuracyHTML}=await import('../public/archive.mjs');
+  const games=[1,3,96].map(home=>({final:{home:100+home,away:100},pregame_margins:{darko:0,team:1,book:-1}}));
+  const html=spreadAccuracyHTML([...games,{final:null},{final:{home:99,away:98}}]);
+  assert.match(html,/3 matched finals/);
+  assert.match(html,/33.33 pts.*32.33 pts.*34.33 pts/);
+  assert.match(html,/3.00 pts.*2.00 pts.*4.00 pts/);
+  assert.match(spreadAccuracyHTML(games.slice(0,2)),/2.00 pts.*1.00 pts.*3.00 pts/);
+  assert.match(spreadAccuracyHTML([]),/0 matched finals/);
+});
+test('a pick-em with exact agreement still supplies all three accuracy margins',async()=>{
+  const {attachArchiveSpreads}=await import('../src/archive-spreads.mjs');
+  const fixture={...game,final:{home:102,away:100}};
+  const payload={...snapshot,team_margin:0,darko_margin:0,draftkings_quote:{...snapshot.draftkings_quote,home_spread:0,home_moneyline:-110,away_moneyline:-110}};
+  const key='spread:v1:'+game.date+':'+game.game_id+':'+game.tipoff;
+  const db={prepare:()=>({bind:()=>({all:async()=>({results:[{key,payload:JSON.stringify(payload)}]})})})};
+  await attachArchiveSpreads(db,[fixture]);
+  assert.equal(fixture.spread_pick,null);assert.equal(fixture.challenger_spread,null);
+  for(const key of ['darko','team','book']) assert.equal(Math.abs(fixture.pregame_margins[key]),0);
+});

@@ -160,6 +160,20 @@ export function archiveCalendarDays(month,start,end) {
   })];
 }
 
+export function spreadAccuracyHTML(games) {
+  const matched=games.filter(g=>g.final && g.pregame_margins);
+  const errors=['darko','team','book'].map(key=>matched.map(g=>
+    Math.abs(g.pregame_margins[key]-(g.final.home-g.final.away))).sort((a,b)=>a-b));
+  const n=matched.length;
+  const row=(label,stat)=>`<tr><th scope="row">${label}</th>${errors.map(values=>
+    `<td>${n?stat(values).toFixed(2)+' pts':'—'}</td>`).join('')}</tr>`;
+  return `<p>${n} matched final${n===1?'':'s'} in this view · Pregame tracking from Dec 6, 2026</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Matched spread accuracy"><table class="table"><thead><tr><th scope="col">Margin error</th><th scope="col">25% DARKO blend</th><th scope="col">Current Team blend</th><th scope="col">DraftKings</th></tr></thead><tbody>
+    ${row('Average miss',v=>v.reduce((a,b)=>a+b,0)/n)}
+    ${row('Median miss',v=>(v[Math.floor((n-1)/2)]+v[Math.floor(n/2)])/2)}</tbody></table></div>
+    <p class="feed-status">Each column uses the same finals, including overtime, and lines saved 55–60 minutes before tipoff. Every game counts. Blowouts can move the average. The median is the middle miss when games are ordered by error.</p>`;
+}
+
 export function spreadRecord(games,source,gap) {
   const picks=games.filter(({spread_pick:p})=>p?.source===source&&p.gap>=gap);
   const results={Covered:0,Missed:0,Push:0,Pending:0};
@@ -313,6 +327,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   }
 
   function renderSpreads(games) {
+    $('spread-accuracy').innerHTML=spreadAccuracyHTML(games);
     const challenger=spreadSource.value==='challenger';
     const history=challenger?games.map(game=>({...game,spread_pick:game.challenger_spread})):games;
     const {picks,results,units,staked}=spreadRecord(history,spreadSource.value,Number(spreadGap.value));
