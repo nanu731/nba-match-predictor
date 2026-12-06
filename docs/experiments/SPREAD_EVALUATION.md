@@ -85,3 +85,20 @@ We added one input to the Team margin regression: the difference between two tea
 The average improvement was 0.022 points. A paired bootstrap over game dates (10,000 draws, seed 20261205) ranged from 0.072 points worse to 0.115 better at 95%. On the 1,151 games with verified lines, the equal blend of adjusted Team and the opener missed by 10.814 points, compared with 10.811 for the original blend and 10.534 for the closing line. The candidate improved only the first window. Keep the original prospective trial unchanged.
 
 `Rscript --vanilla scripts/spread_opponent_benchmark.R` produces the per-game comparisons and verifies all baseline predictions against the frozen validation record.
+
+### Does the price on each side improve the point line?
+
+Two teams can have opposite handicaps but different payouts for covering. We converted each side's opening spread price to implied probability, then divided the home probability by the sum of both probabilities to remove the proportional bookmaker margin. For a half-point line, add `sigma × inverse_normal(home_cover_probability)` to the sportsbook's projected home margin. This assumes symmetric, approximately normal margin errors. Equal prices produce zero adjustment. We used only verified same-game, same-team, same-provider opening pairs. Whole-point lines would require accounting for pushes.
+
+The standard deviation of opening margin errors was 13.899 points on 1,212 regular-season games from 2023–24. We fixed that scale for the 1,151 eligible 2024–25 validation games. Eighteen training games and one validation game lacked an eligible pair of opening handicaps.
+
+| Average margin miss in points | First window | Second | Third | All games |
+|---|---:|---:|---:|---:|
+| Opening spread | 10.758 | 11.428 | 10.617 | 10.940 |
+| Price-adjusted opening spread | 10.219 | 11.437 | 10.608 | 10.795 |
+| Half Team, half opening spread | 10.269 | 11.405 | 10.646 | 10.811 |
+| Half Team, half price-adjusted spread | 10.051 | 11.414 | 10.642 | 10.754 |
+
+The price adjustment improved the opener by 0.145 points per game (paired date-bootstrap 95% interval, 0.054 to 0.248). Almost all of the gain came from 65 games where one side paid more than even money. On the other 1,086 games the opening spread missed by 10.780 points and the adjusted spread by 10.772. The equal Team blends both missed by 10.753 on those games. This payout breakdown was inspected after seeing the window results. Some archived prices were as extreme as +650 against −1100, and the archive lacks timestamps to establish when those quotes were available. Retain the existing live forecast pending evidence from timestamped pregame quotes.
+
+Reproduce with `python3 scripts/spread_price_benchmark.py`. The optional `--data` directory contains the historical fixtures, frozen score predictions and ESPN odds cache in the same layout as `data/`.

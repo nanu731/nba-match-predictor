@@ -10,14 +10,14 @@ from statistics import mean
 from urllib.parse import urlsplit
 
 
-def book_margins(payload, game):
+def book_sides(payload, game):
     items = payload["items"]
     if payload["count"] != len(items):
         raise ValueError("Incomplete odds response")
     book = [i for i in items if str(i["provider"]["id"]) == "58"
             and i["provider"]["name"].lower() == "espn bet"]
     if len(book) != 1:
-        return None, None
+        return None
     item = book[0]
     game_id = game["game_id"]
     if not urlsplit(item.get("$ref", "")).path.endswith(f"/events/{game_id}/competitions/{game_id}/odds/58"):
@@ -28,23 +28,29 @@ def book_margins(payload, game):
         if not team_path.endswith("/teams/" + game[side + "_id"]):
             raise ValueError("Odds belong to a different team")
 
-    def margin(phase):
-        numbers = []
-        for odds in sides:
-            # ESPN's pointSpread.american is the signed handicap. spread.american is the payout.
-            line = odds.get(phase, {}).get("pointSpread", {})
-            try:
-                value = float(line["american"])
-                if float(line.get("alternateDisplayValue", value)) != value:
-                    return None
-            except (KeyError, TypeError, ValueError):
-                return None
-            if not math.isfinite(value) or abs(value) > 60 or not (2 * value).is_integer():
-                return None
-            numbers.append(value)
-        return -numbers[0] if numbers[0] == -numbers[1] else None
+    return sides
 
-    return margin("open"), margin("close")
+
+def phase_margin(sides, phase):
+    numbers = []
+    for odds in sides:
+        # ESPN's pointSpread.american is the signed handicap. spread.american is the payout.
+        line = odds.get(phase, {}).get("pointSpread", {})
+        try:
+            value = float(line["american"])
+            if float(line.get("alternateDisplayValue", value)) != value:
+                return None
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not math.isfinite(value) or abs(value) > 60 or not (2 * value).is_integer():
+            return None
+        numbers.append(value)
+    return -numbers[0] if numbers[0] == -numbers[1] else None
+
+
+def book_margins(payload, game):
+    sides = book_sides(payload, game)
+    return (phase_margin(sides, "open"), phase_margin(sides, "close")) if sides else (None, None)
 
 
 def evaluate(predictions, history, odds_dir):
@@ -93,21 +99,24 @@ def evaluate(predictions, history, odds_dir):
         return {"games": len(rows), "paired_closes": len(errors.get("closing_on_paired_closes", [])),
                 "mae_points": {k: round(mean(v), 3) for k, v in errors.items()}, "ats_vs_open": dict(ats)}
 
-    # Give each game equal weight while keeping a date's slate together on resampling.
-    interval = None
-    if len(daily) > 1:
-        blocks = [(sum(daily[day]), len(daily[day])) for day in sorted(daily)]
-        rng = random.Random(20261205)
-        samples = []
-        for _ in range(10000):
-            draw = rng.choices(blocks, k=len(blocks))
-            samples.append(sum(error for error, _ in draw) / sum(n for _, n in draw))
-        samples.sort()
-        interval = [round(samples[i], 3) for i in (249, 9749)]
     return {"eligible_team_forecasts": len(seen), "exclusions": dict(missing), "all": score(matched),
-            "date_bootstrap_95pct_blend_minus_open_mae": interval,
+            "date_bootstrap_95pct_blend_minus_open_mae": date_interval(daily),
             "by_validation_fold": {fold: score([r for r in matched if r[0] == fold])
                                    for fold in sorted({r[0] for r in matched})}}
+
+
+def date_interval(daily):
+    # Give each game equal weight while keeping a date's slate together on resampling.
+    if len(daily) < 2:
+        return None
+    blocks = [(sum(daily[day]), len(daily[day])) for day in sorted(daily)]
+    rng = random.Random(20261205)
+    samples = []
+    for _ in range(10000):
+        draw = rng.choices(blocks, k=len(blocks))
+        samples.append(sum(error for error, _ in draw) / sum(n for _, n in draw))
+    samples.sort()
+    return [round(samples[i], 3) for i in (249, 9749)]
 
 
 if __name__ == "__main__":
