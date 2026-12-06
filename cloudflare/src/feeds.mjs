@@ -88,6 +88,9 @@ export function parseGameLines(rows,home,away) {
   const lines={bookmaker:'DraftKings',home_spread:spread,total:validTotal};
   const homePrice=americanOdds(row.pointSpread?.home?.close?.odds),awayPrice=americanOdds(row.pointSpread?.away?.close?.odds);
   if(spread!==null&&homePrice!==null&&awayPrice!==null) lines.spread_prices={home:homePrice,away:awayPrice};
+  const homeMoneyline=americanOdds(row.moneyline?.home?.close?.odds),awayMoneyline=americanOdds(row.moneyline?.away?.close?.odds);
+  if(spread!==null&&h===-a&&homeMoneyline!==null&&awayMoneyline!==null)
+    lines.spread_moneylines={home:homeMoneyline,away:awayMoneyline};
   return lines;
 }
 

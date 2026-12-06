@@ -24,7 +24,13 @@ WITH finals AS (
     -(snapshot->>'$.home_spread') AS market,
     snapshot->>'$.team_margin' AS team, snapshot->>'$.darko_margin' AS darko,
     snapshot->>'$.bookmaker' AS book, snapshot->>'$.spread_prices.home' AS home_price,
-    snapshot->>'$.spread_prices.away' AS away_price
+    snapshot->>'$.spread_prices.away' AS away_price,
+    json_type(snapshot,'$.draftkings_quote') IS NOT NULL AS draft_tracked,
+    CASE WHEN snapshot->>'$.draftkings_quote.source_retrieved_at' = snapshot->>'$.schedule_retrieved_at'
+      AND julianday(snapshot->>'$.schedule_retrieved_at') BETWEEN julianday(snapshot->>'$.captured_at','-10 minutes')
+      AND julianday(snapshot->>'$.captured_at') THEN snapshot->>'$.draftkings_quote.home_spread' END AS dk_handicap,
+    snapshot->>'$.draftkings_quote.home_moneyline' AS dk_home_ml,
+    snapshot->>'$.draftkings_quote.away_moneyline' AS dk_away_ml
   FROM observations
   WHERE json_type(snapshot,'$.home_spread') IN ('integer','real')
     AND json_type(snapshot,'$.team_margin') IN ('integer','real')
@@ -56,5 +62,7 @@ SELECT name, (SELECT count(*) FROM finals) AS regular_season_finals,
   count(CASE WHEN (estimate-market)*(actual-market)<0 THEN 1 END) AS covers_wrong,
   CASE WHEN name='Sportsbook' THEN json_group_array(json_array(market,actual,home_price,away_price))
     FILTER (WHERE book='DraftKings' AND abs(market)-CAST(abs(market) AS INTEGER)=0.5) END AS draftkings_half_points,
+  CASE WHEN name='Sportsbook' THEN json_group_array(json_array(actual,team,darko,draft_tracked,dk_handicap,dk_home_ml,dk_away_ml))
+    FILTER (WHERE game_id IS NOT NULL) END AS draft_games,
   (SELECT json_group_object(d.game_date,json_array(d.games,d.loss)) FROM daily d WHERE d.name=e.name) AS day_blocks
 FROM estimates e GROUP BY name ORDER BY name;

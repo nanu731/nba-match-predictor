@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from scripts.review_spread_trial import BASELINES, CHALLENGER, review
+from scripts.review_spread_trial import BASELINES, CHALLENGER, draft_comparison, review
 
 
 def trial(total):
@@ -19,6 +19,23 @@ def trial(total):
 
 
 class SpreadTrialReviewTest(unittest.TestCase):
+    def test_secondary_draft_grades_all_methods_on_one_paired_subset(self):
+        rows = trial(300)
+        fixtures = [[6, 3, 5, 1, -3, -110, -110], [-3, 0, 2, 1, 3, -110, -110],
+                    [90, 3, 5, 1, -3, None, -110], [90, 3, 5, 1, None, -110, -110]]
+        rows[0]["draft_games"] = json.dumps(fixtures + [[90, 3, 5, 0, None, None, None]] * 296)
+        result = review(rows)
+        self.assertIn("criterion met", result["decision"])
+        draft = result["cross_market_draft"]
+        self.assertEqual((draft["primary_matched_finals"], draft["snapshots_with_tracking"],
+                          draft["fresh_draftkings_handicaps"], draft["paired_finals"]), (300, 4, 3, 2))
+        self.assertEqual(draft["mean_absolute_error_points"], {"Equal-thirds draft": 3, "DraftKings": 1.5,
+                         "Team": 3, "DARKO": 3, "Original trial blend at DraftKings": 2.25,
+                         "Team/DraftKings midpoint": 2.25})
+        self.assertEqual(draft["ats_against_draftkings"]["Equal-thirds draft"],
+                         dict(correct=0, wrong=1, no_pick=0, push=1))
+        self.assertIsNone(draft_comparison([])["mean_absolute_error_points"]["Equal-thirds draft"])
+
     def test_date_resampling_and_promotion_threshold(self):
         rows = trial(300)
         report = review(rows)

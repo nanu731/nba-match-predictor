@@ -28,6 +28,14 @@ test('line parsing uses paired home/away signs, ignores mismatched identities an
   assert.deepEqual(parseGameLines([row],'1','2').spread_prices,{home:-116,away:-104});
   row.pointSpread.away.close.odds='-3.5';
   assert.equal(parseGameLines([row],'1','2').spread_prices,undefined);
+  row.moneyline={home:{close:{odds:'-220'}},away:{close:{odds:'+190'}}};
+  assert.deepEqual(parseGameLines([row],'1','2').spread_moneylines,{home:-220,away:190});
+  const incomplete=structuredClone(row);delete incomplete.moneyline.away.close;
+  incomplete.awayTeamOdds.moneyLine=190;
+  assert.equal(parseGameLines([incomplete],'1','2').spread_moneylines,undefined);
+  assert.equal(parseGameLines([incomplete,{...row,provider:{id:'other',name:'FanDuel'}}],'1','2').spread_moneylines,undefined);
+  const mismatched=structuredClone(row);mismatched.pointSpread.away.close.line='+4.5';
+  assert.equal(parseGameLines([mismatched],'1','2').spread_moneylines,undefined);
   assert.equal(parseGameLines([row],'2','1'),null);
   const inconsistent=structuredClone(row);inconsistent.pointSpread.away.close.line='-5.5';inconsistent.total.under.close.line='u221.5';
   assert.equal(parseGameLines([inconsistent],'1','2'),null);
@@ -71,11 +79,13 @@ test('spread observations freeze synchronized pregame margins and lines, includi
   const row={...game('tracked',.6,5.5,220,-5.5),tipoff_utc:new Date(now+57*60000).toISOString()};
   row.prediction.score.margin=4.123456;
   row.betting_lines.spread_prices={home:-116,away:-104};
+  row.betting_lines.spread_moneylines={home:-220,away:190};
   const unavailable={...row,game_id:'missing',darko_prediction:null,betting_lines:null};
   const rows=dailyPicks([row,unavailable],options).spreadSnapshots;
   assert.equal(rows.length,2);
   assert.equal(rows[0].home_spread,-5.5);
   assert.deepEqual(rows[0].spread_prices,{home:-116,away:-104});
+  assert.deepEqual(rows[0].draftkings_quote,{home_spread:-5.5,home_moneyline:-220,away_moneyline:190,source_retrieved_at:stamp});
   assert.equal(rows[0].source_retrieved_at,stamp);
   assert.equal(rows[0].source_updated_at,null);
   assert.equal(rows[0].bookmaker,'DraftKings');
@@ -84,6 +94,7 @@ test('spread observations freeze synchronized pregame margins and lines, includi
   assert.equal(rows[1].darko_margin,null);
   assert.equal(rows[1].bookmaker,null);
   assert.equal(rows[1].home_spread,null);
+  assert.equal(rows[1].draftkings_quote,null);
   assert.equal(dailyPicks([row],{...options,teamValidUntil:now}).spreadSnapshots[0].team_margin,null);
   for(const minutes of [54,61]) {
     const other={...row,tipoff_utc:new Date(now+minutes*60000).toISOString()};
@@ -95,6 +106,7 @@ test('spread observations freeze synchronized pregame margins and lines, includi
   assert.equal(alternate.home_spread,0);
   assert.equal(alternate.bookmaker,'FanDuel');
   assert.equal(alternate.spread_prices,null);
+  assert.deepEqual(alternate.draftkings_quote,rows[0].draftkings_quote);
   assert.equal(alternate.source_updated_at,stamp);
   await recordSpreadSnapshots(db,rows);
   await recordSpreadSnapshots(db,[alternate,{...rows[0],game_id:'late-write',tipoff:new Date(now+54*60000).toISOString()}]);
