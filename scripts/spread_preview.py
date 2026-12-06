@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 
+from spread_cover import coefficients, spread_selection, valid_price
 from predict_spread import NY, forecast, from_game, read_today, timestamp
 
 LABELS = {"home": "Home team", "away": "Away team", "team": "Team model home margin",
@@ -37,7 +38,7 @@ details{margin:1rem 0}summary{cursor:pointer;font-weight:600}.error{color:#912e2
 def page(title, body):
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · NBA Match Predictor</title><style>{STYLE}</style><header><nav aria-label="Spread preview">
-<b>NBA Match Predictor</b><a href="/">Spread calculator</a><a href="/today">Today’s games</a></nav></header>
+<b>NBA Match Predictor</b><a href="/cover">Compare a spread</a><a href="/">Model inputs</a><a href="/today">Today’s games</a></nav></header>
 <main><h1>{title}</h1>{body}</main></html>"""
 
 
@@ -45,6 +46,45 @@ def margin_text(margin, home, away):
     if abs(margin) < 0.05:
         return "Even to 0.1 points"
     return f"{escape(home if margin > 0 else away)} by {abs(margin):.1f}"
+
+
+def cover_card(pick, home, away):
+    if not pick["side"]:
+        return '<section><h2>No lean</h2><p>The model matches the posted spread.</p></section>'
+    team = home if pick["side"] == "home" else away
+    price = pick["price"]
+    price_label = f" at {price:+.0f}" if price is not None else ""
+    needed = f' · {pick["break_even"]:.1%} needed at this price' if price is not None else ""
+    return (f'<section><div class="teams">Against the spread · Research</div>'
+            f'<p class="result">{escape(team)} {pick["handicap"]:+g}{price_label}</p>'
+            f'<p>Model line {escape(home)} {-pick["model_home_margin"]:+.1f}. '
+            f'The posted line gives {escape(team)} {pick["edge_points"]:.2f} points of cushion.</p>'
+            f'<p>{pick["probability"]:.1%} estimated chance to cover on a decided bet{needed}.</p>'
+            f'<b>{escape(pick["decision"])}</b></section>')
+
+
+def compare_line(query):
+    defaults = {"model": "-8.3", "book": "-6.5", "home_price": "-110", "away_price": "-110"}
+    labels = ("Model line for Team A", "Posted line for Team A", "Team A spread price", "Team B spread price")
+    values = {key: query.get(key, [value])[0] for key, value in defaults.items()}
+    fields = "".join(f'<label>{label}<input name="{key}" value="{escape(values[key], quote=True)}" maxlength="16"></label>'
+                     for key, label in zip(defaults, labels))
+    try:
+        model = float(values["model"])
+        if abs(model) > 100:
+            raise ValueError("Invalid model spread")
+        prices = {side: int(values[side + "_price"]) for side in ("home", "away") if values[side + "_price"].strip()}
+        if any(not valid_price(price) for price in prices.values()):
+            raise ValueError("Invalid American price")
+        card = cover_card(spread_selection(-model, float(values["book"]), coefficients(), prices), "Team A", "Team B")
+    except ValueError:
+        card = '<section class="error">Enter a valid model line, a whole or half-point posted line, and American prices or blanks.</section>'
+    return page("Compare a spread", '<p class="lede">Enter both lines from Team A’s perspective. Negative numbers favor Team A. '
+                'The cover percentage assumes your model line behaves like this research model.</p>'
+                f'<div class="layout"><form action="/cover" method="get"><h2>Matchup lines</h2><div class="fields">{fields}</div>'
+                '<p><button>Compare sides</button></p></form>' + card + '</div>'
+                '<p><a href="/today">See today’s model-generated spread sides</a></p>'
+                '<p><small>On the 204-game replay, 52 of 104 paper picks covered. One unit per pick lost 4.53 units.</small></p>')
 
 
 def result_card(result, home, away):
@@ -73,7 +113,8 @@ def result_card(result, home, away):
     if quote.get("source"):
         times.append("Sportsbook update time unknown")
     timing = '<p><small>' + ' · '.join(times) + '</small></p>' if times else ''
-    return f'<section><div class="teams">{escape(away)} at {escape(home)}</div><p class="result">{headline}</p><p>{details}</p><dl>{rows}</dl>{timing}</section>'
+    cover = cover_card(result["spread_cover"], home, away) if result.get("spread_cover") else ""
+    return cover + f'<section><div class="teams">Margin trial · {escape(away)} at {escape(home)}</div><p class="result">{headline}</p><p>{details}</p><dl>{rows}</dl>{timing}</section>'
 
 
 def calculator(query):
@@ -92,7 +133,7 @@ def calculator(query):
              "The Team input is rounded to two decimals." if not query else "Your scenario uses the numbers entered below.")
     return page("Spread calculator", f'<p class="lede">{intro}</p><div class="layout"><form action="/" method="get"><h2>Matchup inputs</h2>'
                 f'<div class="fields">{inputs}</div><small>A negative home handicap means the home team is favored. Use both moneylines from the same book and quote.</small>'
-                f'<button>Calculate spread</button></form>{card}</div><details><summary>How the draft works</summary>'
+                f'<button>Calculate spread</button></form><div>{card}</div></div><details><summary>How the draft works</summary>'
                 '<p>The Team margin, sportsbook margin and margin implied by the moneylines each get one-third of the weight. '
                 'A lean is the difference from the line in points. It does not give a probability of covering.</p></details>'
                 '<details><summary>How accurate was it?</summary><p>On 1,151 games in 2024–25, the draft missed by 10.78 points on average and the opener by 10.94. '
@@ -116,6 +157,8 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == "/today":
             body = today()
+        elif url.path == "/cover" and len(url.query) <= 2048:
+            body = compare_line(parse_qs(url.query, keep_blank_values=True))
         elif url.path == "/" and len(url.query) <= 2048:
             body = calculator(parse_qs(url.query, keep_blank_values=True))
         else:

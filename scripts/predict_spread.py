@@ -8,8 +8,10 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 if __package__:
+    from .spread_cover import coefficients, fair_margin, spread_selection
     from .backtest_spread_draft import draft_margin, moneyline_margin, valid_price
 else:
+    from spread_cover import coefficients, fair_margin, spread_selection
     from backtest_spread_draft import draft_margin, moneyline_margin, valid_price
 
 
@@ -32,7 +34,7 @@ def timestamp(value):
     return None
 
 
-def forecast(team, handicap, home_ml, away_ml, darko):
+def forecast(team, handicap, home_ml, away_ml, darko, spread_prices=None):
     if any(v is not None and not number(v) for v in (team, handicap, darko)):
         raise ValueError("Margins and handicap must be finite")
     if handicap is not None and (abs(handicap) > 60 or (2 * handicap) % 1 != 0):
@@ -58,7 +60,10 @@ def forecast(team, handicap, home_ml, away_ml, darko):
             estimates["Moneyline-implied margin"] = ml
             estimates["Equal-thirds draft"] = margin
             gap = margin - book
-            return {"home_margins": estimates, "cover_side": "no pick" if gap == 0 else
+            fit = coefficients()
+            fair = fair_margin(team, ml, fit)
+            cover = spread_selection(fair if fair is not None else book, handicap, fit, spread_prices)
+            return {"spread_cover": cover, "home_margins": estimates, "cover_side": "no pick" if gap == 0 else
                     ("home" if gap > 0 else "away"), "difference_from_line_points": gap}
     fallback = next((key for key in ("Team/sportsbook midpoint", "Sportsbook", "Team", "DARKO")
                      if estimates.get(key) is not None), None)
@@ -113,8 +118,10 @@ def from_game(payload, game, now):
     if (isinstance(player, dict) and player.get("available") is True and number(player.get("valid_until"))
             and player["valid_until"] > now_s * 1000):
         darko = score_margin(player)
-    prediction = forecast(team, handicap, home_ml, away_ml, darko)
     payouts = lines.get("spread_prices") if handicap is not None else None
+    if not isinstance(payouts, dict):
+        payouts = None
+    prediction = forecast(team, handicap, home_ml, away_ml, darko, payouts)
     side_price = payouts.get(prediction["cover_side"]) if isinstance(payouts, dict) else None
     return {**result, "quote": {"source": "DraftKings via ESPN" if handicap is not None else None,
             "phase": "current pregame", "schedule_retrieved_at": schedule["retrieved_at"],
@@ -145,6 +152,7 @@ def main():
     manual = commands.add_parser("manual", help="Calculate a user-supplied research scenario")
     for side in ("home", "away"):
         manual.add_argument("--" + side, required=True, help=side.title() + " team name")
+        manual.add_argument("--" + side + "-spread-price", type=int, help="American payout on that side of the handicap")
         manual.add_argument("--" + side + "-moneyline", type=int, help="Same-observation American odds")
     manual.add_argument("--team-margin", type=float, help="Unrounded original Team home-minus-away margin")
     manual.add_argument("--darko-margin", type=float, help="Optional unrounded DARKO home-minus-away margin")
@@ -167,12 +175,13 @@ def main():
     else:
         if not args.home.strip() or not args.away.strip() or args.home.strip().casefold() == args.away.strip().casefold():
             parser.error("Supply two different home and away teams")
-        if any(v is not None for v in (args.home_moneyline, args.away_moneyline, args.home_handicap)) and not (args.book or "").strip():
+        if any(v is not None for v in (args.home_moneyline, args.away_moneyline, args.home_handicap, args.home_spread_price, args.away_spread_price)) and not (args.book or "").strip():
             parser.error("Name the single sportsbook supplying this game's line and moneylines with --book")
         if args.tipoff and (timestamp(args.tipoff) or 0) <= datetime.now(timezone.utc).timestamp():
             parser.error("Known tipoff must be a future timestamp with a UTC offset")
         try:
-            draft = forecast(args.team_margin, args.home_handicap, args.home_moneyline, args.away_moneyline, args.darko_margin)
+            draft = forecast(args.team_margin, args.home_handicap, args.home_moneyline, args.away_moneyline, args.darko_margin,
+                             {"home": args.home_spread_price, "away": args.away_spread_price})
         except ValueError as error:
             parser.error(str(error))
         result = {"home_team": args.home, "away_team": args.away, "tipoff": args.tipoff,

@@ -33,6 +33,8 @@ class SpreadDraftTest(unittest.TestCase):
         self.assertAlmostEqual(margins["Team/sportsbook midpoint"], (1.23456 + 4.5) / 2)
         self.assertAlmostEqual(margins["Existing trial formula at this quote"], 4.5 / 2 + (1.23456 + 2.25) / 4)
         self.assertEqual(result["cover_side"], "away")
+        self.assertEqual((result["spread_cover"]["side"], result["spread_cover"]["handicap"],
+                          result["spread_cover"]["price"]), ("away", 4.5, -115))
         self.assertIsNone(result["quote"]["book_quote_time"])
         self.assertEqual(result["quote"]["lean_spread_price"], -115)
         del self.game["betting_lines"]["spread_prices"]

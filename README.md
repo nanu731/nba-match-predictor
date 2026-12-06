@@ -20,6 +20,7 @@ See [launch verification and limits](docs/guides/LAUNCH.md).
 | Run the dashboard | [Local setup](#run-locally) |
 | Prepare public hosting | [Launch status](docs/guides/LAUNCH.md), [Cloudflare app](cloudflare/README.md) |
 | Understand the active algorithms | [Model guide](docs/guides/MODEL_GUIDE.md) |
+| Find the side that covers a posted spread | [Betting model, calculator and backtest](docs/experiments/SPREAD_COVER.md) |
 | Try the separate spread research draft | [Local calculator, backtests and limits](docs/experiments/SPREAD_DRAFT.md) |
 | See the latest comparison | [Basketball V2 results](docs/experiments/BASKETBALL_V2_RESULTS.md) |
 | Find a source file or script | [Repository map](#repository-map) |
