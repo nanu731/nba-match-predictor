@@ -54,3 +54,9 @@ Reproduce with `python3 scripts/backtest_spread_cover.py --gap-test`. The 841-ga
 ## Reproduce and follow the test
 
 `python3 scripts/backtest_spread_cover.py` verifies the frozen source manifest, fits the model with base R, and reproduces the [saved coefficients and evaluation](../../data/spread_cover_evaluation.json). `python3 scripts/backtest_spread_cover.py --prospective` grades the frozen betting rule against completed games with eligible one-hour quotes already collected by the live trial. This is a separate read-only report. No wager is placed.
+
+### Spread picks in the Archive
+
+The pregame record applies the published cover model to the immutable Team projection and paired DraftKings quote saved 55–60 minutes before tipoff. A missing quote or Team projection leaves the game ungraded. Historical replay uses the 204 verified opening lines from November 6 through December 4 and is displayed separately. Rebuild its public line file with `python3 scripts/export_spread_archive.py`.
+
+Each filter includes every lean whose unrounded gap meets the cutoff. A final grades the chosen side at the saved sportsbook handicap, including overtime. ROI divides net units by priced, settled one-unit stakes. An unpriced pick can count in the record, a push refunds the stake, and a pending game contributes to neither record nor ROI. The Archive reads existing snapshots independently of the 300-game trial.

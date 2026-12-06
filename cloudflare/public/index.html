@@ -55,6 +55,7 @@
       <h2>Spread</h2>
       <p>Compare our line with DraftKings before tipoff. A negative line means that team gives points.</p>
       <div id="spread-slate" aria-live="polite"><p>Loading today’s spreads…</p></div>
+      <p><a href="#archive?metric=spread">See spread picks, record and ROI in the Archive</a></p>
       <h3>How we set the spread</h3>
       <p>About 35% of our line comes from the Team model’s projected margin. The other 65% comes from DraftKings’ two moneyline prices. We remove the bookmaker’s markup and convert its win chance into points using historical NBA margins.</p>
       <p>A logistic regression learned those weights from 1,151 games in 2024–25, using whether the home team covered. It estimates how often the selected side covers at the posted line among games that finish with a win or loss on the bet. A tie against a whole-number spread refunds the stake.</p>
@@ -117,13 +118,13 @@
       <div id="custom-result" aria-live="polite"></div>
     </section>
     <section id="archive" class="tab-pane" role="tabpanel" aria-labelledby="tab-archive" hidden>
-      <div class="archive-heading"><h2>Game archive</h2><a href="#archive-games" id="archive-jump">Browse game details</a></div>
+      <div class="archive-heading"><h2>Game archive</h2><a href="#archive-games" id="archive-jump">Browse game details</a> <a id="archive-spread-jump" href="#archive?metric=spread">Spread picks</a></div>
       <p class="archive-intro">DARKO and Team predictions against final scores · Regular season from October 20, 2026.</p>
       <div class="archive-controls">
         <div><label for="archive-range">Date range</label><select id="archive-range" disabled></select></div>
         <div><label for="archive-team">Team</label><select id="archive-team"><option value="all">All teams</option></select></div>
         <div><label for="archive-search">Find a game</label><div class="archive-search-tools"><input id="archive-search" type="search" placeholder="Team or matchup" maxlength="100"><button id="archive-calendar-button" class="btn calendar-toggle" type="button" popovertarget="archive-calendar" aria-label="Choose a game date" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span>Date</span></button></div><p id="archive-date-selection" class="feed-status" hidden></p></div>
-        <div><label for="archive-metric">Chart</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Home scoring margin</option><option value="total">Combined points</option></select></div>
+        <div><label for="archive-metric">View</label><select id="archive-metric"><option value="win">Win chance</option><option value="margin">Home scoring margin</option><option value="total">Combined points</option><option value="spread">Spread picks</option></select></div>
       </div>
       <div id="archive-calendar" class="archive-calendar" popover role="dialog" aria-labelledby="archive-calendar-title">
         <div class="calendar-heading"><button id="archive-calendar-prev" class="btn" type="button" aria-label="Previous month"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h3 id="archive-calendar-title" aria-live="polite"></h3><button id="archive-calendar-next" class="btn" type="button" aria-label="Next month"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
@@ -133,6 +134,16 @@
       </div>
       <p id="archive-status" class="feed-status" role="status"></p>
       <div id="archive-placeholder" class="forecast-skeleton is-chart" aria-hidden="true" hidden></div>
+      <section id="archive-spreads" hidden aria-labelledby="archive-spread-heading">
+        <h3 id="archive-spread-heading">Spread picks</h3>
+        <div class="archive-controls">
+          <div><label for="spread-history-source">Pick history</label><select id="spread-history-source"><option value="pregame">Saved pregame inputs</option><option value="replay">Historical replay · Nov 6–Dec 4</option></select></div>
+          <div><label for="spread-history-gap">Minimum gap</label><select id="spread-history-gap"><option value="0">Any gap</option><option value="1">At least 1 point</option><option value="2">At least 2 points</option><option value="3">At least 3 points</option></select></div>
+        </div>
+        <p id="spread-history-summary" role="status"></p>
+        <div id="spread-history-table"></div>
+        <p class="feed-status">The record counts every side the model favored against the spread. ROI assumes one unit per final with recorded odds. A push returns the stake.</p>
+      </section>
       <section id="archive-recap" aria-label="Daily recap"></section>
       <div id="archive-charts"></div>
       <details id="archive-coverage-details"><summary>Collection coverage</summary><div id="archive-collection"></div></details>

@@ -159,10 +159,21 @@ export function archiveCalendarDays(month,start,end) {
   })];
 }
 
+export function spreadRecord(games,source,gap) {
+  const picks=games.filter(({spread_pick:p})=>p?.source===source&&p.gap>=gap);
+  const results={Covered:0,Missed:0,Push:0,Pending:0};
+  let units=0,staked=0;
+  for(const {spread_pick:p} of picks) {
+    results[p.result]++;
+    if(Number.isFinite(p.units)) {units+=p.units;staked++;}
+  }
+  return {picks,results,units,staked};
+}
+
 export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   const $ = id => document.getElementById(id);
   const range = $('archive-range'), search = $('archive-search'), metric = $('archive-metric');
-  const teamFilter = $('archive-team');
+  const teamFilter = $('archive-team'), spreadSource=$('spread-history-source'), spreadGap=$('spread-history-gap');
   const status = $('archive-status'), charts = $('archive-charts'), gameSection = $('archive-games');
   const list = $('archive-game-list'), pager = $('archive-pages'), previous = $('archive-prev'), nextPage = $('archive-next');
   const monthLabel = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -175,10 +186,12 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   try {savedView=readRoute(localStorage.getItem('nba-archive-view')??'');} catch {}
   const initial=readRoute(location.hash).panel==='archive'?readRoute(location.hash):savedView;
   if(initial.month) {range.innerHTML=`<option value="${escape(initial.month)}">Saved range</option>`;range.value=initial.month;}
+  metric.value=initial.metric??'win';spreadGap.value=initial.gap??'0';spreadSource.value=initial.source??'pregame';
   selectedDate=initial.date??'';search.value=initial.q??'';
   let preferredTeam=initial.team??'all';
   function rememberView() {
     const values={month:range.value,date:selectedDate,team:teamFilter.value,q:search.value,metric:metric.value};
+    if(metric.value==='spread') {values.gap=spreadGap.value;values.source=spreadSource.value;}
     const linked=readRoute(location.hash).game;if(linked&&search.value===linked) values.game=linked;
     const hash='#archive?'+new URLSearchParams(values);
     try {localStorage.setItem('nba-archive-view',hash);} catch {}
@@ -298,6 +311,25 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     teamFilter.value=found?selectedTeam:'all';if(found) preferredTeam=null;
   }
 
+  function renderSpreads(games) {
+    const {picks,results,units,staked}=spreadRecord(games,spreadSource.value,Number(spreadGap.value));
+    const signedNumber=(n,digits=0)=>(n>0?'+':'')+n.toFixed(digits);
+    const handicap=n=>n===0?'PK':signedNumber(n,Number.isInteger(n)?0:2);
+    const roi=staked?signedNumber(100*units/staked,2)+'%':'—';
+    $('spread-history-summary').textContent=`${picks.length} picks · ${results.Covered} wins, ${results.Missed} losses, ${results.Push} pushes · ${results.Pending} pending · ROI ${roi}`+
+      (staked?` (${signedNumber(units,2)} units on ${staked} settled stakes)`:'');
+    const replay=spreadSource.value==='replay';
+    const note=replay?'Historical replay uses DraftKings opening lines. These picks were reconstructed after the games.':'Pregame picks use the Team projection and DraftKings lines saved 55–60 minutes before tipoff.';
+    const rows=picks.map(game=>{
+      const p=game.spread_pick,home=escape(game.home_abbr||game.home),away=escape(game.away_abbr||game.away);
+      const side=p.side==='home'?home:away,posted=p.side==='home'?p.book_home_handicap:-p.book_home_handicap;
+      return `<tr><th scope="row"><a href="${escape(gameLink(game))}">${away} at ${home}</a><br><small>${escape(dateLabel(game.date))}</small></th><td>${home} ${handicap(p.model_home_handicap)}</td><td>${home} ${handicap(p.book_home_handicap)}</td><td>${p.gap.toFixed(2)}</td><td>${side} ${handicap(posted)}</td><td>${p.price==null?'—':signedNumber(p.price)}</td><td>${escape(p.result)}</td></tr>`;
+    });
+    $('spread-history-table').innerHTML=`<p class="feed-status">${note}</p>`+(rows.length?
+      `<div class="table-scroll" tabindex="0" role="region" aria-label="Spread picks by game"><table class="table"><thead><tr>${['Game','Model line','DraftKings line','Gap (pts)','Our side','Odds','Result'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:
+      '<p>No spread picks match these filters.</p>')+(!replay?'<p><a href="#archive?month=season&amp;metric=spread&amp;source=replay">View the full historical replay</a></p>':'');
+  }
+
   function render() {
     if (!data) return;
     updateTeams();
@@ -314,6 +346,15 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     games.sort((a,b)=>b.tipoff.localeCompare(a.tipoff)||b.game_id.localeCompare(a.game_id));
     shownGames = games;
     const recap=$('archive-recap');
+    const spreads=metric.value==='spread';
+    $('archive-spreads').hidden=!spreads;
+    for(const element of [charts,gameSection,$('archive-coverage-details'),$('archive-evaluation-details'),$('archive-jump'),$('archive-spread-jump')]) element.hidden=spreads;
+    if(spreads) {
+      recap.hidden=true;
+      status.textContent=status.dataset.error?'Could not refresh the archive. Showing the last loaded games.':'';
+      renderSpreads(games);
+      return;
+    }
     const position=selectedDate||terms.length||games.length===1?recap:$('archive-evaluation-details');
     if(position.nextElementSibling!==gameSection) position.after(gameSection);
     recap.hidden=!games.length;
@@ -400,7 +441,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     const query = selected && selected !== SEASON && selected !== latestMonth ? `?month=${encodeURIComponent(selected)}` : '';
     if (!data || selected !== data.month) {
       status.textContent = 'Loading the archive…';
-      charts.hidden = gameSection.hidden = true;
+      charts.hidden = gameSection.hidden = $('archive-spreads').hidden = true;
       placeholder.hidden = false;
     }
     try {
@@ -415,7 +456,8 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       range.innerHTML = `<option value="${SEASON}">Full regular season</option>${choices.join('')}`;
       range.value = next.month;
       range.disabled = false;calendarButton.disabled=false;
-      charts.hidden = gameSection.hidden = false;
+      charts.hidden = gameSection.hidden = metric.value==='spread';
+      $('archive-spreads').hidden=metric.value!=='spread';
       if (JSON.stringify(data) !== JSON.stringify(next) || status.dataset.error || renderedWidth !== charts.clientWidth) {
         if (data?.month !== next.month) page = 0;
         data = next;
@@ -430,7 +472,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
       status.textContent = data ? 'Could not refresh the archive. Showing the last loaded games.' : 'The archive is unavailable. Try Refresh.';
       if (data) {
         range.value = data.month;
-        charts.hidden = gameSection.hidden = false;
+        render();
       }
       return false;
     } finally {
@@ -445,7 +487,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
   function showPage(change) {page+=change;renderGamePage();list.querySelector('summary')?.focus({preventScroll:true});gameSection.scrollIntoView({block:'start'});}
   previous.addEventListener('click',()=>showPage(-1));
   nextPage.addEventListener('click',()=>showPage(1));
-  metric.addEventListener('change',render);
+  for(const control of [metric,spreadSource,spreadGap]) control.addEventListener('change',()=>{render();rememberView();});
   window.addEventListener('resize',()=>{
     if(calendar.matches(':popover-open')) positionCalendar();
     if (charts.clientWidth && charts.clientWidth !== renderedWidth) render();
@@ -465,7 +507,7 @@ export function setupArchive({json,team,teams=()=>[],escape,empty,dateLabel}) {
     detail.scrollIntoView({block:'start'});
   });
   async function openView(route) {
-    if(route.metric) metric.value=route.metric;
+    metric.value=route.metric??'win';spreadSource.value=route.source??'pregame';spreadGap.value=route.gap??'0';
     search.value=route.q??'';selectedDate=route.date??'';preferredTeam=route.team??'all';
     if(route.month) {range.innerHTML+=`<option value="${escape(route.month)}">Requested range</option>`;range.value=route.month;}
     if(route.date&&route.month!==SEASON) {range.innerHTML+=`<option value="${route.date.slice(0,7)}">Requested month</option>`;range.value=route.date.slice(0,7);selectedDate=route.date;}

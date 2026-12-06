@@ -5,6 +5,7 @@ import {verifyRefreshIdentity,publishDarkoRefresh,consumeRefreshToken} from './d
 import {ARCHIVE_START,SAVED_FORECAST_START,REGULAR_SEASON_END,archiveMonth,readArchive} from './archive.mjs';
 import {readArchiveCoverage,readGameEvidence,readArchiveMarketPairs} from './evidence.mjs';
 import {readVegas,refreshVegas,captureMarket} from './vegas.mjs';
+import {attachArchiveSpreads} from './archive-spreads.mjs';
 import {coverSpread} from './spread-cover.mjs';
 import {readMoneylines} from './moneyline.mjs';
 import {readBetting} from './betting.mjs';
@@ -132,7 +133,7 @@ export default {
         if(url.pathname==='/api/vegas') return response(await readVegas(env.DB,month,today,bundle));
         const archive=await readArchive(env.DB,month,today,bundle);
         archive.games=archive.games.filter(game=>game.season_type===2&&game.cup_final===false&&game.date<=REGULAR_SEASON_END);
-        const [coverage,pairs]=await Promise.all([readArchiveCoverage(env.DB,archive),readArchiveMarketPairs(env.DB,archive)]);
+        const [coverage,pairs]=await Promise.all([readArchiveCoverage(env.DB,archive),readArchiveMarketPairs(env.DB,archive),attachArchiveSpreads(env.DB,archive.games)]);
         archive.coverage=coverage;
         for(const game of archive.games) game.market_pair=pairs[game.game_id]??null;
         return response(archive);
