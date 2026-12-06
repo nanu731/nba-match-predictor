@@ -31,8 +31,8 @@ class DraftBacktestTest(unittest.TestCase):
         self.assertIsNone(opening_moneylines([side, side]))
 
     def test_agreement_and_push_are_separate_from_side_results(self):
-        self.assertEqual([ats(estimate, 2, actual) for estimate, actual in [(1, 1), (1, 3), (2, 3), (1, 2)]],
-                         ["correct", "wrong", "no_pick", "push"])
+        self.assertEqual([ats(estimate, 2, actual) for estimate, actual in [(1, 1), (1, 3), (2, 3), (1, 2), (2, 2)]],
+                         ["correct", "wrong", "no_pick", "push", "no_pick"])
 
 
     def test_side_payouts_charge_one_unit_and_handle_pushes_and_agreements(self):

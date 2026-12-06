@@ -59,6 +59,8 @@ Evaluate the first 300 eligible finals in tipoff and game-ID order. On the same 
 
 **How the complete draft performed by handicap.** In the 204-game replay the draft and opener missed by 10.77 and 10.44 points on lines of three or fewer points (36 games), 10.55 and 10.51 between three and ten (124 games), and 10.17 and 10.23 on double-digit lines (44 games). The full blend and its components can behave differently. On the 36 shortest lines, the moneyline-implied margin alone missed by 10.30 and Team missed by 11.56. These exploratory groups did not change the weights. The date bootstrap preserves dependence within each game date. An effect lasting several dates could make these intervals too narrow.
 
+[Five independent reviews and follow-up changes](../../reviews/methodology/spread-draft-review.md)
+
 ## Reproduce the comparisons
 
 - `python3 scripts/verify_spread_draft_inputs.py --fetch` restores missing public odds and archive inputs and checks them against the [frozen manifest](../../data/spread_draft_manifest.json). It refuses a changed input. If the provider revises historical data, an original matching copy is needed to reproduce that run.

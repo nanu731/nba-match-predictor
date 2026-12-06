@@ -71,10 +71,10 @@ class Observation:
 
 
 def ats(estimate, opening, actual):
-    if actual == opening:
-        return "push"
     if estimate == opening:
         return "no_pick"
+    if actual == opening:
+        return "push"
     return "correct" if (estimate > opening) == (actual > opening) else "wrong"
 
 
