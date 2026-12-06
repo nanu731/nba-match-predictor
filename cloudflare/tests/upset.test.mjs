@@ -298,7 +298,7 @@ test('SQL checks actual write time and source availability, not a caller clock t
   const expired=fixture(actual-2*minute,{tipoff_utc:new Date(actual+55*minute).toISOString()});
   expired.schedule.retrieved_at=new Date(actual-11*minute).toISOString();
   await recordUpsets(db,bundle,expired.schedule,expired.darko,expired.team,expired.now);assert.equal(savedRows(db).length,0);
-  const enrollment=await readCache(db,`upset-enrollment:${late.date}:123`);
+  const enrollment=await readCache(db,`upset-enrollment:${expired.date}:123`);
   assert.ok(enrollment.data.observations.some(row=>/before the database save/.test(row.reason)));
 });
 
