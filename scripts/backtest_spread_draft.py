@@ -78,6 +78,16 @@ def ats(estimate, opening, actual):
     return "correct" if (estimate > opening) == (actual > opening) else "wrong"
 
 
+def handicap_diagnostics(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        size = abs(row.estimates["opening"])
+        groups["up_to_3" if size <= 3 else "under_10" if size < 10 else "10_or_more"].append(row)
+    return {name: {"games": len(group), "mae_points": {
+        k: round(mean(abs(r.estimates[k] - r.actual) for r in group), 3)
+        for k in ("draft", "opening", "market_midpoint")}} for name, group in groups.items()}
+
+
 def score(rows, intervals=False):
     errors, picks = defaultdict(list), defaultdict(Counter)
     paper, paired = defaultdict(list), defaultdict(list)
@@ -252,6 +262,7 @@ def evaluate(data, odds_dir, prior_ratings=False):
         "eligible_2024_team_forecasts": len(forecasts),
         "exclusions": dict(missing),
         "all": score(rows, intervals=True),
+        "exploratory_by_opening_handicap": handicap_diagnostics(rows),
         "by_fold": {fold: score([r for r in rows if r.fold == fold])
                     for fold in sorted({p["fold"] for p in forecasts.values()})},
         "later_two_folds": score([r for r in rows if r.fold in ("2", "3")], intervals=True),
@@ -269,5 +280,5 @@ if __name__ == "__main__":
     parser.add_argument("--prior-ratings", action="store_true",
                         help="Compare ratings fitted to earlier dates' closing margins and final scores")
     args = parser.parse_args()
-    print(json.dumps(evaluate(args.data, args.odds or args.data / "cache/upset_pregame/odds",
+    print(json.dumps(evaluate(args.data, args.odds or args.data / "cache/spread_draft_inputs/odds",
                               args.prior_ratings), indent=2))

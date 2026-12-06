@@ -1,0 +1,1513 @@
+{
+  "development": {
+    "training": {
+      "verified_half_point_openers": 1212,
+      "measured_sigma": 13.898734942708304,
+      "frozen_sigma": 13.898734942708304,
+      "reproduces_frozen_scale": true
+    },
+    "eligible_2024_team_forecasts": 1152,
+    "exclusions": {
+      "2023_training": {
+        "no_eligible_opener": 18
+      },
+      "2024_validation": {
+        "no_eligible_team_forecast": 78,
+        "no_eligible_opener": 1
+      }
+    },
+    "all": {
+      "games": 1151,
+      "mae_points": {
+        "team": 10.93,
+        "opening": 10.94,
+        "midpoint": 10.811,
+        "moneyline": 10.82,
+        "market_midpoint": 10.847,
+        "draft": 10.776
+      },
+      "home_bias_points": {
+        "team": 0.408,
+        "opening": 0.245,
+        "midpoint": 0.326,
+        "moneyline": 0.459,
+        "market_midpoint": 0.352,
+        "draft": 0.37
+      },
+      "ats_vs_opening": {
+        "team": {
+          "correct": 604,
+          "wrong": 547,
+          "no_pick": 0,
+          "push": 0
+        },
+        "opening": {
+          "correct": 0,
+          "wrong": 0,
+          "no_pick": 1151,
+          "push": 0
+        },
+        "midpoint": {
+          "correct": 604,
+          "wrong": 547,
+          "no_pick": 0,
+          "push": 0
+        },
+        "moneyline": {
+          "correct": 605,
+          "wrong": 546,
+          "no_pick": 0,
+          "push": 0
+        },
+        "market_midpoint": {
+          "correct": 605,
+          "wrong": 546,
+          "no_pick": 0,
+          "push": 0
+        },
+        "draft": {
+          "correct": 615,
+          "wrong": 536,
+          "no_pick": 0,
+          "push": 0
+        }
+      },
+      "paired_closing_reference": {
+        "games": 1151,
+        "mae_points": {
+          "team": 10.93,
+          "opening": 10.94,
+          "midpoint": 10.811,
+          "moneyline": 10.82,
+          "market_midpoint": 10.847,
+          "draft": 10.776,
+          "closing": 10.534
+        },
+        "home_bias_points": {
+          "team": 0.408,
+          "opening": 0.245,
+          "midpoint": 0.326,
+          "moneyline": 0.459,
+          "market_midpoint": 0.352,
+          "draft": 0.37,
+          "closing": 0.146
+        }
+      },
+      "games_with_paired_opening_spread_payouts": 1151,
+      "paper_one_unit_per_pick": {
+        "team": {
+          "stakes": 1151,
+          "net_units": -22.757,
+          "roi_percent": -1.977
+        },
+        "opening": {
+          "stakes": 0,
+          "net_units": 0,
+          "roi_percent": null
+        },
+        "midpoint": {
+          "stakes": 1151,
+          "net_units": -22.757,
+          "roi_percent": -1.977
+        },
+        "moneyline": {
+          "stakes": 1151,
+          "net_units": -25.625,
+          "roi_percent": -2.226
+        },
+        "market_midpoint": {
+          "stakes": 1151,
+          "net_units": -25.625,
+          "roi_percent": -2.226
+        },
+        "draft": {
+          "stakes": 1151,
+          "net_units": -4.984,
+          "roi_percent": -0.433
+        }
+      },
+      "draft_minus_baseline_mae": {
+        "opening": {
+          "difference": -0.165,
+          "sum_error_difference_points": -189.528,
+          "paired_date_95pct": [
+            -0.258,
+            -0.071
+          ]
+        },
+        "midpoint": {
+          "difference": -0.036,
+          "sum_error_difference_points": -40.89,
+          "paired_date_95pct": [
+            -0.084,
+            0.012
+          ]
+        },
+        "market_midpoint": {
+          "difference": -0.071,
+          "sum_error_difference_points": -81.441,
+          "paired_date_95pct": [
+            -0.14,
+            -0.001
+          ]
+        }
+      }
+    },
+    "exploratory_by_opening_handicap": {
+      "under_10": {
+        "games": 652,
+        "mae_points": {
+          "draft": 10.588,
+          "opening": 10.699,
+          "market_midpoint": 10.649
+        }
+      },
+      "up_to_3": {
+        "games": 243,
+        "mae_points": {
+          "draft": 11.221,
+          "opening": 11.302,
+          "market_midpoint": 11.277
+        }
+      },
+      "10_or_more": {
+        "games": 256,
+        "mae_points": {
+          "draft": 10.831,
+          "opening": 11.211,
+          "market_midpoint": 10.942
+        }
+      }
+    },
+    "by_fold": {
+      "1": {
+        "games": 310,
+        "mae_points": {
+          "team": 10.131,
+          "opening": 10.758,
+          "midpoint": 10.269,
+          "moneyline": 10.233,
+          "market_midpoint": 10.403,
+          "draft": 10.188
+        },
+        "home_bias_points": {
+          "team": -0.44,
+          "opening": -0.174,
+          "midpoint": -0.307,
+          "moneyline": 0.095,
+          "market_midpoint": -0.04,
+          "draft": -0.173
+        },
+        "ats_vs_opening": {
+          "team": {
+            "correct": 174,
+            "wrong": 136,
+            "no_pick": 0,
+            "push": 0
+          },
+          "opening": {
+            "correct": 0,
+            "wrong": 0,
+            "no_pick": 310,
+            "push": 0
+          },
+          "midpoint": {
+            "correct": 174,
+            "wrong": 136,
+            "no_pick": 0,
+            "push": 0
+          },
+          "moneyline": {
+            "correct": 179,
+            "wrong": 131,
+            "no_pick": 0,
+            "push": 0
+          },
+          "market_midpoint": {
+            "correct": 179,
+            "wrong": 131,
+            "no_pick": 0,
+            "push": 0
+          },
+          "draft": {
+            "correct": 186,
+            "wrong": 124,
+            "no_pick": 0,
+            "push": 0
+          }
+        },
+        "paired_closing_reference": {
+          "games": 310,
+          "mae_points": {
+            "team": 10.131,
+            "opening": 10.758,
+            "midpoint": 10.269,
+            "moneyline": 10.233,
+            "market_midpoint": 10.403,
+            "draft": 10.188,
+            "closing": 9.887
+          },
+          "home_bias_points": {
+            "team": -0.44,
+            "opening": -0.174,
+            "midpoint": -0.307,
+            "moneyline": 0.095,
+            "market_midpoint": -0.04,
+            "draft": -0.173,
+            "closing": -0.5
+          }
+        },
+        "games_with_paired_opening_spread_payouts": 310,
+        "paper_one_unit_per_pick": {
+          "team": {
+            "stakes": 310,
+            "net_units": -2.33,
+            "roi_percent": -0.752
+          },
+          "opening": {
+            "stakes": 0,
+            "net_units": 0,
+            "roi_percent": null
+          },
+          "midpoint": {
+            "stakes": 310,
+            "net_units": -2.33,
+            "roi_percent": -0.752
+          },
+          "moneyline": {
+            "stakes": 310,
+            "net_units": 6.417,
+            "roi_percent": 2.07
+          },
+          "market_midpoint": {
+            "stakes": 310,
+            "net_units": 6.417,
+            "roi_percent": 2.07
+          },
+          "draft": {
+            "stakes": 310,
+            "net_units": 19.587,
+            "roi_percent": 6.318
+          }
+        }
+      },
+      "2": {
+        "games": 405,
+        "mae_points": {
+          "team": 11.613,
+          "opening": 11.428,
+          "midpoint": 11.405,
+          "moneyline": 11.509,
+          "market_midpoint": 11.455,
+          "draft": 11.409
+        },
+        "home_bias_points": {
+          "team": 1.052,
+          "opening": 0.532,
+          "midpoint": 0.792,
+          "moneyline": 0.733,
+          "market_midpoint": 0.633,
+          "draft": 0.772
+        },
+        "ats_vs_opening": {
+          "team": {
+            "correct": 207,
+            "wrong": 198,
+            "no_pick": 0,
+            "push": 0
+          },
+          "opening": {
+            "correct": 0,
+            "wrong": 0,
+            "no_pick": 405,
+            "push": 0
+          },
+          "midpoint": {
+            "correct": 207,
+            "wrong": 198,
+            "no_pick": 0,
+            "push": 0
+          },
+          "moneyline": {
+            "correct": 204,
+            "wrong": 201,
+            "no_pick": 0,
+            "push": 0
+          },
+          "market_midpoint": {
+            "correct": 204,
+            "wrong": 201,
+            "no_pick": 0,
+            "push": 0
+          },
+          "draft": {
+            "correct": 211,
+            "wrong": 194,
+            "no_pick": 0,
+            "push": 0
+          }
+        },
+        "paired_closing_reference": {
+          "games": 405,
+          "mae_points": {
+            "team": 11.613,
+            "opening": 11.428,
+            "midpoint": 11.405,
+            "moneyline": 11.509,
+            "market_midpoint": 11.455,
+            "draft": 11.409,
+            "closing": 11.258
+          },
+          "home_bias_points": {
+            "team": 1.052,
+            "opening": 0.532,
+            "midpoint": 0.792,
+            "moneyline": 0.733,
+            "market_midpoint": 0.633,
+            "draft": 0.772,
+            "closing": 0.414
+          }
+        },
+        "games_with_paired_opening_spread_payouts": 405,
+        "paper_one_unit_per_pick": {
+          "team": {
+            "stakes": 405,
+            "net_units": -9.94,
+            "roi_percent": -2.454
+          },
+          "opening": {
+            "stakes": 0,
+            "net_units": 0,
+            "roi_percent": null
+          },
+          "midpoint": {
+            "stakes": 405,
+            "net_units": -9.94,
+            "roi_percent": -2.454
+          },
+          "moneyline": {
+            "stakes": 405,
+            "net_units": -17.577,
+            "roi_percent": -4.34
+          },
+          "market_midpoint": {
+            "stakes": 405,
+            "net_units": -17.577,
+            "roi_percent": -4.34
+          },
+          "draft": {
+            "stakes": 405,
+            "net_units": -3.583,
+            "roi_percent": -0.885
+          }
+        }
+      },
+      "3": {
+        "games": 436,
+        "mae_points": {
+          "team": 10.865,
+          "opening": 10.617,
+          "midpoint": 10.646,
+          "moneyline": 10.597,
+          "market_midpoint": 10.597,
+          "draft": 10.606
+        },
+        "home_bias_points": {
+          "team": 0.411,
+          "opening": 0.275,
+          "midpoint": 0.343,
+          "moneyline": 0.464,
+          "market_midpoint": 0.37,
+          "draft": 0.384
+        },
+        "ats_vs_opening": {
+          "team": {
+            "correct": 223,
+            "wrong": 213,
+            "no_pick": 0,
+            "push": 0
+          },
+          "opening": {
+            "correct": 0,
+            "wrong": 0,
+            "no_pick": 436,
+            "push": 0
+          },
+          "midpoint": {
+            "correct": 223,
+            "wrong": 213,
+            "no_pick": 0,
+            "push": 0
+          },
+          "moneyline": {
+            "correct": 222,
+            "wrong": 214,
+            "no_pick": 0,
+            "push": 0
+          },
+          "market_midpoint": {
+            "correct": 222,
+            "wrong": 214,
+            "no_pick": 0,
+            "push": 0
+          },
+          "draft": {
+            "correct": 218,
+            "wrong": 218,
+            "no_pick": 0,
+            "push": 0
+          }
+        },
+        "paired_closing_reference": {
+          "games": 436,
+          "mae_points": {
+            "team": 10.865,
+            "opening": 10.617,
+            "midpoint": 10.646,
+            "moneyline": 10.597,
+            "market_midpoint": 10.597,
+            "draft": 10.606,
+            "closing": 10.321
+          },
+          "home_bias_points": {
+            "team": 0.411,
+            "opening": 0.275,
+            "midpoint": 0.343,
+            "moneyline": 0.464,
+            "market_midpoint": 0.37,
+            "draft": 0.384,
+            "closing": 0.356
+          }
+        },
+        "games_with_paired_opening_spread_payouts": 436,
+        "paper_one_unit_per_pick": {
+          "team": {
+            "stakes": 436,
+            "net_units": -10.487,
+            "roi_percent": -2.405
+          },
+          "opening": {
+            "stakes": 0,
+            "net_units": 0,
+            "roi_percent": null
+          },
+          "midpoint": {
+            "stakes": 436,
+            "net_units": -10.487,
+            "roi_percent": -2.405
+          },
+          "moneyline": {
+            "stakes": 436,
+            "net_units": -14.465,
+            "roi_percent": -3.318
+          },
+          "market_midpoint": {
+            "stakes": 436,
+            "net_units": -14.465,
+            "roi_percent": -3.318
+          },
+          "draft": {
+            "stakes": 436,
+            "net_units": -20.988,
+            "roi_percent": -4.814
+          }
+        }
+      }
+    },
+    "later_two_folds": {
+      "games": 841,
+      "mae_points": {
+        "team": 11.225,
+        "opening": 11.008,
+        "midpoint": 11.011,
+        "moneyline": 11.036,
+        "market_midpoint": 11.01,
+        "draft": 10.993
+      },
+      "home_bias_points": {
+        "team": 0.72,
+        "opening": 0.399,
+        "midpoint": 0.559,
+        "moneyline": 0.593,
+        "market_midpoint": 0.496,
+        "draft": 0.571
+      },
+      "ats_vs_opening": {
+        "team": {
+          "correct": 430,
+          "wrong": 411,
+          "no_pick": 0,
+          "push": 0
+        },
+        "opening": {
+          "correct": 0,
+          "wrong": 0,
+          "no_pick": 841,
+          "push": 0
+        },
+        "midpoint": {
+          "correct": 430,
+          "wrong": 411,
+          "no_pick": 0,
+          "push": 0
+        },
+        "moneyline": {
+          "correct": 426,
+          "wrong": 415,
+          "no_pick": 0,
+          "push": 0
+        },
+        "market_midpoint": {
+          "correct": 426,
+          "wrong": 415,
+          "no_pick": 0,
+          "push": 0
+        },
+        "draft": {
+          "correct": 429,
+          "wrong": 412,
+          "no_pick": 0,
+          "push": 0
+        }
+      },
+      "paired_closing_reference": {
+        "games": 841,
+        "mae_points": {
+          "team": 11.225,
+          "opening": 11.008,
+          "midpoint": 11.011,
+          "moneyline": 11.036,
+          "market_midpoint": 11.01,
+          "draft": 10.993,
+          "closing": 10.772
+        },
+        "home_bias_points": {
+          "team": 0.72,
+          "opening": 0.399,
+          "midpoint": 0.559,
+          "moneyline": 0.593,
+          "market_midpoint": 0.496,
+          "draft": 0.571,
+          "closing": 0.383
+        }
+      },
+      "games_with_paired_opening_spread_payouts": 841,
+      "paper_one_unit_per_pick": {
+        "team": {
+          "stakes": 841,
+          "net_units": -20.427,
+          "roi_percent": -2.429
+        },
+        "opening": {
+          "stakes": 0,
+          "net_units": 0,
+          "roi_percent": null
+        },
+        "midpoint": {
+          "stakes": 841,
+          "net_units": -20.427,
+          "roi_percent": -2.429
+        },
+        "moneyline": {
+          "stakes": 841,
+          "net_units": -32.042,
+          "roi_percent": -3.81
+        },
+        "market_midpoint": {
+          "stakes": 841,
+          "net_units": -32.042,
+          "roi_percent": -3.81
+        },
+        "draft": {
+          "stakes": 841,
+          "net_units": -24.571,
+          "roi_percent": -2.922
+        }
+      },
+      "draft_minus_baseline_mae": {
+        "opening": {
+          "difference": -0.015,
+          "sum_error_difference_points": -12.794,
+          "paired_date_95pct": [
+            -0.096,
+            0.066
+          ]
+        },
+        "midpoint": {
+          "difference": -0.019,
+          "sum_error_difference_points": -15.794,
+          "paired_date_95pct": [
+            -0.071,
+            0.034
+          ]
+        },
+        "market_midpoint": {
+          "difference": -0.018,
+          "sum_error_difference_points": -14.777,
+          "paired_date_95pct": [
+            -0.1,
+            0.063
+          ]
+        }
+      }
+    },
+    "opening_spread_payout_sensitivity": {
+      "both_at_most_even": {
+        "fold_counts": {
+          "1": 246,
+          "2": 405,
+          "3": 435
+        },
+        "games": 1086,
+        "mae_points": {
+          "team": 10.956,
+          "opening": 10.78,
+          "midpoint": 10.753,
+          "moneyline": 10.782,
+          "market_midpoint": 10.77,
+          "draft": 10.735
+        },
+        "home_bias_points": {
+          "team": 0.559,
+          "opening": 0.349,
+          "midpoint": 0.454,
+          "moneyline": 0.585,
+          "market_midpoint": 0.467,
+          "draft": 0.498
+        },
+        "ats_vs_opening": {
+          "team": {
+            "correct": 560,
+            "wrong": 526,
+            "no_pick": 0,
+            "push": 0
+          },
+          "opening": {
+            "correct": 0,
+            "wrong": 0,
+            "no_pick": 1086,
+            "push": 0
+          },
+          "midpoint": {
+            "correct": 560,
+            "wrong": 526,
+            "no_pick": 0,
+            "push": 0
+          },
+          "moneyline": {
+            "correct": 562,
+            "wrong": 524,
+            "no_pick": 0,
+            "push": 0
+          },
+          "market_midpoint": {
+            "correct": 562,
+            "wrong": 524,
+            "no_pick": 0,
+            "push": 0
+          },
+          "draft": {
+            "correct": 572,
+            "wrong": 514,
+            "no_pick": 0,
+            "push": 0
+          }
+        },
+        "paired_closing_reference": {
+          "games": 1086,
+          "mae_points": {
+            "team": 10.956,
+            "opening": 10.78,
+            "midpoint": 10.753,
+            "moneyline": 10.782,
+            "market_midpoint": 10.77,
+            "draft": 10.735,
+            "closing": 10.527
+          },
+          "home_bias_points": {
+            "team": 0.559,
+            "opening": 0.349,
+            "midpoint": 0.454,
+            "moneyline": 0.585,
+            "market_midpoint": 0.467,
+            "draft": 0.498,
+            "closing": 0.267
+          }
+        },
+        "games_with_paired_opening_spread_payouts": 1086,
+        "paper_one_unit_per_pick": {
+          "team": {
+            "stakes": 1086,
+            "net_units": -18.06,
+            "roi_percent": -1.663
+          },
+          "opening": {
+            "stakes": 0,
+            "net_units": 0,
+            "roi_percent": null
+          },
+          "midpoint": {
+            "stakes": 1086,
+            "net_units": -18.06,
+            "roi_percent": -1.663
+          },
+          "moneyline": {
+            "stakes": 1086,
+            "net_units": -18.789,
+            "roi_percent": -1.73
+          },
+          "market_midpoint": {
+            "stakes": 1086,
+            "net_units": -18.789,
+            "roi_percent": -1.73
+          },
+          "draft": {
+            "stakes": 1086,
+            "net_units": 1.852,
+            "roi_percent": 0.171
+          }
+        },
+        "draft_minus_baseline_mae": {
+          "opening": {
+            "difference": -0.045,
+            "sum_error_difference_points": -49.263,
+            "paired_date_95pct": [
+              -0.116,
+              0.026
+            ]
+          },
+          "midpoint": {
+            "difference": -0.019,
+            "sum_error_difference_points": -20.254,
+            "paired_date_95pct": [
+              -0.064,
+              0.026
+            ]
+          },
+          "market_midpoint": {
+            "difference": -0.035,
+            "sum_error_difference_points": -38.018,
+            "paired_date_95pct": [
+              -0.105,
+              0.036
+            ]
+          }
+        }
+      },
+      "one_side_above_plus_100": {
+        "fold_counts": {
+          "1": 64,
+          "3": 1
+        },
+        "games": 65,
+        "mae_points": {
+          "team": 10.492,
+          "opening": 13.623,
+          "midpoint": 11.783,
+          "moneyline": 11.443,
+          "market_midpoint": 12.133,
+          "draft": 11.465
+        },
+        "home_bias_points": {
+          "team": -2.118,
+          "opening": -1.5,
+          "midpoint": -1.809,
+          "moneyline": -1.647,
+          "market_midpoint": -1.574,
+          "draft": -1.755
+        },
+        "ats_vs_opening": {
+          "team": {
+            "correct": 44,
+            "wrong": 21,
+            "no_pick": 0,
+            "push": 0
+          },
+          "opening": {
+            "correct": 0,
+            "wrong": 0,
+            "no_pick": 65,
+            "push": 0
+          },
+          "midpoint": {
+            "correct": 44,
+            "wrong": 21,
+            "no_pick": 0,
+            "push": 0
+          },
+          "moneyline": {
+            "correct": 43,
+            "wrong": 22,
+            "no_pick": 0,
+            "push": 0
+          },
+          "market_midpoint": {
+            "correct": 43,
+            "wrong": 22,
+            "no_pick": 0,
+            "push": 0
+          },
+          "draft": {
+            "correct": 43,
+            "wrong": 22,
+            "no_pick": 0,
+            "push": 0
+          }
+        },
+        "paired_closing_reference": {
+          "games": 65,
+          "mae_points": {
+            "team": 10.492,
+            "opening": 13.623,
+            "midpoint": 11.783,
+            "moneyline": 11.443,
+            "market_midpoint": 12.133,
+            "draft": 11.465,
+            "closing": 10.654
+          },
+          "home_bias_points": {
+            "team": -2.118,
+            "opening": -1.5,
+            "midpoint": -1.809,
+            "moneyline": -1.647,
+            "market_midpoint": -1.574,
+            "draft": -1.755,
+            "closing": -1.885
+          }
+        },
+        "games_with_paired_opening_spread_payouts": 65,
+        "paper_one_unit_per_pick": {
+          "team": {
+            "stakes": 65,
+            "net_units": -4.697,
+            "roi_percent": -7.226
+          },
+          "opening": {
+            "stakes": 0,
+            "net_units": 0,
+            "roi_percent": null
+          },
+          "midpoint": {
+            "stakes": 65,
+            "net_units": -4.697,
+            "roi_percent": -7.226
+          },
+          "moneyline": {
+            "stakes": 65,
+            "net_units": -6.836,
+            "roi_percent": -10.517
+          },
+          "market_midpoint": {
+            "stakes": 65,
+            "net_units": -6.836,
+            "roi_percent": -10.517
+          },
+          "draft": {
+            "stakes": 65,
+            "net_units": -6.836,
+            "roi_percent": -10.517
+          }
+        },
+        "draft_minus_baseline_mae": {
+          "opening": {
+            "difference": -2.158,
+            "sum_error_difference_points": -140.265,
+            "paired_date_95pct": [
+              -3.03,
+              -1.313
+            ]
+          },
+          "midpoint": {
+            "difference": -0.317,
+            "sum_error_difference_points": -20.636,
+            "paired_date_95pct": [
+              -0.594,
+              0.005
+            ]
+          },
+          "market_midpoint": {
+            "difference": -0.668,
+            "sum_error_difference_points": -43.423,
+            "paired_date_95pct": [
+              -1.023,
+              -0.35
+            ]
+          }
+        }
+      }
+    },
+    "sensitivity_excluding_opposite_market_favorites": {
+      "games": 1132,
+      "mae_points": {
+        "team": 10.919,
+        "opening": 10.866,
+        "midpoint": 10.773,
+        "moneyline": 10.79,
+        "market_midpoint": 10.808,
+        "draft": 10.745
+      },
+      "home_bias_points": {
+        "team": 0.379,
+        "opening": 0.234,
+        "midpoint": 0.306,
+        "moneyline": 0.44,
+        "market_midpoint": 0.337,
+        "draft": 0.351
+      },
+      "ats_vs_opening": {
+        "team": {
+          "correct": 591,
+          "wrong": 541,
+          "no_pick": 0,
+          "push": 0
+        },
+        "opening": {
+          "correct": 0,
+          "wrong": 0,
+          "no_pick": 1132,
+          "push": 0
+        },
+        "midpoint": {
+          "correct": 591,
+          "wrong": 541,
+          "no_pick": 0,
+          "push": 0
+        },
+        "moneyline": {
+          "correct": 592,
+          "wrong": 540,
+          "no_pick": 0,
+          "push": 0
+        },
+        "market_midpoint": {
+          "correct": 592,
+          "wrong": 540,
+          "no_pick": 0,
+          "push": 0
+        },
+        "draft": {
+          "correct": 602,
+          "wrong": 530,
+          "no_pick": 0,
+          "push": 0
+        }
+      },
+      "paired_closing_reference": {
+        "games": 1132,
+        "mae_points": {
+          "team": 10.919,
+          "opening": 10.866,
+          "midpoint": 10.773,
+          "moneyline": 10.79,
+          "market_midpoint": 10.808,
+          "draft": 10.745,
+          "closing": 10.505
+        },
+        "home_bias_points": {
+          "team": 0.379,
+          "opening": 0.234,
+          "midpoint": 0.306,
+          "moneyline": 0.44,
+          "market_midpoint": 0.337,
+          "draft": 0.351,
+          "closing": 0.112
+        }
+      },
+      "games_with_paired_opening_spread_payouts": 1132,
+      "paper_one_unit_per_pick": {
+        "team": {
+          "stakes": 1132,
+          "net_units": -20.311,
+          "roi_percent": -1.794
+        },
+        "opening": {
+          "stakes": 0,
+          "net_units": 0,
+          "roi_percent": null
+        },
+        "midpoint": {
+          "stakes": 1132,
+          "net_units": -20.311,
+          "roi_percent": -1.794
+        },
+        "moneyline": {
+          "stakes": 1132,
+          "net_units": -23.179,
+          "roi_percent": -2.048
+        },
+        "market_midpoint": {
+          "stakes": 1132,
+          "net_units": -23.179,
+          "roi_percent": -2.048
+        },
+        "draft": {
+          "stakes": 1132,
+          "net_units": -2.538,
+          "roi_percent": -0.224
+        }
+      },
+      "draft_minus_baseline_mae": {
+        "opening": {
+          "difference": -0.12,
+          "sum_error_difference_points": -136.21,
+          "paired_date_95pct": [
+            -0.204,
+            -0.036
+          ]
+        },
+        "midpoint": {
+          "difference": -0.027,
+          "sum_error_difference_points": -30.826,
+          "paired_date_95pct": [
+            -0.074,
+            0.019
+          ]
+        },
+        "market_midpoint": {
+          "difference": -0.063,
+          "sum_error_difference_points": -70.846,
+          "paired_date_95pct": [
+            -0.133,
+            0.009
+          ]
+        }
+      }
+    }
+  },
+  "replay": {
+    "archive_games": 204,
+    "exclusions": {
+      "darko_missing": 26,
+      "different_issue_times": 8,
+      "no_verified_draftkings_open_pair": 0
+    },
+    "common": {
+      "games": 170,
+      "mae_points": {
+        "draft": 10.554,
+        "opening": 10.518,
+        "team": 10.842,
+        "darko": 10.742,
+        "trial_at_open": 10.529,
+        "midpoint": 10.583,
+        "market_midpoint": 10.487
+      },
+      "home_bias_points": {
+        "draft": 0.502,
+        "opening": 0.318,
+        "team": 0.602,
+        "darko": 0.119,
+        "trial_at_open": 0.339,
+        "midpoint": 0.46,
+        "market_midpoint": 0.452
+      },
+      "ats_vs_opening": {
+        "draft": {
+          "correct": 80,
+          "wrong": 90,
+          "no_pick": 0,
+          "push": 0
+        },
+        "opening": {
+          "correct": 0,
+          "wrong": 0,
+          "no_pick": 170,
+          "push": 0
+        },
+        "team": {
+          "correct": 86,
+          "wrong": 84,
+          "no_pick": 0,
+          "push": 0
+        },
+        "darko": {
+          "correct": 87,
+          "wrong": 83,
+          "no_pick": 0,
+          "push": 0
+        },
+        "trial_at_open": {
+          "correct": 91,
+          "wrong": 79,
+          "no_pick": 0,
+          "push": 0
+        },
+        "midpoint": {
+          "correct": 86,
+          "wrong": 84,
+          "no_pick": 0,
+          "push": 0
+        },
+        "market_midpoint": {
+          "correct": 85,
+          "wrong": 85,
+          "no_pick": 0,
+          "push": 0
+        }
+      },
+      "paired_closing_reference": {
+        "games": 170,
+        "mae_points": {
+          "draft": 10.554,
+          "opening": 10.518,
+          "team": 10.842,
+          "darko": 10.742,
+          "trial_at_open": 10.529,
+          "midpoint": 10.583,
+          "market_midpoint": 10.487,
+          "closing": 10.6
+        },
+        "home_bias_points": {
+          "draft": 0.502,
+          "opening": 0.318,
+          "team": 0.602,
+          "darko": 0.119,
+          "trial_at_open": 0.339,
+          "midpoint": 0.46,
+          "market_midpoint": 0.452,
+          "closing": 0.335
+        }
+      },
+      "games_with_paired_opening_spread_payouts": 170,
+      "paper_one_unit_per_pick": {
+        "draft": {
+          "stakes": 170,
+          "net_units": -17.245,
+          "roi_percent": -10.144
+        },
+        "opening": {
+          "stakes": 0,
+          "net_units": 0,
+          "roi_percent": null
+        },
+        "team": {
+          "stakes": 170,
+          "net_units": -5.686,
+          "roi_percent": -3.344
+        },
+        "darko": {
+          "stakes": 170,
+          "net_units": -3.66,
+          "roi_percent": -2.153
+        },
+        "trial_at_open": {
+          "stakes": 170,
+          "net_units": 3.998,
+          "roi_percent": 2.352
+        },
+        "midpoint": {
+          "stakes": 170,
+          "net_units": -5.686,
+          "roi_percent": -3.344
+        },
+        "market_midpoint": {
+          "stakes": 170,
+          "net_units": -7.691,
+          "roi_percent": -4.524
+        }
+      },
+      "draft_minus_baseline_mae": {
+        "opening": {
+          "difference": 0.036,
+          "sum_error_difference_points": 6.167,
+          "paired_date_95pct": [
+            -0.166,
+            0.224
+          ]
+        },
+        "midpoint": {
+          "difference": -0.029,
+          "sum_error_difference_points": -4.896,
+          "paired_date_95pct": [
+            -0.109,
+            0.055
+          ]
+        },
+        "market_midpoint": {
+          "difference": 0.067,
+          "sum_error_difference_points": 11.4,
+          "paired_date_95pct": [
+            -0.07,
+            0.202
+          ]
+        }
+      },
+      "preregistered_values_sha256": "7c8a4da81445aea3e65e26a70a9df075cd836133eaed733c0a8390d4abe41d23",
+      "exploratory_by_opening_handicap": {
+        "up_to_3": {
+          "games": 33,
+          "mae_points": {
+            "draft": 10.623,
+            "opening": 10.197,
+            "market_midpoint": 10.192
+          }
+        },
+        "under_10": {
+          "games": 99,
+          "mae_points": {
+            "draft": 10.394,
+            "opening": 10.429,
+            "market_midpoint": 10.419
+          }
+        },
+        "10_or_more": {
+          "games": 38,
+          "mae_points": {
+            "draft": 10.912,
+            "opening": 11.026,
+            "market_midpoint": 10.919
+          }
+        }
+      },
+      "team_minutes_before_tip": [
+        119.06,
+        119.75
+      ]
+    },
+    "all_draft_eligible": {
+      "games": 204,
+      "mae_points": {
+        "draft": 10.51,
+        "opening": 10.436,
+        "team": 10.879,
+        "midpoint": 10.56,
+        "market_midpoint": 10.419
+      },
+      "home_bias_points": {
+        "draft": 0.356,
+        "opening": 0.172,
+        "team": 0.478,
+        "midpoint": 0.325,
+        "market_midpoint": 0.296
+      },
+      "ats_vs_opening": {
+        "draft": {
+          "correct": 95,
+          "wrong": 109,
+          "no_pick": 0,
+          "push": 0
+        },
+        "opening": {
+          "correct": 0,
+          "wrong": 0,
+          "no_pick": 204,
+          "push": 0
+        },
+        "team": {
+          "correct": 99,
+          "wrong": 105,
+          "no_pick": 0,
+          "push": 0
+        },
+        "midpoint": {
+          "correct": 99,
+          "wrong": 105,
+          "no_pick": 0,
+          "push": 0
+        },
+        "market_midpoint": {
+          "correct": 101,
+          "wrong": 103,
+          "no_pick": 0,
+          "push": 0
+        }
+      },
+      "paired_closing_reference": {
+        "games": 204,
+        "mae_points": {
+          "draft": 10.51,
+          "opening": 10.436,
+          "team": 10.879,
+          "midpoint": 10.56,
+          "market_midpoint": 10.419,
+          "closing": 10.534
+        },
+        "home_bias_points": {
+          "draft": 0.356,
+          "opening": 0.172,
+          "team": 0.478,
+          "midpoint": 0.325,
+          "market_midpoint": 0.296,
+          "closing": 0.162
+        }
+      },
+      "games_with_paired_opening_spread_payouts": 204,
+      "paper_one_unit_per_pick": {
+        "draft": {
+          "stakes": 204,
+          "net_units": -22.557,
+          "roi_percent": -11.058
+        },
+        "opening": {
+          "stakes": 0,
+          "net_units": 0,
+          "roi_percent": null
+        },
+        "team": {
+          "stakes": 204,
+          "net_units": -14.808,
+          "roi_percent": -7.259
+        },
+        "midpoint": {
+          "stakes": 204,
+          "net_units": -14.808,
+          "roi_percent": -7.259
+        },
+        "market_midpoint": {
+          "stakes": 204,
+          "net_units": -11.165,
+          "roi_percent": -5.473
+        }
+      },
+      "draft_minus_baseline_mae": {
+        "opening": {
+          "difference": 0.074,
+          "sum_error_difference_points": 15.029,
+          "paired_date_95pct": [
+            -0.087,
+            0.235
+          ]
+        },
+        "midpoint": {
+          "difference": -0.05,
+          "sum_error_difference_points": -10.145,
+          "paired_date_95pct": [
+            -0.12,
+            0.025
+          ]
+        },
+        "market_midpoint": {
+          "difference": 0.091,
+          "sum_error_difference_points": 18.495,
+          "paired_date_95pct": [
+            -0.029,
+            0.209
+          ]
+        }
+      },
+      "preregistered_values_sha256": "c6d0f2bcd105bdcf4cbf1b11fc383f227de6d7a4f64ad51b9141d120c4347449",
+      "exploratory_by_opening_handicap": {
+        "under_10": {
+          "games": 124,
+          "mae_points": {
+            "draft": 10.554,
+            "opening": 10.508,
+            "market_midpoint": 10.532
+          }
+        },
+        "up_to_3": {
+          "games": 36,
+          "mae_points": {
+            "draft": 10.769,
+            "opening": 10.444,
+            "market_midpoint": 10.374
+          }
+        },
+        "10_or_more": {
+          "games": 44,
+          "mae_points": {
+            "draft": 10.174,
+            "opening": 10.227,
+            "market_midpoint": 10.137
+          }
+        }
+      },
+      "team_minutes_before_tip": [
+        117.69,
+        119.75
+      ]
+    }
+  },
+  "prior_ratings": {
+    "development_games": 2460,
+    "finals_with_both_training_targets": 2455,
+    "all": {
+      "games": 1151,
+      "mae_points": {
+        "opening": 10.94,
+        "team": 10.93,
+        "draft": 10.776,
+        "prior_closes": 11.652,
+        "prior_scores": 11.466
+      },
+      "home_bias_points": {
+        "opening": 0.245,
+        "team": 0.408,
+        "draft": 0.37,
+        "prior_closes": 0.269,
+        "prior_scores": 0.309
+      },
+      "paired_date_95pct_prior_closes_minus_baseline_mae": {
+        "opening": [
+          0.435,
+          0.979
+        ],
+        "team": [
+          0.451,
+          0.989
+        ],
+        "draft": [
+          0.617,
+          1.132
+        ],
+        "prior_scores": [
+          0.095,
+          0.275
+        ]
+      }
+    },
+    "by_fold": {
+      "1": {
+        "games": 310,
+        "mae_points": {
+          "opening": 10.758,
+          "team": 10.131,
+          "draft": 10.188,
+          "prior_closes": 10.881,
+          "prior_scores": 10.718
+        },
+        "home_bias_points": {
+          "opening": -0.174,
+          "team": -0.44,
+          "draft": -0.173,
+          "prior_closes": -0.436,
+          "prior_scores": -0.349
+        }
+      },
+      "2": {
+        "games": 405,
+        "mae_points": {
+          "opening": 11.428,
+          "team": 11.613,
+          "draft": 11.409,
+          "prior_closes": 12.236,
+          "prior_scores": 12.083
+        },
+        "home_bias_points": {
+          "opening": 0.532,
+          "team": 1.052,
+          "draft": 0.772,
+          "prior_closes": 0.647,
+          "prior_scores": 0.656
+        }
+      },
+      "3": {
+        "games": 436,
+        "mae_points": {
+          "opening": 10.617,
+          "team": 10.865,
+          "draft": 10.606,
+          "prior_closes": 11.658,
+          "prior_scores": 11.426
+        },
+        "home_bias_points": {
+          "opening": 0.275,
+          "team": 0.411,
+          "draft": 0.384,
+          "prior_closes": 0.418,
+          "prior_scores": 0.456
+        }
+      }
+    }
+  }
+}

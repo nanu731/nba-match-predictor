@@ -51,8 +51,19 @@ We also tested neutral-court team power ratings trained on *previous games’* c
 
 Across 1,151 validation games the market-trained ratings missed by 11.652 points; final-score-trained ratings missed by 11.466. The former did worse in each window. This rules out this specific implementation as a draft upgrade. Run `python3 scripts/backtest_spread_draft.py --prior-ratings` to repeat it. The target game’s closing line is excluded from training for that game.
 
+## One-hour prospective test
+
+The draft gets its own fixed comparison. At 55–60 minutes before tipoff, the worker saves the Team margin, the DraftKings home handicap and both DraftKings moneylines. It also saves both sides’ spread payouts when available. The source time measures receipt from ESPN. DraftKings’ internal update time is unknown. Missing DARKO and another book being the primary spread source do not disqualify a complete draft record. Missing payouts exclude only the return calculation. Captured inputs are immutable.
+
+Evaluate the first 300 eligible finals in tipoff and game-ID order. On the same games, compare absolute errors with DraftKings, Team, the Team/DraftKings midpoint and the DraftKings handicap/moneyline midpoint. For manual promotion review, the upper one-sided 95% bound on each paired difference in error must be below zero, resampling whole game dates. The report includes sample coverage, signed home bias, cover records and hypothetical returns. Accuracy alone cannot establish betting profitability.
+
+**Where the margin conversion struggled.** In the 204-game replay the draft and opener missed by 10.77 and 10.44 points on lines of three or fewer points (36 games), 10.55 and 10.51 between three and ten (124 games), and 10.17 and 10.23 on double-digit lines (44 games). These exploratory groups are small. They motivate testing the fixed probability-to-margin conversion prospectively and were not used to change its weights.
+
 ## Reproduce the comparisons
+
+- `python3 scripts/verify_spread_draft_inputs.py --fetch` restores missing public odds and archive inputs and checks them against the [frozen manifest](../../data/spread_draft_manifest.json). It refuses a changed input. If the provider revises historical data, an original matching copy is needed to reproduce that run.
+- [Recorded evaluation output](../../data/spread_draft_evaluation.json) includes the development, later-season and prior-ratings comparisons.
 
 - `python3 scripts/backtest_spread_draft.py` reads the saved 2023–24 and 2024–25 fixtures, validation predictions and historical odds cache. Use `--odds` for a different cache location. Its JSON output includes exclusions, individual windows, paired uncertainty and the contradictory-price sensitivity.
 - `python3 scripts/replay_spread_draft.py --fetch` downloads the public archive and explicit DraftKings phases on the first run. Run without `--fetch` for an offline replay. This run’s digest of sorted matched game IDs, dates, outcomes and forecasts was `7c8a4da81445aea3e65e26a70a9df075cd836133eaed733c0a8390d4abe41d23`. Corrections by the sources can change a future download.
-- `python3 scripts/review_spread_trial.py` reads the production one-hour trial. The draft comparison counts complete DraftKings quote pairs on the primary matched cohort separately. It uses the full-precision forecasts available at capture and the actual final. The primary challenger’s existing promotion rule is unchanged.
+- `python3 scripts/review_spread_trial.py` reads the production one-hour trial. It reports the independently eligible draft cohort and a separate comparison restricted to games with all models. It uses the full-precision forecasts available at capture and the actual final. The primary challenger’s existing promotion rule is unchanged.

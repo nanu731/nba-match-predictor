@@ -83,7 +83,7 @@ def run(cache, fetch):
 
 
 def summarize(rows, include_darko=False):
-    from backtest_spread_draft import Observation, score
+    from backtest_spread_draft import Observation, handicap_diagnostics, score
 
     digest = hashlib.sha256()
     observations, horizons = [], []
@@ -97,6 +97,7 @@ def summarize(rows, include_darko=False):
         methods.update(midpoint=estimates["team_open_midpoint"], market_midpoint=market_midpoint)
         observations.append(Observation(day, "replay", actual, methods, estimates.get("close"), prices))
     return {**score(observations, intervals=True), "preregistered_values_sha256": digest.hexdigest(),
+            "exploratory_by_opening_handicap": handicap_diagnostics(observations),
             "team_minutes_before_tip": [round(min(horizons), 2), round(max(horizons), 2)] if horizons else None}
 
 
