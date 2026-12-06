@@ -72,3 +72,16 @@ We tested the same five Team inputs and the same three chronological windows wit
 | Robust Team | 10.218 | 11.590 | 10.888 | 10.954 |
 
 On the 1,151 games with verified sportsbook lines, robust Team missed by 10.948 points, original Team by 10.930, the opener by 10.940, and the close by 10.534. The candidate improved one of three windows. Keep the original Team fit in the prospective comparison. Run `Rscript --vanilla scripts/spread_robust_benchmark.R` for the per-game development predictions.
+
+### Adjusting team strength for opponent quality
+
+We added one input to the Team margin regression: the difference between two teams' season-to-date scoring strength after accounting for who they played and where. Each day, a least-squares fit estimates one rating per team and a shared home-court advantage from earlier dates in that season. Team ratings shrink toward zero with a fixed penalty of ten, and home advantage has a penalty of one. Only the difference in team ratings enters the existing margin regression, which already has a home-court term. Each validation window uses regression coefficients fitted before the window begins.
+
+| Average margin miss in points | First window | Second | Third | All 1,152 games |
+|---|---:|---:|---:|---:|
+| Original Team | 10.158 | 11.613 | 10.865 | 10.937 |
+| Team with opponent adjustment | 10.023 | 11.615 | 10.901 | 10.915 |
+
+The average improvement was 0.022 points. A paired bootstrap over game dates (10,000 draws, seed 20261205) ranged from 0.072 points worse to 0.115 better at 95%. On the 1,151 games with verified lines, the equal blend of adjusted Team and the opener missed by 10.814 points, compared with 10.811 for the original blend and 10.534 for the closing line. The candidate improved only the first window. Keep the original prospective trial unchanged.
+
+`Rscript --vanilla scripts/spread_opponent_benchmark.R` produces the per-game comparisons and verifies all baseline predictions against the frozen validation record.
