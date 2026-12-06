@@ -60,3 +60,9 @@ Reproduce with `python3 scripts/backtest_spread_cover.py --gap-test`. The 841-ga
 The pregame record applies the published cover model to the immutable Team projection and paired DraftKings quote saved 55–60 minutes before tipoff. A missing quote or Team projection leaves the game ungraded. Historical replay uses the 204 verified opening lines from November 6 through December 4 and is displayed separately. Rebuild its public line file with `python3 scripts/export_spread_archive.py`.
 
 Each filter includes every lean whose unrounded gap meets the cutoff. A final grades the chosen side at the saved sportsbook handicap, including overtime. ROI divides net units by priced, settled one-unit stakes. An unpriced pick can count in the record, a push refunds the stake, and a pending game contributes to neither record nor ROI. The Archive reads existing snapshots independently of the 300-game trial.
+
+### Prospective decision for the 25% DARKO challenger
+
+Use the fixed 25% DARKO and 75% moneyline margin on matched regular-season finals from December 6, 2026 through April 11, 2027. Grade all qualifying one-hour snapshots, including exact agreements, with equal weight per game. The primary measure is absolute error in home scoring margin. The two benchmarks are the current Team blend and the DraftKings spread captured at the same time. Closing spreads and betting returns are descriptive.
+
+Make the decision at the season review, from April 19, 2027, allowing a week for final scores to settle. Resample whole game dates 10,000 times using the existing paired-error procedure. The challenger qualifies for review only if its upper one-sided 95% bound on excess mean absolute error is below zero against both benchmarks. Report paired coverage before any deployment decision. Interim results are descriptive. This evaluation runs independently of the original 300-game trial.
