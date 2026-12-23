@@ -47,14 +47,34 @@ function normalizeSnapshot(game,comparison,now) {
 }
 
 export async function settleBetting(db,now=Date.now()) {
-  const pending=await db.prepare('SELECT d.* FROM betting_decisions d LEFT JOIN betting_settlements s USING(game_id) WHERE s.game_id IS NULL AND d.tipoff<?')
-    .bind(new Date(now).toISOString()).all();
+  // Resolve the same ordered sources in one statement. Never join multiple observations per game.
+  const pending=await db.prepare(`
+    WITH pending AS (
+      SELECT d.*, r.payload AS final_result
+      FROM betting_decisions d
+      LEFT JOIN betting_settlements s USING(game_id)
+      LEFT JOIN results r USING(game_id)
+      WHERE s.game_id IS NULL AND d.tipoff<?
+    ), observed AS (
+      SELECT o.game_id, o.result,
+        ROW_NUMBER() OVER (PARTITION BY o.game_id ORDER BY o.last_seen_at DESC) AS recency
+      FROM observed_games o JOIN pending p USING(game_id)
+      WHERE p.final_result IS NULL AND o.result IS NOT NULL
+    )
+    SELECT p.*, c.payload AS schedule_json, o.result AS observed_result
+    FROM pending p
+    LEFT JOIN cache c ON c.key='schedule:'||p.game_date AND p.final_result IS NULL
+    LEFT JOIN observed o ON o.game_id=p.game_id AND o.recency=1`).bind(new Date(now).toISOString()).all();
+  const schedules=new Map();
   for(const row of pending.results) {
     const saved=parse(row.payload),snapshot=saved.snapshot;
-    const result=await db.prepare('SELECT payload FROM results WHERE game_id=?').bind(row.game_id).first();
-    const schedule=await readCache(db,'schedule:'+row.game_date);
-    const observed=await db.prepare('SELECT result FROM observed_games WHERE game_id=? AND result IS NOT NULL ORDER BY last_seen_at DESC LIMIT 1').bind(row.game_id).first();
-    const game=result?parse(result.payload):schedule?.data?.find(game=>game.game_id===row.game_id)??(observed?parse(observed.result):null);
+    if(!row.final_result && !schedules.has(row.game_date)){
+      let games;
+      try { games=parse(row.schedule_json); } catch { /* Ignore malformed cache as readCache does. */ }
+      schedules.set(row.game_date,Array.isArray(games)?games:[]);
+    }
+    const game=row.final_result?parse(row.final_result):schedules.get(row.game_date).find(game=>game.game_id===row.game_id)
+      ??(row.observed_result?parse(row.observed_result):null);
     if(!game||game.home_id!==snapshot.home_id||game.away_id!==snapshot.away_id) continue;
     let status=null,home_won=null;
     if(['STATUS_CANCELED','STATUS_POSTPONED'].includes(game.status)||game.game_date!==row.game_date) status='void';

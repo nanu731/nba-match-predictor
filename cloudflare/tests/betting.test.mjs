@@ -272,3 +272,24 @@ test('closing comparisons require matching explicit closes and preserve the sele
     assert.equal((await readBetting(db,date,date,now+6*3600000)).games[0].closing_comparison,null);
   }
 });
+
+test('settlement reads one slate and preserves final, schedule and latest observation priority',async t=>{
+  const db=memory(t), key='2026-11-15';
+  const game={home_id:'1',away_id:'2',game_date:key,completed:true,status:'STATUS_FINAL',home_score:95,away_score:91};
+  for(let i=0;i<30;i++){
+    const id=String(i);
+    db.raw.prepare("INSERT INTO betting_decisions VALUES(?,?,?, ?,NULL,?)")
+      .run(id,key,key,key,JSON.stringify({snapshot:game}));
+    if(i<28)db.raw.prepare('INSERT INTO results VALUES(?,?,2026,?)').run(id,key,JSON.stringify(game));
+    else for(const n of [0,1])db.raw.prepare('INSERT INTO observed_games VALUES(?,?,?,?,?,?,?,?,?)')
+      .run('model'+n,id,key,key,'1','2',key+'T0'+n,'STATUS_FINAL',JSON.stringify({...game,home_score:90+n*6}));
+  }
+  await writeCache(db,'schedule:'+key,['0','28'].map(game_id=>({...game,game_id,home_score:84})),key);
+  let reads=0;
+  const counted={...db,prepare(sql){if(/^\s*(SELECT|WITH)/i.test(sql))reads++;return db.prepare(sql);}};
+  await settleBetting(counted,Date.parse('2026-11-16'));
+  assert.equal(reads,1);
+  const rows=db.raw.prepare('SELECT game_id,payload FROM betting_settlements').all();
+  assert.equal(rows.length,30);
+  for(const row of rows)assert.equal(JSON.parse(row.payload).home_score, row.game_id==='28'?84:row.game_id==='29'?96:95);
+});
