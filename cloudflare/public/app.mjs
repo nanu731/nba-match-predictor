@@ -481,3 +481,122 @@ try {
 load({full:true});
 
 setInterval(()=>{if(!document.hidden&&!$('picks').hidden) picks.refresh();},60000);
+
+// Keep the current team filter when changing the order of results.
+;(() => {
+  const get = (id) => document.getElementById(id);
+  const results = get('schedule');
+  const team = get('schedule-team');
+  if (!results || !team) return;
+  document.documentElement.dataset.slate = 'basketball';
+  const node = (tag, text, name) => {
+    const el = document.createElement(tag);
+    if (name) el.className = name;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const stamp = node('p', '', 'slate-source');
+  stamp.hidden = true;
+  get('schedule-heading').after(stamp);
+  const actions = document.querySelector('.header-actions');
+  const options = node('details', '', 'slate-options');
+  options.append(node('summary', 'Options'));
+  actions.before(options);
+  options.append(actions);
+  options.after(get('refresh'));
+  const wide = matchMedia('(min-width: 55rem)');
+  options.open = wide.matches;
+  wide.addEventListener('change', () => {
+    options.open = wide.matches;
+  });
+  const filter = node('button', 'Clear team', 'clear-team');
+  filter.type = 'button';
+  team.after(filter);
+  filter.addEventListener('click', () => {
+    team.value = 'all';
+    team.focus({ preventScroll: true });
+    team.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  const mode = node('div', '', 'slate-order');
+  const toggle = node('button', 'Closest finals first');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-pressed', 'false');
+  const note = node('span');
+  note.setAttribute('role', 'status');
+  mode.append(toggle, note);
+  results.before(mode);
+  const order = new WeakMap();
+  let sort = false;
+  function score(row) {
+    const title = row.querySelector('.secondary-matchup');
+    const names = row.getAttribute('aria-label')?.split(' at ');
+    const nums = title?.querySelectorAll('strong');
+    if (nums?.length !== 2 || names?.length !== 2) return;
+    const gap = Math.abs(
+      Number(nums[0].textContent) - Number(nums[1].textContent),
+    );
+    if (!title.classList.contains('score-pair')) {
+      const logos = title.querySelectorAll('img');
+      const lines = names.map((name, i) => {
+        const line = node('span', '', 'score-line');
+        if (logos[i]) line.append(logos[i]);
+        line.append(node('span', name), nums[i]);
+        return line;
+      });
+      title.classList.add('score-pair');
+      title.replaceChildren(...lines);
+    }
+    return row.querySelector('.game-status')?.textContent === 'Final'
+      ? gap
+      : null;
+  }
+  function update() {
+    observer.disconnect();
+    const checked = Date.parse((schedulePreview ?? slate)?.schedule?.retrieved_at);
+    stamp.hidden =
+      !Number.isFinite(checked) || !results.querySelector('article');
+    if (!stamp.hidden)
+      stamp.textContent =
+        'Schedule checked · ' +
+        new Date(checked).toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZoneName: 'short',
+        });
+    filter.hidden = !team.value || team.value === 'all';
+    const lists = results.querySelectorAll('.game-list-secondary');
+    let count = 0;
+    for (const list of lists) {
+      const rows = [...list.querySelectorAll(':scope > article')];
+      const items = rows.map((row, i) => {
+        if (!order.has(row)) order.set(row, i);
+        return { row, gap: score(row) };
+      });
+      const gaps = items.filter((g) => Number.isFinite(g.gap));
+      if (gaps.length < 2) continue;
+      count += gaps.length;
+      gaps.sort(
+        (a, b) =>
+          (sort ? a.gap - b.gap : 0) || order.get(a.row) - order.get(b.row),
+      );
+      const sorted = sort
+        ? [...gaps, ...items.filter((g) => !Number.isFinite(g.gap))]
+        : items.sort((a, b) => order.get(a.row) - order.get(b.row));
+      if (rows.some((row, i) => row !== sorted[i].row))
+        list.append(...sorted.map((g) => g.row));
+    }
+    mode.hidden = count < 2;
+    note.textContent = sort ? 'By final score margin' : '';
+    toggle.setAttribute('aria-pressed', String(sort));
+    observer.observe(results, { childList: true });
+  }
+  const observer = new MutationObserver(update);
+  toggle.addEventListener('click', () => {
+    sort = !sort;
+    update();
+  });
+  team.addEventListener('change', () => queueMicrotask(update));
+  update();
+})();
