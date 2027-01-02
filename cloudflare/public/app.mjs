@@ -239,7 +239,12 @@ function renderToday() {
       const reason=stale||!fresh?'Updated forecast unavailable.':result?.reason??'Forecast unavailable.';
       const detail=group===upcoming?`${schedulePreview?'':`<p class="withheld-note">${escape(reason)}</p>`}${!schedulePreview&&row.season_type===2&&row.cup_final===false?spreadLine(row):''}${reports}`:
         changed?'':`${hasScores?'':'<p>Score unavailable</p>'}<p><a href="${gameLink(row)}">${final?'Game record':'Pregame record'}</a></p>`;
-      group.push(`<article class="game-row is-secondary" aria-label="${escape(label)}"><h4 class="secondary-matchup">${matchup}</h4><div class="game-heading"><p>${timing}</p><span class="game-status">${status}</span></div>${detail}</article>`);
+      const quickScore=hasScores?`<button type="button" data-score-game="${escape(row.game_id)}">
+        <span>${escape(row.away_team)}</span><strong>${row.away_score}</strong>
+        <span>${escape(row.home_team)}</span><strong>${row.home_score}</strong>
+        <small>${timing} · ${status}</small><span aria-hidden="true">›</span>
+      </button>`:'';
+      group.push(`<article class="game-row is-secondary" aria-label="${escape(label)}">${quickScore}<h4 class="secondary-matchup">${matchup}</h4><div class="game-heading"><p>${timing}</p><span class="game-status">${status}</span></div>${detail}</article>`);
     }
   }
   const opened=[...$('schedule').querySelectorAll('details[open]')].map(item=>[item.closest('[data-game-card]')?.dataset.gameCard,item.className]);
@@ -523,7 +528,32 @@ setInterval(()=>{if(!document.hidden&&!$('picks').hidden) picks.refresh();},6000
   toggle.setAttribute('aria-pressed', 'false');
   const note = node('span');
   note.setAttribute('role', 'status');
-  mode.append(toggle, note);
+  const quick = node('button', 'Quick view');
+  quick.type = 'button';
+  quick.setAttribute('aria-pressed', 'true');
+  const caption = node('span', 'Away team first');
+  mode.append(quick, caption, toggle, note);
+  results.classList.add('quick-view');
+  let selectedGame;
+  quick.addEventListener('click', () => {
+    const active = results.classList.toggle('quick-view');
+    quick.setAttribute('aria-pressed', String(active));
+    caption.hidden = !active;
+    if (active && selectedGame) {
+      results.querySelector(`[data-score-game="${CSS.escape(selectedGame)}"]`)?.focus();
+      selectedGame = null;
+    }
+  });
+  results.addEventListener('click', event => {
+    const button = event.target.closest('[data-score-game]');
+    if (!button) return;
+    selectedGame = button.dataset.scoreGame;
+    quick.click();
+    const row = button.closest('article');
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center' });
+  });
   results.before(mode);
   const order = new WeakMap();
   let sort = false;
@@ -587,8 +617,9 @@ setInterval(()=>{if(!document.hidden&&!$('picks').hidden) picks.refresh();},6000
       if (rows.some((row, i) => row !== sorted[i].row))
         list.append(...sorted.map((g) => g.row));
     }
-    mode.hidden = count < 2;
-    note.textContent = sort ? 'By final score margin' : '';
+    mode.hidden = !results.querySelector('[data-score-game]');
+    toggle.hidden = count < 2;
+    note.textContent = sort && !toggle.hidden ? 'By final score margin' : '';
     toggle.setAttribute('aria-pressed', String(sort));
     observer.observe(results, { childList: true });
   }
